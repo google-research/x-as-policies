@@ -1,0 +1,65 @@
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "x-as-policies"
+version = "0.2.0"
+description = "X as Policy: Modular Agent Policy Harness for Recursive Robot Self-Improvement"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "Apache-2.0"}
+dependencies = [
+    "numpy>=1.24",
+    "Pillow>=10.0",
+    "PyYAML>=6.0",
+    "requests>=2.31",
+    "httpx>=0.25",
+    "google-genai>=1.0.0",
+    "imageio>=2.31",
+    "imageio-ffmpeg>=0.4.9",
+    "opencv-python-headless>=4.8",
+    "h5py>=3.10",
+    "ruff>=0.4",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4",
+]
+perception = [
+    "torch>=2.2",
+    "opencv-python-headless>=4.8",
+]
+maniskill = [
+    "mani_skill",
+    "mplib",
+]
+libero = [
+    "libero",
+    "robosuite",
+    "mujoco",
+]
+vertex = [
+    "google-auth>=2.25",
+]
+
+[project.scripts]
+xharness = "scripts.run_xharness:main"
+
+[tool.setuptools.packages.find]
+include = ["x_harness*", "avo_vla*", "scripts*"]

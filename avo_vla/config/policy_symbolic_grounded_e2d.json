@@ -1,0 +1,15 @@
+{
+  "prompt_granularity": "stage_subgoal",
+  "language_mode": "symbolic",
+  "supports_text_coordinates": true,
+  "coordinate_syntax": "yx_angle",
+  "streaming_history_buffer": false,
+  "symbolic_subgoals": true,
+  "action_dim": 8,
+  "chunk_size": 16,
+  "hold": false,
+  "primitives": true,
+  "primitive_guard": true,
+  "guard_envelope": "avo_vla/config/guard_envelope.json",
+  "guard_envelope_sha256": "17154295c7e323f81c15615be425e8a44938b96d6fc79f2f87150a67c3214718"
+}

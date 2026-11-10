@@ -1,0 +1,514 @@
+{
+  "margin_m": 0.05,
+  "tasks": {
+    "BinFill": {
+      "box_min": [
+        -0.2939,
+        -0.2343,
+        0.0132
+      ],
+      "box_max": [
+        0.1405,
+        0.2643,
+        0.5211
+      ],
+      "box_min_guard": [
+        -0.3439,
+        -0.2843,
+        -0.0368
+      ],
+      "box_max_guard": [
+        0.1905,
+        0.3143,
+        0.5711
+      ],
+      "d_task": 0.5935,
+      "d_task_from": {
+        "episode": "episode_62",
+        "segment": 0,
+        "subgoal": "pick up the first red cube at <53, 80>"
+      },
+      "episodes": 100,
+      "execution_steps": 60282,
+      "segments": 656,
+      "seconds": 332.1
+    },
+    "PickXtimes": {
+      "box_min": [
+        -0.288,
+        -0.2008,
+        0.0094
+      ],
+      "box_max": [
+        0.073,
+        0.2041,
+        0.5211
+      ],
+      "box_min_guard": [
+        -0.338,
+        -0.2508,
+        -0.0406
+      ],
+      "box_max_guard": [
+        0.123,
+        0.2541,
+        0.5711
+      ],
+      "d_task": 0.5703,
+      "d_task_from": {
+        "episode": "episode_12",
+        "segment": 0,
+        "subgoal": "pick up the green cube at <54, 90> for the first time"
+      },
+      "episodes": 100,
+      "execution_steps": 53720,
+      "segments": 634,
+      "seconds": 294.4
+    },
+    "SwingXtimes": {
+      "box_min": [
+        -0.3361,
+        -0.2647,
+        0.0117
+      ],
+      "box_max": [
+        0.1262,
+        0.265,
+        0.5211
+      ],
+      "box_min_guard": [
+        -0.3861,
+        -0.3147,
+        -0.0383
+      ],
+      "box_max_guard": [
+        0.1762,
+        0.315,
+        0.5711
+      ],
+      "d_task": 0.5907,
+      "d_task_from": {
+        "episode": "episode_41",
+        "segment": 0,
+        "subgoal": "pick up the blue cube at <49, 88>"
+      },
+      "episodes": 100,
+      "execution_steps": 43419,
+      "segments": 746,
+      "seconds": 240.8
+    },
+    "StopCube": {
+      "box_min": [
+        -0.261,
+        -0.202,
+        0.0242
+      ],
+      "box_max": [
+        -0.0605,
+        0.2087,
+        0.5211
+      ],
+      "box_min_guard": [
+        -0.311,
+        -0.252,
+        -0.0258
+      ],
+      "box_max_guard": [
+        -0.0105,
+        0.2587,
+        0.5711
+      ],
+      "d_task": 0.4075,
+      "d_task_from": {
+        "episode": "episode_0",
+        "segment": 0,
+        "subgoal": "move to the top of the button at <57, 85> to prepare"
+      },
+      "episodes": 100,
+      "execution_steps": 31614,
+      "segments": 300,
+      "seconds": 175.0
+    },
+    "VideoUnmask": {
+      "box_min": [
+        -0.1813,
+        -0.174,
+        0.0534
+      ],
+      "box_max": [
+        0.175,
+        0.1783,
+        0.5211
+      ],
+      "box_min_guard": [
+        -0.2313,
+        -0.224,
+        0.0034
+      ],
+      "box_max_guard": [
+        0.225,
+        0.2283,
+        0.5711
+      ],
+      "d_task": 0.5413,
+      "d_task_from": {
+        "episode": "episode_28",
+        "segment": 0,
+        "subgoal": "pick up the container at <142, 183> that hides the red cube"
+      },
+      "episodes": 100,
+      "execution_steps": 15068,
+      "segments": 150,
+      "seconds": 116.4
+    },
+    "VideoUnmaskSwap": {
+      "box_min": [
+        -0.1897,
+        -0.1975,
+        0.0541
+      ],
+      "box_max": [
+        0.1728,
+        0.1787,
+        0.5211
+      ],
+      "box_min_guard": [
+        -0.2397,
+        -0.2475,
+        0.0041
+      ],
+      "box_max_guard": [
+        0.2228,
+        0.2287,
+        0.5711
+      ],
+      "d_task": 0.5138,
+      "d_task_from": {
+        "episode": "episode_74",
+        "segment": 0,
+        "subgoal": "pick up the container at <145, 125> that hides the red cube"
+      },
+      "episodes": 100,
+      "execution_steps": 19432,
+      "segments": 208,
+      "seconds": 183.0
+    },
+    "ButtonUnmask": {
+      "box_min": [
+        -0.2608,
+        -0.1824,
+        0.0242
+      ],
+      "box_max": [
+        0.1682,
+        0.1732,
+        0.5211
+      ],
+      "box_min_guard": [
+        -0.3108,
+        -0.2324,
+        -0.0258
+      ],
+      "box_max_guard": [
+        0.2182,
+        0.2232,
+        0.5711
+      ],
+      "d_task": 0.525,
+      "d_task_from": {
+        "episode": "episode_28",
+        "segment": 0,
+        "subgoal": "press the button at <56, 122>"
+      },
+      "episodes": 100,
+      "execution_steps": 26626,
+      "segments": 250,
+      "seconds": 147.9
+    },
+    "ButtonUnmaskSwap": {
+      "box_min": [
+        -0.2371,
+        -0.1912,
+        0.0242
+      ],
+      "box_max": [
+        0.1395,
+        0.2439,
+        0.5211
+      ],
+      "box_min_guard": [
+        -0.2871,
+        -0.2412,
+        -0.0258
+      ],
+      "box_max_guard": [
+        0.1895,
+        0.2939,
+        0.5711
+      ],
+      "d_task": 0.5296,
+      "d_task_from": {
+        "episode": "episode_22",
+        "segment": 0,
+        "subgoal": "press the first button at <60, 152>"
+      },
+      "episodes": 100,
+      "execution_steps": 39940,
+      "segments": 412,
+      "seconds": 220.9
+    },
+    "PickHighlight": {
+      "box_min": [
+        -0.2914,
+        -0.2068,
+        0.0108
+      ],
+      "box_max": [
+        0.0772,
+        0.1997,
+        0.5211
+      ],
+      "box_min_guard": [
+        -0.3414,
+        -0.2568,
+        -0.0392
+      ],
+      "box_max_guard": [
+        0.1272,
+        0.2497,
+        0.5711
+      ],
+      "d_task": 0.5561,
+      "d_task_from": {
+        "episode": "episode_32",
+        "segment": 0,
+        "subgoal": "press the button at <57, 170>"
+      },
+      "episodes": 100,
+      "execution_steps": 34560,
+      "segments": 350,
+      "seconds": 191.0
+    },
+    "VideoRepick": {
+      "box_min": [
+        -0.2945,
+        -0.1985,
+        0.0116
+      ],
+      "box_max": [
+        0.1511,
+        0.2408,
+        0.5211
+      ],
+      "box_min_guard": [
+        -0.3445,
+        -0.2485,
+        -0.0384
+      ],
+      "box_max_guard": [
+        0.2011,
+        0.2908,
+        0.5711
+      ],
+      "d_task": 0.5854,
+      "d_task_from": {
+        "episode": "episode_79",
+        "segment": 0,
+        "subgoal": "pick up the correct cube at <53, 171> for the first time"
+      },
+      "episodes": 100,
+      "execution_steps": 40921,
+      "segments": 514,
+      "seconds": 359.2
+    },
+    "VideoPlaceButton": {
+      "box_min": [
+        -0.1758,
+        -0.1645,
+        0.0095
+      ],
+      "box_max": [
+        0.1549,
+        0.1638,
+        0.5211
+      ],
+      "box_min_guard": [
+        -0.2258,
+        -0.2145,
+        -0.0405
+      ],
+      "box_max_guard": [
+        0.2049,
+        0.2138,
+        0.5711
+      ],
+      "d_task": 0.5127,
+      "d_task_from": {
+        "episode": "episode_73",
+        "segment": 0,
+        "subgoal": "pick up the cube at <76, 122>"
+      },
+      "episodes": 100,
+      "execution_steps": 20558,
+      "segments": 200,
+      "seconds": 482.4
+    },
+    "VideoPlaceOrder": {
+      "box_min": [
+        -0.1654,
+        -0.1632,
+        0.0106
+      ],
+      "box_max": [
+        0.1567,
+        0.1661,
+        0.5211
+      ],
+      "box_min_guard": [
+        -0.2154,
+        -0.2132,
+        -0.0394
+      ],
+      "box_max_guard": [
+        0.2067,
+        0.2161,
+        0.5711
+      ],
+      "d_task": 0.5128,
+      "d_task_from": {
+        "episode": "episode_5",
+        "segment": 0,
+        "subgoal": "pick up the cube at <81, 128>"
+      },
+      "episodes": 100,
+      "execution_steps": 20679,
+      "segments": 200,
+      "seconds": 561.2
+    },
+    "MoveCube": {
+      "box_min": [
+        -0.2531,
+        -0.3062,
+        0.0094
+      ],
+      "box_max": [
+        0.1737,
+        0.2762,
+        0.5211
+      ],
+      "box_min_guard": [
+        -0.3031,
+        -0.3562,
+        -0.0406
+      ],
+      "box_max_guard": [
+        0.2237,
+        0.3262,
+        0.5711
+      ],
+      "d_task": 0.6018,
+      "d_task_from": {
+        "episode": "episode_86",
+        "segment": 1,
+        "subgoal": "Hook the cube at <110, 158> to the target at <91, 141> with the peg"
+      },
+      "episodes": 100,
+      "execution_steps": 17331,
+      "segments": 166,
+      "seconds": 206.1
+    },
+    "InsertPeg": {
+      "box_min": [
+        -0.3205,
+        -0.3676,
+        0.0094
+      ],
+      "box_max": [
+        0.1692,
+        0.3431,
+        0.5211
+      ],
+      "box_min_guard": [
+        -0.3705,
+        -0.4176,
+        -0.0406
+      ],
+      "box_max_guard": [
+        0.2192,
+        0.3931,
+        0.5711
+      ],
+      "d_task": 0.6887,
+      "d_task_from": {
+        "episode": "episode_81",
+        "segment": 1,
+        "subgoal": "Insert the peg from the right side at <91, 110>"
+      },
+      "episodes": 100,
+      "execution_steps": 23866,
+      "segments": 200,
+      "seconds": 250.0
+    }
+  },
+  "h5_dir": "data/robomme_data_h5",
+  "h5_files": {
+    "BinFill": {
+      "size": 40186950704,
+      "mtime": 1772775547
+    },
+    "PickXtimes": {
+      "size": 35814958880,
+      "mtime": 1772777049
+    },
+    "SwingXtimes": {
+      "size": 28947436208,
+      "mtime": 1772777690
+    },
+    "StopCube": {
+      "size": 21074856224,
+      "mtime": 1772777441
+    },
+    "VideoUnmask": {
+      "size": 14445442112,
+      "mtime": 1772779483
+    },
+    "VideoUnmaskSwap": {
+      "size": 23205606404,
+      "mtime": 1772779774
+    },
+    "ButtonUnmask": {
+      "size": 17751535444,
+      "mtime": 1772775699
+    },
+    "ButtonUnmaskSwap": {
+      "size": 26627642804,
+      "mtime": 1772775927
+    },
+    "PickHighlight": {
+      "size": 23041177196,
+      "mtime": 1772776742
+    },
+    "VideoRepick": {
+      "size": 45719884260,
+      "mtime": 1772779303
+    },
+    "VideoPlaceButton": {
+      "size": 64335413252,
+      "mtime": 1772778242
+    },
+    "VideoPlaceOrder": {
+      "size": 74922601216,
+      "mtime": 1772778884
+    },
+    "MoveCube": {
+      "size": 26258909544,
+      "mtime": 1772776425
+    },
+    "InsertPeg": {
+      "size": 31804310248,
+      "mtime": 1772776200
+    }
+  },
+  "provenance_sha256": "2788bc1b62edf9dd3c26267a91b6b3f66e70c2d4aa42db02d9ae70d7c145e8f0",
+  "script_sha256": "a0f32010b98570f48a6d58d803abdd72da2869eff70b19c7142ccf7368b73ace"
+}

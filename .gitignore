@@ -1,0 +1,49 @@
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+# Credentials and local environment configuration
+.env
+.env.*
+!.env.example
+Gemini_Key.json
+*.pem
+*.key
+
+# Runtime outputs, logs, datasets, and external simulator checkouts
+/runs/
+/data/
+/workspaces/
+/checkpoints/
+/ckpts/
+/third_party/
+/robomme_benchmark/
+/robomme_policy_learning/
+*.h5
+*.npy
+*.npz
+*.pt
+*.pth
+*.safetensors
+*.mp4
+*.tar.xz
+*.tar.gz
+
+# Python caches and virtual environments
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.venv/
+build/
+dist/
+*.egg-info/
