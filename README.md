@@ -12,6 +12,7 @@
 
 <sup>1</sup>Google · <sup>2</sup>Emory University · <sup>3</sup>University of Southern California · <sup>4</sup>University of Florida · <sup>5</sup>University of Chicago · <sup>6</sup>University of California, Santa Barbara · <sup>7</sup>Ohio State University · <sup>8</sup>University of Alabama at Birmingham
 
+[![Project Page](https://img.shields.io/badge/project-page-0D9488?style=flat-square)](https://google-research.github.io/x-as-policies/)
 [![arXiv](https://img.shields.io/badge/arXiv-2611.34778-B31B1B?style=flat-square)](https://arxiv.org/abs/2611.34778)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white)](#3-install)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-2EA043?style=flat-square)](LICENSE)
