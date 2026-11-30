@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>X-Harness — Visual Study &amp; Codebase for Agentic Robotics</title>
+  <meta name="description" content="Interactive visual study of 6 composable harness layers, 7 empirical design takeaways, and a NumPy-only foundation codebase for agentic robotics (arXiv:2611.34778)." />
+  <meta property="og:title" content="X-Harness — Harness Design for Agentic Robotics" />
+  <meta property="og:description" content="Interactive visual simulations of 6 harness layers, 7 design takeaways, real robot rollouts, and a NumPy-only codebase." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230F172A'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='ui-monospace,monospace' font-size='18' font-weight='700' fill='%23FAF8F4'%3EX%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#top">
+      <span class="brand-mark">X</span>
+      <span class="brand-name">X-Harness</span>
+      <span class="brand-ver">0.3.0</span>
+    </a>
+    <nav class="nav-links" aria-label="Primary sections">
+      <a href="#architecture">Layers</a>
+      <a href="#lab">7 Takeaways</a>
+      <a href="#plug">Plug In</a>
+      <a href="#videos">Rollouts</a>
+      <a href="#results">Results</a>
+      <a href="#start">Quickstart</a>
+    </nav>
+    <div class="nav-actions">
+      <a class="nav-pill" href="https://arxiv.org/abs/2611.34778" target="_blank" rel="noopener">arXiv</a>
+      <a class="nav-pill" href="https://github.com/google-research/x-as-policies" target="_blank" rel="noopener">GitHub</a>
+      <button class="nav-pill" id="theme-toggle" type="button" aria-label="Toggle color theme">Dark</button>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- ACT 1: VISUAL SPLIT HERO (Immediate Motion Above the Fold) -->
+  <section class="hero">
+    <div class="container hero-grid">
+      <div class="hero-copy">
+        <div class="hero-meta">arXiv:2611.34778 &middot; NumPy-Only Core</div>
+        <h1>Toward Agentic Robotics</h1>
+        <p class="hero-sub">Harness design for robot-use agents: <strong>6 composable layers</strong> bridging VLMs and VLAs.</p>
+        <div class="authors">
+          Yuxiang Lai<sup>1,2</sup> &middot; Jike Zhong<sup>3</sup> &middot; Yu-Jhe Li<sup>1</sup> &middot; Lan Wang<sup>1</sup> &middot; Chengzhi Liu<sup>1,6</sup> &middot; Youbao Tang<sup>1</sup> &middot;
+          Ming Li<sup>4</sup> &middot; Xi Xiao<sup>8</sup> &middot; Xiaofeng Yang<sup>2,5</sup> &middot; Liang Zhao<sup>2</sup> &middot; Zheda Mai<sup>7&dagger;</sup> &middot; Ruixi Fan<sup>1&dagger;</sup>
+        </div>
+        <div class="affils">
+          <sup>1</sup>Google &middot; <sup>2</sup>Emory &middot; <sup>3</sup>USC &middot; <sup>4</sup>UF &middot; <sup>5</sup>UChicago &middot; <sup>6</sup>UCSB &middot; <sup>7</sup>OSU &middot; <sup>8</sup>UAB
+        </div>
+        <div class="cta-row">
+          <a class="btn btn-ink" href="#lab">Interactive Lab</a>
+          <a class="btn btn-outline" href="#architecture">6 Layers</a>
+          <a class="btn btn-ghost" href="https://arxiv.org/abs/2611.34778" target="_blank" rel="noopener">Paper</a>
+          <a class="btn btn-ghost" href="https://arxiv.org/pdf/2611.34778" target="_blank" rel="noopener">PDF</a>
+          <a class="btn btn-ghost" href="https://github.com/google-research/x-as-policies" target="_blank" rel="noopener">Code</a>
+        </div>
+        <div class="hero-stats" aria-label="Study scale">
+          <div class="stat"><span class="stat-val">470K+</span><span class="stat-lbl">Rollouts</span></div>
+          <div class="stat"><span class="stat-val">8</span><span class="stat-lbl">Benchmarks</span></div>
+          <div class="stat"><span class="stat-val">267</span><span class="stat-lbl">Tasks</span></div>
+          <div class="stat"><span class="stat-val">15</span><span class="stat-lbl">Policies</span></div>
+        </div>
+      </div>
+
+      <!-- Hero Live Robot Video Theater -->
+      <div class="hero-cinema">
+        <div class="cinema-frame">
+          <div class="cinema-video-box">
+            <video id="hero-video" autoplay muted loop playsinline preload="auto"></video>
+          </div>
+          <div class="cinema-bar">
+            <div class="cinema-bar-left">
+              <span class="hud-chip" id="hero-video-bench">RoboCasa365</span>
+              <span class="cinema-title" id="hero-video-title">Load Dishwasher</span>
+            </div>
+            <div class="cinema-bar-right">
+              <span class="hud-chip hud-accent" id="hero-video-tag">T5 &middot; Shift Routing</span>
+              <button class="hud-speed" id="hero-speed-btn" type="button">1.5&times;</button>
+            </div>
+          </div>
+        </div>
+        <div class="cinema-switcher" id="hero-video-pills" role="tablist" aria-label="Featured robot rollouts"></div>
+        <!-- Compact Animated Closed-Loop Schematic -->
+        <div class="hero-loop-card" aria-label="Closed-loop policy execution with triggered rescue">
+          <svg class="hero-loop-svg" viewBox="0 0 600 96" role="img" aria-label="RGB-D and TCP feed into Policy Code at 16.7 to 25 Hz on CPU, which drives VLA and 3D primitives with triggered rescue only on faults">
+            <defs>
+              <marker id="hl-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#60A5FA"></path>
+              </marker>
+              <marker id="hl-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#2DD4BF"></path>
+              </marker>
+              <marker id="hl-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#FB923C"></path>
+              </marker>
+            </defs>
+
+            <!-- Paths -->
+            <path id="hl-p1" d="M 146 54 L 194 54" stroke="#3B82F6" stroke-width="2" fill="none" marker-end="url(#hl-blue)" />
+            <path id="hl-p2" d="M 398 54 L 444 54" stroke="#3B82F6" stroke-width="2" fill="none" marker-end="url(#hl-blue)" />
+            <path id="hl-fb" d="M 518 71 L 518 82 Q 518 87 512 87 L 85 87 Q 79 87 79 82 L 79 73" stroke="#14B8A6" stroke-width="1.8" opacity="0.72" fill="none" marker-end="url(#hl-teal)" />
+            <path id="hl-rescue" d="M 297 37 L 297 19 Q 297 14 303 14 L 512 14 Q 518 14 518 19 L 518 35" stroke="#F97316" stroke-width="1.8" stroke-dasharray="4 4" opacity="0.82" fill="none" marker-end="url(#hl-amber)" />
+
+            <!-- Animated Particles -->
+            <circle r="3.2" fill="#93C5FD">
+              <animateMotion dur="1.1s" repeatCount="indefinite"><mpath href="#hl-p1" /></animateMotion>
+            </circle>
+            <circle r="3.2" fill="#93C5FD">
+              <animateMotion dur="1.1s" begin="0.35s" repeatCount="indefinite"><mpath href="#hl-p2" /></animateMotion>
+            </circle>
+            <circle r="3" fill="#5EEAD4">
+              <animateMotion dur="2.6s" repeatCount="indefinite"><mpath href="#hl-fb" /></animateMotion>
+            </circle>
+            <circle r="3" fill="#FDBA74">
+              <animateMotion dur="3.4s" repeatCount="indefinite"><mpath href="#hl-rescue" /></animateMotion>
+            </circle>
+
+            <!-- Overhead Rescue Pill -->
+            <rect x="334" y="5" width="148" height="17" rx="8.5" fill="#18121B" stroke="rgba(251,146,60,0.45)" stroke-width="1" />
+            <text x="408" y="16.5" text-anchor="middle" class="hl-pill-amber">TRIGGERED RESCUE ONLY</text>
+
+            <!-- Bottom Feedback Pill -->
+            <rect x="212" y="78" width="170" height="16" rx="8" fill="#0B1120" stroke="rgba(45,212,191,0.3)" stroke-width="1" />
+            <text x="297" y="89" text-anchor="middle" class="hl-pill-teal">CLOSED LOOP · 0 VLM CALLS</text>
+
+            <!-- 3 Core Nodes -->
+            <rect x="12" y="37" width="134" height="34" rx="9" fill="#131E34" stroke="rgba(148,163,184,0.3)" stroke-width="1.2" />
+            <text x="79" y="58" text-anchor="middle" class="hl-node-txt">RGB-D + TCP</text>
+
+            <rect x="196" y="37" width="202" height="34" rx="9" fill="#172848" stroke="#60A5FA" stroke-width="1.5" />
+            <text x="297" y="58" text-anchor="middle" class="hl-node-txt hl-node-hi">Policy Code · 16.7–25 Hz</text>
+
+            <rect x="446" y="37" width="142" height="34" rx="9" fill="#131E34" stroke="rgba(148,163,184,0.3)" stroke-width="1.2" />
+            <text x="517" y="58" text-anchor="middle" class="hl-node-txt">VLA + Primitives</text>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ACT 2: LIVING 6-LAYER VISUAL ARCHITECTURE -->
+  <section class="section" id="architecture">
+    <div class="container">
+      <div class="sec-head">
+        <div>
+          <span class="sec-num">01</span>
+          <h2>Six Composable Layers</h2>
+        </div>
+        <div class="seg" id="arch-presets" role="tablist" aria-label="Stack scenarios">
+          <button class="seg-btn active" data-preset="shifted_vla" type="button">VLA + Shift</button>
+          <button class="seg-btn" data-preset="primitives_only" type="button">Primitives Only</button>
+          <button class="seg-btn" data-preset="weak_vlm" type="button">Weak / Local VLM</button>
+          <button class="seg-btn" data-preset="real_yam" type="button">Real YAM</button>
+        </div>
+      </div>
+
+      <div class="arch-stage">
+        <div class="arch-visual">
+          <svg id="arch-svg" class="arch-svg" viewBox="0 0 760 500" role="img" aria-label="Animated 6-layer X-Harness signal flow across three time-domain zones">
+            <defs>
+              <marker id="m-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#3B82F6"></path>
+              </marker>
+              <marker id="m-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#14B8A6"></path>
+              </marker>
+              <marker id="m-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#F97316"></path>
+              </marker>
+              <filter id="glow-soft" x="-40%" y="-40%" width="180%" height="180%">
+                <feGaussianBlur stdDeviation="3.5" result="blur" />
+                <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+              </filter>
+            </defs>
+
+            <!-- 3 Time-Domain Zone Enclosures -->
+            <g class="arch-zones" aria-hidden="true">
+              <rect class="zone-box zone-blue" x="10" y="6" width="420" height="482" rx="18" />
+              <text x="24" y="25" class="zone-lbl blue">RUN-TIME &middot; NATIVE CLOSED LOOP (16.7&ndash;25 HZ)</text>
+
+              <rect class="zone-box zone-teal" x="464" y="6" width="238" height="162" rx="18" />
+              <text x="478" y="25" class="zone-lbl teal">PRE-TEST &middot; TRAIN SEEDS ONLY</text>
+
+              <rect class="zone-box zone-amber" x="464" y="220" width="238" height="162" rx="18" />
+              <text x="478" y="239" class="zone-lbl amber">TRIGGERED RECOVERY &middot; ON FAULT</text>
+            </g>
+
+            <!-- Conduits -->
+            <g class="conduits">
+              <path id="c-l1-l2" class="conduit blue" d="M 220 120 L 220 162" marker-end="url(#m-blue)" />
+              <path id="c-l2-l3" class="conduit blue" d="M 220 236 L 220 278" marker-end="url(#m-blue)" />
+              <path id="c-l3-l4" class="conduit blue" d="M 185 352 L 185 396" marker-end="url(#m-blue)" />
+              <path id="c-l4-l3" class="conduit blue" d="M 255 396 L 255 352" marker-end="url(#m-blue)" />
+              <path id="c-l4-l5" class="conduit teal" d="M 416 442 L 708 442 Q 726 442 726 424 L 726 114 Q 726 96 708 96 L 686 96" marker-end="url(#m-teal)" />
+              <path id="c-l5-l2" class="conduit teal" d="M 560 150 C 560 199 480 199 424 199" marker-end="url(#m-teal)" />
+              <path id="c-l3-l6" class="conduit amber" d="M 416 315 L 474 315" marker-end="url(#m-amber)" />
+              <path id="c-l6-l4" class="conduit amber" d="M 572 364 C 572 418 500 418 424 418" marker-end="url(#m-amber)" />
+            </g>
+
+            <!-- Animated particle layer populated by canvas-labs.js -->
+            <g id="arch-particles"></g>
+
+            <!-- Tiny clean conduit labels -->
+            <text x="232" y="146" class="edge-lbl">RGB-D &middot; Tracks</text>
+            <text x="232" y="262" class="edge-lbl">Policy Code</text>
+            <text x="130" y="379" class="edge-lbl">Action</text>
+            <text x="266" y="379" class="edge-lbl">Obs</text>
+            <text x="442" y="182" class="edge-lbl teal">Gate &le; 2 reg</text>
+            <text x="444" y="404" class="edge-lbl amber">Rescue Turns</text>
+            <text x="564" y="464" class="edge-lbl teal">Train Seeds Only</text>
+
+            <!-- L1 -->
+            <g class="node is-selected" data-layer="L1" tabindex="0" role="button" aria-label="Layer 1: Perception and Tools">
+              <rect class="node-bg" x="24" y="46" width="392" height="74" rx="14" />
+              <circle class="node-icon-bg" cx="62" cy="83" r="19" />
+              <path class="node-glyph" d="M 52 83 Q 62 71 72 83 Q 62 95 52 83 Z M 62 79 A 4 4 0 1 0 62 87 A 4 4 0 1 0 62 79" />
+              <text x="94" y="75" class="node-tag">L1 &middot; PERCEPTION &amp; TOOLS</text>
+              <text x="94" y="97" class="node-title">Vision Facade &amp; 3D Geometry</text>
+              <rect class="tk-badge" x="366" y="65" width="36" height="22" rx="6" />
+              <text x="384" y="80" class="tk-badge-txt" text-anchor="middle">T2</text>
+            </g>
+
+            <!-- L5 -->
+            <g class="node" data-layer="L5" tabindex="0" role="button" aria-label="Layer 5: Gated Evolution">
+              <rect class="node-bg teal-node" x="480" y="46" width="204" height="104" rx="14" />
+              <circle class="node-icon-bg teal-bg" cx="512" cy="84" r="16" />
+              <path class="node-glyph teal-glyph" d="M 506 84 L 510 88 L 519 79" />
+              <text x="536" y="74" class="node-tag teal-tag">L5 &middot; OFF-TEST</text>
+              <text x="536" y="96" class="node-title">Gated Evolution</text>
+              <text x="498" y="131" class="node-mini">FROZEN.json &middot; 4-part gate</text>
+              <rect class="tk-badge teal-badge" x="638" y="56" width="34" height="20" rx="6" />
+              <text x="655" y="70" class="tk-badge-txt teal-tag" text-anchor="middle">T6</text>
+            </g>
+
+            <!-- L2 -->
+            <g class="node" data-layer="L2" tabindex="0" role="button" aria-label="Layer 2: Policy Code and Forms">
+              <rect class="node-bg" x="24" y="162" width="392" height="74" rx="14" />
+              <circle class="node-icon-bg" cx="62" cy="199" r="19" />
+              <path class="node-glyph" d="M 55 193 L 50 199 L 55 205 M 69 193 L 74 199 L 69 205 M 64 191 L 60 207" />
+              <text x="94" y="191" class="node-tag">L2 &middot; CODE &amp; TOOLBANK</text>
+              <text x="94" y="213" class="node-title">6 Code Forms &amp; Skill Cards</text>
+              <rect class="tk-badge" x="346" y="181" width="56" height="22" rx="6" />
+              <text x="374" y="196" class="tk-badge-txt" text-anchor="middle">T1 &middot; T4</text>
+            </g>
+
+            <!-- L3 -->
+            <g class="node" data-layer="L3" tabindex="0" role="button" aria-label="Layer 3: Audited Host and Runner">
+              <rect class="node-bg" x="24" y="278" width="392" height="74" rx="14" />
+              <circle class="node-icon-bg" cx="62" cy="315" r="19" />
+              <path class="node-glyph" d="M 62 305 L 71 309 L 71 316 C 71 322 62 326 62 326 C 62 326 53 322 53 316 L 53 309 Z" />
+              <text x="94" y="307" class="node-tag">L3 &middot; CLOSED-LOOP RUNTIME</text>
+              <text x="94" y="329" class="node-title">Audited Host &amp; Error Split</text>
+              <rect class="tk-badge" x="366" y="297" width="36" height="22" rx="6" />
+              <text x="384" y="312" class="tk-badge-txt" text-anchor="middle">T3</text>
+            </g>
+
+            <!-- L6 -->
+            <g class="node" data-layer="L6" tabindex="0" role="button" aria-label="Layer 6: Watchdog and Rescue">
+              <rect class="node-bg amber-node" x="480" y="260" width="204" height="104" rx="14" />
+              <circle class="node-icon-bg amber-bg" cx="512" cy="298" r="16" />
+              <path class="node-glyph amber-glyph" d="M 512 289 L 512 300 M 512 305 L 512 306" />
+              <text x="536" y="288" class="node-tag amber-tag">L6 &middot; TEST-TIME</text>
+              <text x="536" y="310" class="node-title">Watchdog Rescue</text>
+              <text x="498" y="345" class="node-mini">9 triggers &middot; &le; 24 turns</text>
+              <rect class="tk-badge amber-badge" x="638" y="270" width="34" height="20" rx="6" />
+              <text x="655" y="284" class="tk-badge-txt amber-tag" text-anchor="middle">T7</text>
+            </g>
+
+            <!-- L4 -->
+            <g class="node" data-layer="L4" tabindex="0" role="button" aria-label="Layer 4: Base Policy and Benchmarks">
+              <rect class="node-bg" x="24" y="396" width="392" height="76" rx="14" />
+              <circle class="node-icon-bg" cx="62" cy="434" r="19" />
+              <path class="node-glyph" d="M 52 442 L 58 430 L 68 430 L 72 438 M 62 430 L 62 423" />
+              <text x="94" y="425" class="node-tag">L4 &middot; ROBOT BOUNDARY</text>
+              <text x="94" y="447" class="node-title">Base Policy (VLA) &amp; Benchmarks</text>
+              <rect class="tk-badge" x="346" y="415" width="56" height="22" rx="6" />
+              <text x="374" y="430" class="tk-badge-txt" text-anchor="middle">T1 &middot; T5</text>
+            </g>
+          </svg>
+
+          <div class="arch-footer">
+            <div class="legend">
+              <span><i class="dot blue"></i>Closed-Loop (25 Hz)</span>
+              <span><i class="dot teal"></i>Offline Evolution</span>
+              <span><i class="dot amber"></i>Triggered Rescue</span>
+            </div>
+            <div class="arch-footer-right">
+              <span class="preset-badge" id="preset-badge"></span>
+              <button class="arch-fig-btn" id="arch-fig-btn" type="button">Paper Figure &#8599;</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sleek Compact Swap Drawer -->
+        <aside class="swap-drawer" id="layer-drawer" aria-live="polite"></aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- ACT 3: SEVEN TAKEAWAYS LIVE VISUAL LABORATORY -->
+  <section class="section" id="lab">
+    <div class="container">
+      <div class="sec-head">
+        <div>
+          <span class="sec-num">02</span>
+          <h2>Seven Takeaways, Visualized Live</h2>
+        </div>
+        <div class="lab-head-controls">
+          <div class="tk-nav" id="tk-nav" role="tablist" aria-label="Seven study takeaways"></div>
+          <div class="seg" id="lab-mode-toggle" role="tablist" aria-label="Takeaways display mode">
+            <button class="seg-btn active" data-mode="focus" type="button">Focus Lab</button>
+            <button class="seg-btn" data-mode="all" type="button">All 7</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="lab-shell" id="lab-shell">
+        <div class="lab-canvas-stage">
+          <div class="lab-topbar">
+            <div class="lab-title-group">
+              <span class="lab-id" id="lab-id">T1</span>
+              <h3 id="lab-title">Sub-goals Beat Direct 3D Poses</h3>
+              <span class="lab-metric" id="lab-metric">17.3% &rarr; 51.9%</span>
+            </div>
+            <div class="seg seg-dark" id="lab-view-toggle" role="tablist">
+              <button class="seg-btn active" data-view="sim" type="button">Live Visual</button>
+              <button class="seg-btn" data-view="fig" type="button">Paper Fig</button>
+            </div>
+          </div>
+
+          <div class="lab-viewport" id="lab-viewport">
+            <!-- Live Canvas / SVG Simulation OR Paper Figure rendered here -->
+          </div>
+
+          <div class="lab-controls" id="lab-controls"></div>
+        </div>
+
+        <aside class="lab-rail" id="lab-rail" aria-live="polite"></aside>
+      </div>
+
+      <div class="tk-overview-grid" id="tk-overview-grid" hidden></div>
+    </div>
+  </section>
+
+  <!-- ACT 4: VISUAL PLUG-IN BLUEPRINT + 7-GATE HARDWARE INTERLOCK -->
+  <section class="section" id="plug">
+    <div class="container">
+      <div class="sec-head">
+        <div>
+          <span class="sec-num">03</span>
+          <h2>Plug In Your Own Stack</h2>
+        </div>
+        <span class="sec-hint">Click any socket to inspect its drop-in interface</span>
+      </div>
+
+      <div class="socket-strip" id="socket-strip" role="tablist" aria-label="Extension sockets"></div>
+      <div class="socket-code-panel" id="socket-code-panel" aria-live="polite"></div>
+
+      <!-- Real YAM 7-Gate Interactive Interlock -->
+      <div class="interlock-card">
+        <div class="interlock-head">
+          <div>
+            <span class="interlock-kicker">REAL YAM HARDWARE SAFETY &middot; 7 INTERLOCKS</span>
+            <h3>Click any gate to fault-test motion clearance</h3>
+          </div>
+          <div class="interlock-actions">
+            <span class="interlock-status ok" id="interlock-status">MOTION ARMED</span>
+            <button class="btn btn-ink btn-sm" id="interlock-run" type="button">Run Sequence</button>
+          </div>
+        </div>
+        <div class="interlock-rail" id="interlock-rail"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ACT 5: REAL ROBOT ROLLOUT CINEMA + ANIMATED RESULTS CHART -->
+  <section class="section" id="videos">
+    <div class="container">
+      <div class="sec-head">
+        <div>
+          <span class="sec-num">04</span>
+          <h2>Matched-Seed Rollouts &amp; Real Hardware</h2>
+        </div>
+        <div class="seg" id="video-filter" role="tablist" aria-label="Filter robot videos">
+          <button class="seg-btn active" data-cat="all" type="button">All 12</button>
+          <button class="seg-btn" data-cat="robocasa" type="button">RoboCasa</button>
+          <button class="seg-btn" data-cat="robodojo" type="button">RoboDojo</button>
+          <button class="seg-btn" data-cat="real_yam" type="button">Real YAM</button>
+        </div>
+      </div>
+      <div class="video-grid" id="video-grid"></div>
+    </div>
+  </section>
+
+  <section class="section section-tight" id="results">
+    <div class="container">
+      <div class="sec-head">
+        <div>
+          <span class="sec-num">05</span>
+          <h2>Empirical Composition Across 8 Benchmarks</h2>
+        </div>
+        <div class="sec-controls">
+          <div class="seg" id="results-toggle" role="tablist" aria-label="Results view">
+            <button class="seg-btn active" data-table="top" type="button">Single-VLM (267 Tasks)</button>
+            <button class="seg-btn" data-table="bottom" type="button">Stronger VLAs &amp; Pool</button>
+          </div>
+          <button class="nav-pill" id="results-fig-btn" type="button">Overview Figure &#8599;</button>
+        </div>
+      </div>
+
+      <div class="results-card">
+        <div class="results-chart-head">
+          <span class="results-title" id="results-title"></span>
+          <div class="legend" id="results-legend"></div>
+        </div>
+        <div id="results-chart" class="results-chart"></div>
+        <details class="raw-table-drawer">
+          <summary>Inspect full Table 2 numbers &amp; footnotes</summary>
+          <div class="table-scroll" id="raw-table-wrap"></div>
+          <div class="footnotes" id="raw-footnotes"></div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- ACT 6: COMPACT 60S QUICKSTART + BIBTEX -->
+  <section class="section section-tight" id="start">
+    <div class="container">
+      <div class="start-grid">
+        <div class="code-card">
+          <div class="code-card-bar">
+            <div class="seg seg-dark" id="qs-tabs" role="tablist">
+              <button class="seg-btn active" data-qs="cli" type="button">60s CLI</button>
+              <button class="seg-btn" data-qs="sdk" type="button">Python SDK</button>
+              <button class="seg-btn" data-qs="agent" type="button">Coding Agents</button>
+            </div>
+            <button class="copy-btn" data-copy="qs-pre" type="button">Copy</button>
+          </div>
+          <pre class="code-pre" id="qs-pre"></pre>
+        </div>
+
+        <div class="code-card">
+          <div class="code-card-bar">
+            <span class="code-label">BibTeX &middot; arXiv:2611.34778</span>
+            <button class="copy-btn" data-copy="bib-pre" type="button">Copy</button>
+          </div>
+          <pre class="code-pre" id="bib-pre">@misc{lai2026xharness,
+  title         = {Toward Agentic Robotics: A Large-Scale Study
+                   of Harness Design for Robot-Use Agents},
+  author        = {Lai, Yuxiang and Zhong, Jike and Li, Yu-Jhe and
+                   Wang, Lan and Liu, Chengzhi and Tang, Youbao and
+                   Li, Ming and Xiao, Xi and Yang, Xiaofeng and
+                   Zhao, Liang and Mai, Zheda and Fan, Ruixi},
+  year          = {2026},
+  eprint        = {2611.34778},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.RO},
+  url           = {https://arxiv.org/abs/2611.34778}
+}</pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <div class="container footer-inner">
+    <span><strong>X-Harness</strong> &middot; Apache 2.0 &middot; CC-BY 4.0 &middot; Not an officially supported Google product.</span>
+    <div class="footer-links">
+      <a href="https://arxiv.org/abs/2611.34778" target="_blank" rel="noopener">arXiv:2611.34778</a>
+      <a href="https://github.com/google-research/x-as-policies" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://github.com/google-research/x-as-policies/blob/main/docs/HUMAN_GUIDE.md" target="_blank" rel="noopener">Human Guide</a>
+      <a href="https://github.com/google-research/x-as-policies/blob/main/AGENTS.md" target="_blank" rel="noopener">AGENTS.md</a>
+    </div>
+  </div>
+</footer>
+
+<!-- Lightbox for Figures & Full-Screen Videos -->
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Media preview">
+  <div class="lightbox-inner">
+    <div id="lightbox-media" class="lightbox-media"></div>
+    <div class="lightbox-bar">
+      <span id="lightbox-cap"></span>
+      <button class="nav-pill" id="lightbox-close" type="button">Close (Esc)</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/canvas-labs.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
