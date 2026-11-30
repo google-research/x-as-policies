@@ -12,10 +12,10 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""E8 rt track: the VLA server (pi0.5 trained on RoboTwin 2.0, SidneyXie/pi05_robotwin) behind the "policy" control.
+"""A policy server for the "policy" control of RoboTwin 2.0: pi0.5 trained on RoboTwin 2.0 (SidneyXie/pi05_robotwin).
 
-Runs in ~/envs/e8_vla (lerobot 0.6.1, shared read-only with the rc track) on the job's GPU; started by
-tracks/rt/vla_server.sh.
+Run it in an environment with lerobot (tested with 0.6.1) on a GPU; it needs the checkpoint, which this package does
+not ship.
   GET  /health -> {"ok": true, ...}
   POST /act {"task": str, "state": [14 floats], "images": {cam: {"shape": [H, W, 3], "data": b64 uint8}}}
        -> {"actions": 50 x 14 (the unnormalized chunk: absolute joint targets [left 6, left gripper, right 6, right
@@ -97,6 +97,9 @@ def make_handler(server):
                 self._send(404, {"error": "not found"})
 
         def do_POST(self):
+            if self.path == "/reset":
+                self.rfile.read(int(self.headers.get("Content-Length", 0)))
+                return self._send(200, {"ok": True})
             if self.path != "/act":
                 return self._send(404, {"error": "not found"})
             started = time.monotonic()
@@ -118,7 +121,7 @@ def main():
     ap.add_argument("--checkpoint", default=os.path.expanduser("checkpoints/robotwin/pi05_robotwin"))
     ap.add_argument("--tokenizer", default=os.path.expanduser("checkpoints/robotwin/paligemma_tokenizer"))
     ap.add_argument("--port", type=int, default=0)
-    ap.add_argument("--ready_file", required=True)
+    ap.add_argument("--ready_file", "--ready-file", dest="ready_file", default=None)
     args = ap.parse_args()
     t0 = time.monotonic()
     policy, pre, post = load(args.checkpoint, args.tokenizer)
@@ -132,10 +135,11 @@ def main():
     print(f"loaded in {w0 - t0:.1f} s; warm-up chunk {shape} in {time.monotonic() - w0:.1f} s", flush=True)
     httpd = ThreadingHTTPServer(("127.0.0.1", args.port), make_handler(server))
     port = httpd.server_address[1]
-    tmp = args.ready_file + ".tmp"
-    with open(tmp, "w") as f:
-        json.dump({"port": port, "pid": os.getpid()}, f)
-    os.replace(tmp, args.ready_file)
+    if args.ready_file:
+        tmp = args.ready_file + ".tmp"
+        with open(tmp, "w") as f:
+            json.dump({"port": port, "pid": os.getpid()}, f)
+        os.replace(tmp, args.ready_file)
     print(f"serving on 127.0.0.1:{port}", flush=True)
     httpd.serve_forever()
 

@@ -14,30 +14,28 @@
 
 """SimplerEnv motion primitives and the VLA control (the action half of the tool layer).
 
-Copy of scripts/e13_vb/sim/primitives.py with SimplerEnv's end-effector delta controllers (env.py) in place of
-VLABench's joint-position Franka. Each action is a list of segments run one env step at a time (5 Hz WidowX, 3 Hz
+Built on SimplerEnv's end-effector delta controllers (env.py). Each action is a list of segments run one env step at a time (5 Hz WidowX, 3 Hz
 Google robot), each step computed from the state the robot has then (closed loop):
   - "osc": a TCP pose in the action frame (the robot's base frame, env.py). Every step takes the remaining position
     error (capped at MACRO["MAX_STEP_M"]) and the remaining rotation as an axis-angle (capped at MACRO["MAX_STEP_RAD"]),
     applies them to the TCP's measured pose, and sends the arm controller the delta that makes that pose its target
     (env.Episode.tcp_row; the controller's own inverse kinematics, no planner, no collision model). Reached /
-    unreachable / contact as in rc, with the step cap SEG_STEPS[family] base + per_m * distance + per_rad *
+    unreachable / contact as in the other adapters, with the step cap SEG_STEPS[family] base + per_m * distance + per_rad *
     angle and the stall test over STALL_STEPS steps.
   - "grip": hold the arm and send one gripper command g for n steps (+1 open, -1 closed; env.Episode.gripper_action:
     WidowX absolute, Google a finger-target delta toward closedness (1 - g) / 2, MACRO_GRIP_GAIN).
   - "hold": a zero arm delta for n steps (WidowX: the target pose kept; Google: the measured pose as the target), the
     gripper command kept.
-  - "policy": the VLA (sim.vla.VLAClient, served by scripts/simpler/vla_server.sh) in closed loop for n env steps,
-    exactly as the reproduce gate (gate.py) runs it: query with the overlay image, eef_pos and the instruction, map
-    the chunk's gripper values (sim.vla.Gripper, the episode's sticky state), run the first VLA_EXEC_STEPS actions.
+  - "policy": the base policy (vla.VLAClient, an HTTP server) in closed loop for n env steps, as the checkpoints'
+    own evaluators run it: query with the overlay image, eef_pos and the instruction, map the chunk's gripper values
+    (vla.Gripper, the episode's sticky state), run the first VLA_EXEC_STEPS actions.
 Rows are the 7-D env actions [dx, dy, dz, axis-angle, gripper] of the base frame.
 
-Orientation: as E7-A and rc, yaw_deg / pitch_deg / roll_deg relative to the top-down TCP, R = Rz(yaw) * R_td *
+Orientation: yaw_deg / pitch_deg / roll_deg relative to the top-down TCP, R = Rz(yaw) * R_td *
 Ry(pitch) * Rx(roll), R_td = 180 deg about the base x axis (approach straight down, fingers closing along y at yaw 0).
 The TCP frame (z approach, y finger-closing) is the end-effector link's frame turned by EE_TO_TCP (WidowX
 ee_gripper_link has x along the approach and y along the finger-closing direction; Google link_gripper_tcp already has
-z along the approach and y along the finger-closing direction (probe 121296: link_gripper -> link_gripper_tcp and
-finger tip to finger tip match its z and y columns); both links sit at the fingertips' centre, so the TCP is the
+z along the approach and y along the finger-closing direction; both links sit at the fingertips' centre, so the TCP is the
 link's origin). All three angles None keeps
 the current orientation.
 
@@ -60,7 +58,7 @@ MACRO = {
     "GRIPPER_STEPS": 3,         # env steps of a gripper control and of place's opening
     "PUSH_LIFT": 0.06,          # push: rise at the end of the stroke
     "POS_TOL": 0.010,           # osc segment reached: position error (m) ...
-    "ORI_TOL_DEG": 10.0,        # ... and orientation error (deg); the WidowX settles 4-7 deg off (probe 121195)
+    "ORI_TOL_DEG": 10.0,        # ... and orientation error (deg); the WidowX settles 4-7 deg off
     "CONTACT_TOL": 0.03,        # contact segment: stalled within this (m) of its goal counts as reached
     "STALL_STEPS": 3,           # stalled: over the last STALL_STEPS steps the position error has not shrunk by
     "STALL_MIN_PROGRESS": 0.003,  # this many m and the orientation error not by
@@ -70,12 +68,12 @@ MACRO = {
 }
 # holding: closedness at least lo and at most hi (open 0; closed on nothing about 1)
 # osc segment step cap = base + per_m * distance (m) + per_rad * angle (rad); the Google arm's planner-limited moves cover
-# ~0.017 m and ~3.5 deg per env step (probes 121378, 121381), about half the WidowX's. settle_m: a non-contact segment
+# ~0.017 m and ~3.5 deg per env step, about half the WidowX's. settle_m: a non-contact segment
 # that stalls within this distance (and ORI_TOL_DEG) of its target ends as "settled"; the Google arm carrying a can
-# stops 0.011-0.025 m short (probe 121388); 0 (off) for the WidowX
+# stops 0.011-0.025 m short; 0 (off) for the WidowX
 SEG_STEPS = {"bridge": {"base": 6, "per_m": 40, "per_rad": 8, "settle_m": 0.0},
              "google": {"base": 6, "per_m": 80, "per_rad": 16, "settle_m": 0.03}}
-GRASP = {"bridge": (0.10, 0.90), "google": (0.10, 0.80)}   # Google closed on nothing settles at 0.827 (probe 121296)
+GRASP = {"bridge": (0.10, 0.90), "google": (0.10, 0.80)}   # Google closed on nothing settles at 0.827
 ACTION_DIM = 7
 MACRO_GRIP_GAIN = 1.0      # Google: finger-target delta per unit of closedness error
 GRIP_DEADBAND = 2e-3       # Google: |delta| below this is sent as 0 (the controller keeps its target)
@@ -139,14 +137,14 @@ def _axis_quat(axis, deg):
 
 
 def tcp_quat(yaw_deg=0.0, pitch_deg=0.0, roll_deg=0.0):
-    """wxyz of R = Rz(yaw) * R_td * Ry(pitch) * Rx(roll) (E7-A)."""
+    """wxyz of R = Rz(yaw) * R_td * Ry(pitch) * Rx(roll)."""
     q = quat_mul(_axis_quat("z", yaw_deg), TOP_DOWN_WXYZ)
     q = quat_mul(q, _axis_quat("y", pitch_deg))
     return quat_mul(q, _axis_quat("x", roll_deg))
 
 
 def tcp_angles(q):
-    """(yaw_deg, pitch_deg, roll_deg) with tcp_quat(*angles) == q (up to sign) (E7-A)."""
+    """(yaw_deg, pitch_deg, roll_deg) with tcp_quat(*angles) == q (up to sign)."""
     a = quat_to_mat(q) @ quat_to_mat(TOP_DOWN_WXYZ).T
     pitch = math.degrees(math.asin(max(-1.0, min(1.0, a[2, 0]))))
     if math.hypot(a[0, 0], a[1, 0]) < 1e-6:  # pitch +-90 (horizontal approach): yaw and roll coincide; roll = 0
@@ -178,7 +176,7 @@ def is_grasping(family, closedness):
 
 
 def _infrastructure_error():
-    from avo_vla.harness.contracts import InfrastructureError
+    from x_harness.core.errors import InfrastructureError
     return InfrastructureError
 
 
@@ -265,7 +263,7 @@ class PrimitiveRun:
             state = {"left": seg[2]}
         elif kind == "policy":
             if self.ep.vla is None:
-                self.ep.vla = VLAClient(error_cls=_infrastructure_error())
+                self.ep.vla = VLAClient(getattr(self.ep, "policy_url", None), error_cls=_infrastructure_error())
             entry = {"kind": "policy", "instruction": seg[1], "status": "Success", "steps": 0, "vla_calls": 0}
             state = {"left": seg[2], "queue": []}
         else:

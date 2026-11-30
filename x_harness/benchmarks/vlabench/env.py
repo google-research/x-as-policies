@@ -14,8 +14,7 @@
 
 """VLABench benchmark episode runner: env, cameras, executing validated actions, success, video.
 
-The unified X-Harness benchmark Episode interface (scripts/e8/tracks/rc/sim/env.py, whose structure this follows) on VLABench (dm_control /
-MuJoCo). One VBEnv per unit (make_env); every Episode builds a fresh VLABench env for its seed, exactly as VLABench's
+The Episode interface of this package's simulator adapters on VLABench (dm_control / MuJoCo). One VBEnv per unit (make_env); every Episode builds a fresh VLABench env for its seed, exactly as VLABench's
 own evaluator does (evaluation/evaluator/base.py: envs.load_env(task, episode_config=..., random_init=False,
 eval=False, run_mode="eval"), whose load_env resets once, then env.reset() again), with deep copies of the global
 configs where load_env updates them in place. The Python and NumPy global generators are seeded with the episode code
@@ -24,10 +23,11 @@ first (VLABench draws some choices from them).
 Robot: VLABench's Franka (link0 at (0, -0.40, 0.78), facing +y), joint-position actuators, 9-D action (7 arm joints,
 2 fingers). Control: one env step = 0.1 s (10 Hz). Budget = the task's max_episode_length (tasks.py). Success =
 VLABench's: the env step's timestep.last() (the task's termination = its success conditions hold). The episode ends
-at the first success, at "done", at the budget, or at a simulator exception (counted as a failure, ep.sim_error).
+at the first success, at "done", or at the budget; a simulator exception records ep.sim_error and raises
+InfrastructureError (never scored as a policy failure).
 dm_control marks the env for a reset after a last() timestep; we never step on after it.
 
-Episodes: Episode takes a LOGICAL seed (tasks.TEST_SEEDS / DEV_SEEDS), maps it through tasks.SEED_MAP to an episode
+Episodes: Episode takes a LOGICAL seed (tasks.TEST_SEEDS / TRAIN_SEEDS), maps it through tasks.SEED_MAP to an episode
 code and builds episode_config(unit, code); any other seed is a KeyError. The instruction is the scene's VLABench
 instruction (env.task.get_instruction() after the resets), frozen for the episode.
 
@@ -59,7 +59,9 @@ import VLABench.tasks  # noqa: F401  (registers the tasks)
 from VLABench.configs import name2config
 from VLABench.envs.dm_env import LM4ManipDMEnv
 from VLABench.utils.register import register
-from VLABench.utils.utils import euler_to_quaternion, find_key_by_value, matrix_to_quaternion, quaternion_to_euler
+
+from x_harness.core.errors import InfrastructureError
+from VLABench.utils.utils import euler_to_quaternion, find_key_by_value, quaternion_to_euler
 
 from . import primitives as P
 from .tasks import ALL_TASKS, SEED_MAP, TASKS
@@ -122,9 +124,9 @@ def load_vlab_env(task, cfg):
     series = find_key_by_value(name2config, task)
     tc = copy.deepcopy(VE.TASK_CONFIG["default"])
     tc.update(copy.deepcopy(VE.TASK_CONFIG.get(series, {})))
-    rc = copy.deepcopy(VE.ROBOT_CONFIG[ROBOT])
-    rc.update(copy.deepcopy(tc.get("robot", {})))
-    robot = register.load_robot(ROBOT)(**rc)
+    robot_config = copy.deepcopy(VE.ROBOT_CONFIG[ROBOT])
+    robot_config.update(copy.deepcopy(tc.get("robot", {})))
+    robot = register.load_robot(ROBOT)(**robot_config)
     t = register.load_task(task)(task, robot, episode_config=copy.deepcopy(cfg), random_init=False, eval=False,
                                  run_mode="eval")
     env = LM4ManipDMEnv(task=t, time_limit=float("inf"), reset_wait_step=RESET_WAIT_STEPS)
@@ -136,7 +138,7 @@ class VBEnv:
     """make_env's object: the unit, hide_success, and the VLABench env of the current Episode.
 
     With hide_success=True the success check never ends an episode; true_success_step is the first env step (of
-    the current episode) at which the real check passed, for our records only.
+    the current episode) at which the real check passed, for the caller's records only.
     """
 
     def __init__(self, task, hide_success=False):
@@ -173,7 +175,7 @@ def env_seed_of(task, seed):
 
 
 class _Data:
-    """robosuite-style names over a MuJoCo MjData (e9bevo.gt reads body_xpos / body_xmat / geom_xpos / geom_xmat)."""
+    """robosuite-style names (body_xpos / body_xmat / geom_xpos / geom_xmat) over a MuJoCo MjData."""
 
     def __init__(self, data):
         self._data = data
@@ -385,16 +387,14 @@ class Episode:
             self._refusing = before
 
     def step_env(self, row):
-        """One env step with a 9-D row; a simulator exception ends the episode as a failure (sim_error)."""
+        """One env step with a 9-D row; a simulator exception raises InfrastructureError."""
         row = np.asarray(row, dtype=np.float64).reshape(-1).copy()
         assert row.shape == (P.ACTION_DIM,), row.shape
         try:
             ts = self.raw.step(row)
-        except Exception as exc:  # noqa: BLE001  (MuJoCo instability: counted as a failure)
+        except Exception as exc:  # noqa: BLE001  (MuJoCo instability: never scored as a program failure)
             self.sim_error = f"{type(exc).__name__}: {exc}"[:300]
-            self.steps += 1
-            self.env.n_steps = self.steps
-            return
+            raise InfrastructureError(f"vlabench: simulator failed during step: {self.sim_error}") from exc
         self.raw._reset_next_step = False   # composer: never reset on the next step
         self.steps += 1
         self.env.n_steps = self.steps

@@ -12,27 +12,26 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""E8 RoboTwin 2.0 task table and the frozen seed map (design section 5; standard library only).
+"""RoboTwin 2.0 task table and the frozen seed map (standard library only).
 
-Order: the 8 tasks of the design, RoboTwin 2.0 task config demo_clean, embodiment aloha-agilex. budget: the take_action
-calls of an episode, RoboTwin's eval step_lim for the task (env_cfg/task_config/_eval_step_limit.yml), our budget.
+Eight tasks, RoboTwin 2.0 task config demo_clean, embodiment aloha-agilex. budget: the take_action calls of an
+episode, RoboTwin's eval step_lim for the task (env_cfg/task_config/_eval_step_limit.yml).
 
-Seeds. The harness indexes episodes by TEST_SEEDS = 0..19 and DEV_SEEDS = 1000..1004; env.Episode(env, task, s) builds
+Seeds. Episodes are indexed by TEST_SEEDS = 0..19 and TRAIN_SEEDS = 1000..1004; env.Episode(env, task, s) builds
 RoboTwin's scene with the env seed SEED_MAP[task][s]: test index s is the s-th expert-solvable env seed counting from
-100000, dev index 1000+i the i-th counting from 900000. A seed is expert-solvable as RoboTwin's eval admits it
-(scripts/eval_policy_xpolicylab.py): setup_demo + the expert play_once raise nothing (UnStableError or any exception)
-and end with plan_success and check_success(), and a second setup_demo does not raise UnStableError. Screened by
-tracks/rt/screen_seeds.py on 2026-10-08; frozen here as literals.
+100000, train index 1000+i the i-th counting from 900000. A seed is expert-solvable as RoboTwin's eval admits it:
+setup_demo + the expert play_once raise nothing (UnStableError or any exception) and end with plan_success and
+check_success(), and a second setup_demo does not raise UnStableError. The screen's result is frozen here as literals.
 
-instruction: a generic description that holds for every episode of the task (our wording). instruction_varies: True for
-every task: RoboTwin's eval gives each seed its own instruction (eval_instruction "seen": generate_episode_descriptions
-over the expert play_once info, test_num 100, one chosen with random.Random(f"{seed}:select")); INSTRUCTIONS[task][s] is
-that instruction for index s, recorded by the screen, and env.Episode.instruction returns it. DEMO_FRAMES[task][s]: the
+instruction: a generic description that holds for every episode of the task. instruction_varies: True for every task:
+RoboTwin's eval gives each seed its own instruction (eval_instruction "seen": generate_episode_descriptions over the
+expert play_once info, test_num 100, one chosen with random.Random(f"{seed}:select")); INSTRUCTIONS[task][s] is that
+instruction for index s, recorded by the screen, and env.Episode.instruction returns it. DEMO_FRAMES[task][s]: the
 length of the expert demo of the seed in recorded frames (RoboTwin save_freq 15, i.e. 0.06 s per frame), for reference.
 """
 
 TEST_SEEDS = tuple(range(20))
-DEV_SEEDS = (1000, 1001, 1002, 1003, 1004)
+TRAIN_SEEDS = DEV_SEEDS = (1000, 1001, 1002, 1003, 1004)
 SEED_START = {"test": 100000, "dev": 900000}
 TASK_CONFIG = "demo_clean"
 EMBODIMENT = "aloha-agilex"

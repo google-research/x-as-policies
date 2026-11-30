@@ -12,14 +12,15 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""E8 rc track: the VLA server (lerobot/pi05_robocasa) behind the "policy" control.
+"""A policy server for the "policy" control of RoboCasa365: pi0.5 fine-tuned for RoboCasa (lerobot/pi05_robocasa).
 
-Runs in ~/envs/e8_vla (lerobot 0.6.1) on the job's GPU; started by tracks/rc/vla_server.sh.
+Run it in an environment with lerobot (tested with 0.6.1) on a GPU; it needs the checkpoint, which this package does
+not ship.
   GET  /health -> {"ok": true, ...}
   POST /act {"task": str, "state": [16 floats], "images": {cam: {"shape": [H, W, 3], "data": b64 uint8}}}
        -> {"actions": 50 x 12 (the unnormalized chunk, the env's native action order), "seconds": float}
-Inputs as the checkpoint was trained (setup report): three upright 256x256 cameras, state = base_to_eef pos/quat,
-base pos/quat, gripper qpos. The gated paligemma tokenizer is replaced by a local copy of the same tokenizer.
+Inputs as the checkpoint was trained: three upright 256x256 cameras, state = base_to_eef pos/quat, base pos/quat,
+gripper qpos. The gated paligemma tokenizer is replaced by a local copy of the same tokenizer.
 """
 
 import argparse
@@ -91,6 +92,9 @@ def make_handler(server):
                 self._send(404, {"error": "not found"})
 
         def do_POST(self):
+            if self.path == "/reset":
+                self.rfile.read(int(self.headers.get("Content-Length", 0)))
+                return self._send(200, {"ok": True})
             if self.path != "/act":
                 return self._send(404, {"error": "not found"})
             started = time.monotonic()
@@ -109,10 +113,10 @@ def make_handler(server):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--checkpoint", default=os.path.expanduser("~/checkpoints/pi05_robocasa"))
+    ap.add_argument("--checkpoint", default=os.path.expanduser("checkpoints/robocasa/pi05_robocasa"))
     ap.add_argument("--tokenizer", default=os.path.expanduser("checkpoints/robocasa/paligemma_tokenizer"))
     ap.add_argument("--port", type=int, default=0)
-    ap.add_argument("--ready_file", required=True)
+    ap.add_argument("--ready_file", "--ready-file", dest="ready_file", default=None)
     args = ap.parse_args()
     t0 = time.monotonic()
     policy, pre, post = load(args.checkpoint, args.tokenizer)
@@ -126,10 +130,11 @@ def main():
     print(f"loaded in {w0 - t0:.1f} s; warm-up chunk {shape} in {time.monotonic() - w0:.1f} s", flush=True)
     httpd = ThreadingHTTPServer(("127.0.0.1", args.port), make_handler(server))
     port = httpd.server_address[1]
-    tmp = args.ready_file + ".tmp"
-    with open(tmp, "w") as f:
-        json.dump({"port": port, "pid": os.getpid()}, f)
-    os.replace(tmp, args.ready_file)
+    if args.ready_file:
+        tmp = args.ready_file + ".tmp"
+        with open(tmp, "w") as f:
+            json.dump({"port": port, "pid": os.getpid()}, f)
+        os.replace(tmp, args.ready_file)
     print(f"serving on 127.0.0.1:{port}", flush=True)
     httpd.serve_forever()
 

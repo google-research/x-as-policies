@@ -12,27 +12,26 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""E13 VLABench motion primitives and the VLA control (the action half of the tool layer).
+"""VLABench motion primitives and the policy control (the action half of the tool layer).
 
-Copy of scripts/e8/tracks/rc/sim/primitives.py (E8 rc) with VLABench's joint-position Franka in place of robosuite's
-OSC. Each action is a list of segments run one env step (0.1 s, 10 Hz) at a time, each step computed from the state
+Built on VLABench's joint-position Franka. Each action is a list of segments run one env step (0.1 s, 10 Hz) at a time, each step computed from the state
 the robot has then (closed loop):
   - "osc": a TCP pose in the action frame (VLABench's world frame, env.py). Every step takes the remaining position
     error (capped at MACRO["MAX_STEP_M"]) and the remaining rotation as an axis-angle (capped at MACRO["MAX_STEP_RAD"]),
     adds them to the TCP's current pose, and sends the arm the joint positions that inverse kinematics
     (VLABench's robot.get_qpos_from_ee_pos, dm_control qpos_from_site_pose on the end_effector site) gives for that
     pose (env.Episode.arm_row). No planner and no collision model: the arm moves straight at the goal and can push
-    objects aside or press into surfaces. Reached / unreachable / contact as in rc, with the step cap
+    objects aside or press into surfaces. Reached / unreachable / contact as in the other adapters, with the step cap
     SEG_BASE_STEPS + SEG_STEPS_PER_M * distance + SEG_STEPS_PER_RAD * angle and the stall test over STALL_STEPS steps.
   - "grip": hold the arm (its last joint target) and send one gripper command for n steps (+1 open, -1 closed; each
     finger's position target is 0.04 m * (g + 1) / 2).
   - "hold": the last joint target for n steps, the gripper command kept.
-  - "policy": the VLA (VLAClient, served by scripts/e13_vb/vla_server.sh) in closed loop for n env steps; each of its
+  - "policy": the base policy (VLAClient, an HTTP server) in closed loop for n env steps; each of its
     actions (end-effector position and euler angles relative to the robot base, gripper) becomes a row as VLABench's
     own evaluator makes it (env.Episode.vla_row).
 Rows are the 9-D VLABench Franka actions: 7 arm joint positions and 2 finger positions.
 
-Orientation: as E7-A and rc, yaw_deg / pitch_deg / roll_deg relative to the top-down TCP, R = Rz(yaw) * R_td *
+Orientation: yaw_deg / pitch_deg / roll_deg relative to the top-down TCP, R = Rz(yaw) * R_td *
 Ry(pitch) * Rx(roll), R_td = 180 deg about the world x. The TCP is 0.010 m beyond VLABench's end_effector site along
 its approach axis (between the finger tips); the site's z axis is the approach direction and its y axis the
 finger-closing axis, so SITE_TO_TCP is the identity. All three angles None keeps the current orientation.
@@ -145,14 +144,14 @@ def _axis_quat(axis, deg):
 
 
 def tcp_quat(yaw_deg=0.0, pitch_deg=0.0, roll_deg=0.0):
-    """wxyz of R = Rz(yaw) * R_td * Ry(pitch) * Rx(roll) (E7-A)."""
+    """wxyz of R = Rz(yaw) * R_td * Ry(pitch) * Rx(roll)."""
     q = quat_mul(_axis_quat("z", yaw_deg), TOP_DOWN_WXYZ)
     q = quat_mul(q, _axis_quat("y", pitch_deg))
     return quat_mul(q, _axis_quat("x", roll_deg))
 
 
 def tcp_angles(q):
-    """(yaw_deg, pitch_deg, roll_deg) with tcp_quat(*angles) == q (up to sign) (E7-A)."""
+    """(yaw_deg, pitch_deg, roll_deg) with tcp_quat(*angles) == q (up to sign)."""
     a = quat_to_mat(q) @ quat_to_mat(TOP_DOWN_WXYZ).T
     pitch = math.degrees(math.asin(max(-1.0, min(1.0, a[2, 0]))))
     if math.hypot(a[0, 0], a[1, 0]) < 1e-6:  # pitch +-90 (horizontal approach): yaw and roll coincide; roll = 0
@@ -189,14 +188,14 @@ def is_grasping(opening):
 
 
 class VLAClient:
-    """Client of scripts/e13_vb/vla_server.py at E8_VLA_URL: POST /act {"images", "state", "task"} -> {"actions"}."""
+    """Client of the policy server at XHARNESS_POLICY_URL: POST /act {"images", "state", "task"} -> {"actions"}."""
 
     def __init__(self, url=None):
-        from avo_vla.harness.contracts import InfrastructureError
+        from x_harness.core.errors import InfrastructureError
         self.InfrastructureError = InfrastructureError
-        self.url = (url or (os.environ.get("XHARNESS_POLICY_URL") or os.environ.get("E8_VLA_URL")) or "").rstrip("/")
+        self.url = (url or os.environ.get("XHARNESS_POLICY_URL") or "").rstrip("/")
         if not self.url:
-            raise InfrastructureError("XHARNESS_POLICY_URL is not set: the VLA server (scripts/e13_vb/vla_server.sh) is not running")
+            raise InfrastructureError("XHARNESS_POLICY_URL is not set: no policy server address (docs/policies_and_tools.md)")
         self.calls, self.seconds = 0, 0.0
 
     def act(self, images, state, task):
@@ -308,7 +307,7 @@ class PrimitiveRun:
             state = {"left": seg[2]}
         elif kind == "policy":
             if self.ep.vla is None:
-                self.ep.vla = VLAClient()
+                self.ep.vla = VLAClient(getattr(self.ep, "policy_url", None))
             entry = {"kind": "policy", "instruction": seg[1], "status": "Success", "steps": 0, "vla_calls": 0}
             state = {"left": seg[2], "queue": []}
         else:

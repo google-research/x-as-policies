@@ -23,3 +23,29 @@ information on using pull requests.
 
 This project follows [Google's Open Source Community
 Guidelines](https://opensource.google/conduct/).
+
+## Development setup
+
+```bash
+pip install -e ".[dev]"
+pytest -q                                  # CPU only, no network
+python scripts/render_tables.py --check    # README tables against results/paper_tables.json
+```
+
+## Checklist for a change
+
+- [ ] `pytest -q` passes, including `tests/test_import_hygiene.py` and `tests/test_release_hygiene.py`.
+- [ ] A new module has its own test, and the whole suite was run, not only the new test.
+- [ ] The core still imports with numpy alone; a new dependency is an extra in `pyproject.toml`, imported where it
+      is used.
+- [ ] A failure of a simulator, server or model endpoint raises `InfrastructureError` and is not recorded as a
+      failed episode.
+- [ ] Nothing learns from test seeds; a new benchmark declares disjoint `train_seeds` and `test_seeds`.
+- [ ] No internal names, cluster paths, job ids, keys or tokens in any file, docstrings and comments included.
+- [ ] No number is typed into the README: result tables come from `results/paper_tables.json`
+      (`python scripts/render_tables.py --write`).
+- [ ] A benchmark's status says what this repository can show. "Verified" means a test here runs it.
+- [ ] Frozen programs are added, not edited (`xharness freeze`, `xharness evolve --out`).
+- [ ] Code that can move a real robot keeps every gate listed in `docs/benchmarks.md`.
+
+The invariants behind this list, and the reasons for them, are in [AGENTS.md](AGENTS.md).

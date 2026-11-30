@@ -12,18 +12,19 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""E7-A episode runner on ManiSkill3: env, cameras, executing validated actions, success, video.
+"""Episode runner on ManiSkill3: env, cameras, executing validated actions, success, video.
 
 One env per task (make_env), reset per seed (Episode). pd_joint_pos control at 20 Hz; obs_mode rgb+depth+segmentation;
 base_camera re-sized to CAMERA_RES (same 90 deg FOV, so fx = fy = CAMERA_RES / 2); the wrist camera of
 panda_wristcam / panda_stick stays at its 256 x 256. Success = info["success"] at any env step; the episode ends at
-the first success, at "done", or when the step budget is used up (our choices). Segmentation is only for the tool
-smoke's scoring; program observations never include it.
+the first success, at "done", or when the step budget is used up. Segmentation is only used for the robot self-mask
+and for perception smoke tests; program observations never include it.
 
-Robot self-mask (our choice): depth is 0 on the pixels of the robot's own links, so back-projection never returns
-robot points. A real system gets this mask by rendering its model at the current joint state; here it is the
-simulator's segmentation restricted to the robot's link ids (no object information).
+Robot self-mask: depth is 0 on the pixels of the robot's own links, so back-projection never returns robot points. A
+real system gets this mask by rendering its model at the current joint state; here it is the simulator's segmentation
+restricted to the robot's link ids (no object information).
 """
+import contextlib
 import time
 
 import gymnasium as gym
@@ -43,9 +44,48 @@ def _np(x):
     return x.detach().cpu().numpy() if hasattr(x, "detach") else np.asarray(x)
 
 
-def make_env(task):
-    return gym.make(task, obs_mode="rgb+depth+segmentation", control_mode="pd_joint_pos", num_envs=1,
-                    sensor_configs=dict(base_camera=dict(width=CAMERA_RES, height=CAMERA_RES)))
+class _FailingPlanner:
+    """Stands in for the motion planner during refused-motion checks."""
+
+    SCREW_STATUS = "screw plan failed"
+    STATUS = "IK Failed! Cannot find valid solution."
+
+    def plan_screw(self, *args, **kwargs):
+        return {"status": self.SCREW_STATUS}
+
+    def plan_qpos_to_pose(self, *args, **kwargs):
+        return {"status": self.STATUS}
+
+
+def hide_success(env):
+    """Wrap env with info['success'] masked to False for check runs."""
+    class HiddenSuccess(gym.Wrapper):
+        def reset(self, **kwargs):
+            self.true_success_step, self.n_steps = None, 0
+            return self.env.reset(**kwargs)
+
+        def step(self, action):
+            obs, reward, terminated, truncated, info = self.env.step(action)
+            self.n_steps += 1
+            success = info.get("success")
+            if success is not None and self.true_success_step is None:
+                value = _np(success)
+                if bool(np.asarray(value).reshape(-1)[0]):
+                    self.true_success_step = self.n_steps
+            info = dict(info)
+            info["success"] = np.zeros(1, dtype=bool)
+            return obs, reward, terminated, truncated, info
+
+    wrapped = HiddenSuccess(env)
+    wrapped.true_success_step, wrapped.n_steps = None, 0
+    return wrapped
+
+
+def make_env(task, hide_success_flag=False, **kwargs):
+    hide = kwargs.pop("hide_success", hide_success_flag)
+    env = gym.make(task, obs_mode="rgb+depth+segmentation", control_mode="pd_joint_pos", num_envs=1,
+                   sensor_configs=dict(base_camera=dict(width=CAMERA_RES, height=CAMERA_RES)))
+    return hide_success(env) if hide else env
 
 
 class Episode:
@@ -64,6 +104,35 @@ class Episode:
         self.frames = [] if video else None
         self._frame()
         self.actions = []
+
+    @property
+    def instruction(self):
+        """The task's instruction (tasks.py; ManiSkill has no language of its own)."""
+        return TASKS[self.task]["instruction"]
+
+    @property
+    def control_hz(self):
+        return 1.0 / float(self.raw.control_timestep)
+
+    def meta(self):
+        base = _np(self.raw.agent.robot.pose.p)
+        return {
+            "robot": self.robot,
+            "stick": self.stick,
+            "cameras": self.camera_names(),
+            "budget": self.budget,
+            "control_hz": round(self.control_hz, 6),
+            "base_xyz": [round(float(v), 4) for v in list(base.reshape(-1))[:3]],
+        }
+
+    @contextlib.contextmanager
+    def refusing(self):
+        planner = self.solver.planner
+        self.solver.planner = _FailingPlanner()
+        try:
+            yield
+        finally:
+            self.solver.planner = planner
 
     # observations ------------------------------------------------------------------------------------------
     def camera(self, name="base", segmentation=False):
@@ -141,79 +210,3 @@ class Episode:
         import imageio.v2 as imageio
         imageio.mimwrite(str(path), self.frames, fps=fps, macro_block_size=1)
         return str(path)
-
-
-import contextlib
-
-
-class _FailingPlanner:
-    """Stands in for the motion planner during a stress-check refused motion."""
-
-    SCREW_STATUS = "screw plan failed"
-    STATUS = "IK Failed! Cannot find valid solution."
-
-    def plan_screw(self, *args, **kwargs):
-        return {"status": self.SCREW_STATUS}
-
-    def plan_qpos_to_pose(self, *args, **kwargs):
-        return {"status": self.STATUS}
-
-
-def hide_success(env):
-    """Wrap env with info['success'] masked to False during development stress checks."""
-    class HiddenSuccess(gym.Wrapper):
-        def reset(self, **kwargs):
-            self.true_success_step, self.n_steps = None, 0
-            return self.env.reset(**kwargs)
-
-        def step(self, action):
-            obs, reward, terminated, truncated, info = self.env.step(action)
-            self.n_steps += 1
-            success = info.get("success")
-            if success is not None and self.true_success_step is None:
-                value = _np(success)
-                if bool(np.asarray(value).reshape(-1)[0]):
-                    self.true_success_step = self.n_steps
-            info = dict(info)
-            info["success"] = np.zeros(1, dtype=bool)
-            return obs, reward, terminated, truncated, info
-
-    wrapped = HiddenSuccess(env)
-    wrapped.true_success_step, wrapped.n_steps = None, 0
-    return wrapped
-
-
-_BaseEpisode = Episode
-_base_make_env = make_env
-
-
-def make_env(task, hide_success_flag=False, **kwargs):
-    hide = kwargs.pop("hide_success", hide_success_flag)
-    env = _base_make_env(task)
-    return hide_success(env) if hide else env
-
-
-class Episode(_BaseEpisode):
-    @property
-    def control_hz(self):
-        return 1.0 / float(self.raw.control_timestep)
-
-    def meta(self):
-        base = _np(self.raw.agent.robot.pose.p)
-        return {
-            "robot": self.robot,
-            "stick": self.stick,
-            "cameras": self.camera_names(),
-            "budget": self.budget,
-            "control_hz": round(self.control_hz, 6),
-            "base_xyz": [round(float(v), 4) for v in list(base.reshape(-1))[:3]],
-        }
-
-    @contextlib.contextmanager
-    def refusing(self):
-        planner = self.solver.planner
-        self.solver.planner = _FailingPlanner()
-        try:
-            yield
-        finally:
-            self.solver.planner = planner

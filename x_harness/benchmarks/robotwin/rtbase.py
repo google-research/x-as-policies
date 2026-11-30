@@ -12,11 +12,11 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""RoboTwin 2.0 plumbing shared by env.py and screen_seeds.py: the checkout, the task args, the eval instruction.
+"""RoboTwin 2.0 plumbing shared by env.py: the checkout, the task args, the eval instruction.
 
-RoboTwin opens its assets and configs by paths relative to its checkout, so building a task (import, setup_demo) and
-generating instructions run inside in_robotwin(), which changes the working directory to the checkout and back; the
-caller's working directory (the tree root, where the harness writes runs/) is unchanged between calls.
+RoboTwin opens its assets and configs by paths relative to its checkout (ROBOTWIN_ROOT), so building a task (import,
+setup_demo) and generating instructions run inside in_robotwin(), which changes the working directory to the checkout
+and back; the caller's working directory is unchanged between calls.
 """
 import contextlib
 import importlib
@@ -82,7 +82,7 @@ def make_task(task):
 
 
 def eval_instruction(task, play_info, seed, instruction_type, test_num):
-    """scripts/eval_policy_xpolicylab.py build_instruction, verbatim in effect: the play_once info of the seed,
+    """RoboTwin's eval instruction (its eval script's build_instruction): the play_once info of the seed,
     generate_episode_descriptions(task, [info], test_num, seed=seed)[0][instruction_type], one chosen with
     random.Random(f"{seed}:select"); the task name when that fails."""
     try:

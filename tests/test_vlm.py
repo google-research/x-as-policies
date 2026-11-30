@@ -1,0 +1,337 @@
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+"""x_harness/harness/vlm.py: message conversion, image limits, the request and reply shapes of every provider, and
+error handling, all with a fake transport (no test calls a live endpoint)."""
+import base64
+import json
+import struct
+import zlib
+
+import numpy as np
+import pytest
+
+from x_harness.core.errors import InfrastructureError
+from x_harness.harness import vlm as V
+
+IMAGE = np.arange(4 * 5 * 3, dtype=np.uint8).reshape(4, 5, 3)
+ANTHROPIC_REPLY = {"content": [{"type": "thinking", "thinking": "..."}, {"type": "text", "text": "Hello "},
+                               {"type": "text", "text": "robot"}],
+                   "usage": {"input_tokens": 10, "cache_read_input_tokens": 5, "cache_creation_input_tokens": 2,
+                             "output_tokens": 7}, "stop_reason": "end_turn"}
+
+
+class Post:
+    """The transport: records every call and answers with the queued (status, body) or raises the queued error."""
+
+    def __init__(self, *replies):
+        self.replies, self.calls = list(replies), []
+
+    def __call__(self, url, headers, body, timeout):
+        self.calls.append({"url": url, "headers": headers, "body": json.loads(json.dumps(body)), "timeout": timeout})
+        reply = self.replies.pop(0) if len(self.replies) > 1 else self.replies[0]
+        if isinstance(reply, Exception):
+            raise reply
+        status, data = reply
+        return status, data if isinstance(data, str) else json.dumps(data)
+
+
+def anthropic(post, **kw):
+    kw.setdefault("sleep", lambda s: None)
+    return V.AnthropicClient("claude-test", api_key="k", post=post, **kw)
+
+
+def test_png_bytes_is_a_valid_png():
+    data = V.png_bytes(IMAGE)
+    assert data[:8] == b"\x89PNG\r\n\x1a\n" and struct.unpack(">II", data[16:24]) == (5, 4)
+    length = struct.unpack(">I", data[33:37])[0]
+    assert data[37:41] == b"IDAT"
+    rows = np.frombuffer(zlib.decompress(data[41:41 + length]), np.uint8).reshape(4, 1 + 15)
+    assert rows[:, 0].tolist() == [0] * 4 and rows[:, 1:].reshape(4, 5, 3).tolist() == IMAGE.tolist()
+    for bad in (IMAGE.astype(np.float32), IMAGE[..., :2], IMAGE[0]):
+        with pytest.raises(ValueError, match="uint8"):
+            V.png_bytes(bad)
+
+
+def test_clip_becomes_frames_at_one_per_second_plus_the_last():
+    assert V.sample_video_frames(list(range(95)), fps=30) == [0, 30, 60, 90, 94]
+    assert V.sample_video_frames(list(range(61)), fps=30) == [0, 30, 60] and V.sample_video_frames([], 30) == []
+    assert V.sample_video_frames(list(range(5)), fps=30) == [0, 4]
+    messages = V.normalize([{"video": [IMAGE] * 70, "fps": 30}, "what happened?"])
+    assert len(messages) == 1 and [len(g) for g in messages[0]["groups"]] == [1 + 4, 1]
+    assert messages[0]["groups"][0][0] == {"text": V.CLIP_NOTE.format(n=4)}
+    assert all(b["mime"] == "image/png" for b in messages[0]["groups"][0][1:])
+
+
+def test_roles_merge_and_parts_are_checked():
+    messages = V.normalize([{"role": "user", "parts": ["a", IMAGE]}, {"role": "user", "parts": "b"},
+                            {"role": "model", "parts": ["c"]}, {"role": "assistant", "parts": []},
+                            {"role": "user", "parts": [{"jpeg": b"\xff\xd8"}, ""]}])
+    assert [m["role"] for m in messages] == ["user", "assistant", "user"]
+    assert [len(m["groups"]) for m in messages] == [3, 1, 1]
+    assert messages[2]["groups"][0] == [{"image": b"\xff\xd8", "mime": "image/jpeg"}]
+    assert V.normalize("hi") == [{"role": "user", "groups": [[{"text": "hi"}]]}]
+    with pytest.raises(ValueError, match="unsupported part"):
+        V.normalize([3.5])
+
+
+def test_images_past_the_limit_are_elided_oldest_first_after_the_first_message():
+    def turn(role, n, text):
+        return {"role": role, "parts": [text] + [IMAGE] * n}
+    messages = V.normalize([turn("user", 2, "first"), turn("assistant", 0, "ok"), turn("user", 2, "second"),
+                            turn("assistant", 0, "ok"), turn("user", 2, "third")])
+    out, elided = V.elide_images(messages, max_images=4)
+    assert elided == 2 and sum("image" in b for m in out for b in m["blocks"]) == 4
+    assert out[0]["blocks"][0] == {"text": "first"} and sum("image" in b for b in out[0]["blocks"]) == 2
+    second = out[2]["blocks"]
+    assert second[0] == {"text": "second"} and second[1] == {"text": V.ELIDED_IMAGES.format(n=4)}
+    assert sum("image" in b for b in out[4]["blocks"]) == 2          # the newest images stay
+    with pytest.raises(ValueError, match="first message alone carries 2 images"):
+        V.elide_images(V.normalize([turn("user", 2, "first")]), max_images=1)
+    assert V.elide_images(V.normalize(["x", IMAGE]), 4)[1] == 0
+
+
+def test_anthropic_request_thinking_and_reply():
+    post = Post((200, ANTHROPIC_REPLY))
+    client = anthropic(post, max_tokens=1000, base_url="https://example.test/")
+    reply = client.generate([{"role": "user", "parts": ["look", IMAGE]}, {"role": "assistant", "parts": ["ok"]},
+                             {"role": "user", "parts": ["and now?"]}], system="You control a robot.", effort="high")
+    call = post.calls[0]
+    assert call["url"] == "https://example.test/v1/messages" and call["timeout"] == 300.0
+    assert call["headers"] == {"x-api-key": "k", "anthropic-version": "2023-06-01", "content-type": "application/json"}
+    body = call["body"]
+    assert (body["model"], body["max_tokens"], body["system"]) == ("claude-test", 1000, "You control a robot.")
+    assert body["thinking"] == {"type": "adaptive"} and body["output_config"] == {"effort": "high"}
+    assert [m["role"] for m in body["messages"]] == ["user", "assistant", "user"]
+    image = body["messages"][0]["content"][1]
+    assert image["type"] == "image" and image["source"]["media_type"] == "image/png"
+    assert base64.b64decode(image["source"]["data"]) == V.png_bytes(IMAGE)
+    assert (reply.text, reply.input_tokens, reply.output_tokens, reply.finish) == ("Hello robot", 17, 7, "end_turn")
+    assert reply.provider == "anthropic" and reply.model == "claude-test" and reply.images_elided == 0
+    plain = anthropic(Post((200, ANTHROPIC_REPLY)))
+    plain.generate("hi", max_tokens=5, timeout=9)
+    body = plain._post.calls[0]["body"]
+    assert "thinking" not in body and "system" not in body and body["max_tokens"] == 5
+    assert plain._post.calls[0]["timeout"] == 9.0
+    with pytest.raises(ValueError, match="effort 'max'"):
+        plain.generate("hi", effort="max")
+    with pytest.raises(ValueError, match="nothing to send"):
+        plain.generate([])
+    assert "api_key" not in json.dumps(client.describe()) and client.describe()["provider"] == "anthropic"
+
+
+def test_openai_responses_and_local_chat_requests():
+    reply = {"output": [{"type": "reasoning", "content": None}, {"content": [{"type": "output_text", "text": "done"}]}],
+             "usage": {"input_tokens": 3, "output_tokens": 4}, "status": "completed"}
+    post = Post((200, reply))
+    client = V.OpenAIClient("openai/gpt-test", api_key="k", post=post)
+    out = client.generate([{"role": "user", "parts": ["look", IMAGE]}, {"role": "assistant", "parts": ["ok"]}],
+                          system="sys", effort="xhigh")
+    call = post.calls[0]
+    assert call["url"] == "https://api.openai.com/v1/responses" and call["headers"]["Authorization"] == "Bearer k"
+    body = call["body"]
+    assert body["model"] == "gpt-test" and body["instructions"] == "sys" and body["reasoning"] == {"effort": "xhigh"}
+    assert body["stream"] is False and body["max_output_tokens"] == V.MAX_TOKENS
+    assert [c["type"] for c in body["input"][0]["content"]] == ["input_text", "input_image"]
+    assert body["input"][0]["content"][1]["image_url"].startswith("data:image/png;base64,")
+    assert body["input"][1]["content"] == [{"type": "output_text", "text": "ok"}]
+    assert (out.text, out.input_tokens, out.output_tokens, out.finish, out.provider) == ("done", 3, 4, "completed",
+                                                                                         "openai")
+    chat = {"choices": [{"message": {"content": "local says hi"}, "finish_reason": "stop"}],
+            "usage": {"prompt_tokens": 11, "completion_tokens": 2}}
+    post = Post((200, chat))
+    local = V.OpenAIClient("qwen-test", api="chat", post=post, base_url="http://127.0.0.1:8000/v1/")
+    out = local.generate(["look", IMAGE], system="sys")
+    call = post.calls[0]
+    assert call["url"] == "http://127.0.0.1:8000/v1/chat/completions" and "Authorization" not in call["headers"]
+    assert call["body"]["messages"][0] == {"role": "system", "content": "sys"}
+    content = call["body"]["messages"][1]["content"]
+    assert content[0] == {"type": "text", "text": "look"} and content[1]["type"] == "image_url"
+    assert content[1]["image_url"]["url"].startswith("data:image/png;base64,")
+    assert (out.text, out.input_tokens, out.output_tokens, out.provider) == ("local says hi", 11, 2, "local")
+    assert local.describe()["api"] == "chat"
+    with pytest.raises(ValueError, match="api must be"):
+        V.OpenAIClient("m", api="assistants", api_key="k")
+
+
+def test_gemini_api_and_vertex_requests():
+    reply = {"candidates": [{"content": {"parts": [{"text": "thinking...", "thought": True}, {"text": "answer"}]},
+                             "finishReason": "STOP"}],
+             "usageMetadata": {"promptTokenCount": 8, "candidatesTokenCount": 3}}
+    post = Post((200, reply))
+    out = V.GeminiClient("gemini-test", api_key="k", post=post).generate(
+        [{"role": "user", "parts": ["look", IMAGE]}, {"role": "assistant", "parts": ["ok"]}], system="sys",
+        effort="low", max_tokens=99)
+    call = post.calls[0]
+    assert call["url"] == "https://generativelanguage.googleapis.com/v1beta/models/gemini-test:generateContent"
+    assert call["headers"]["x-goog-api-key"] == "k" and "k" not in call["url"]
+    body = call["body"]
+    assert [c["role"] for c in body["contents"]] == ["user", "model"]
+    assert body["contents"][0]["parts"][1]["inlineData"]["mimeType"] == "image/png"
+    assert body["systemInstruction"] == {"parts": [{"text": "sys"}]}
+    assert body["generationConfig"] == {"maxOutputTokens": 99, "thinkingConfig": {"thinkingLevel": "low"}}
+    assert (out.text, out.input_tokens, out.output_tokens, out.finish) == ("answer", 8, 3, "STOP")
+    post = Post((200, reply))
+    vertex = V.GeminiClient("gemini-test", vertex=True, project="proj", location="us-central1",
+                            token_fn=lambda: "tok", post=post)
+    assert vertex.generate("hi").provider == "vertex"
+    call = post.calls[0]
+    assert call["url"] == ("https://us-central1-aiplatform.googleapis.com/v1/projects/proj/locations/us-central1/"
+                           "publishers/google/models/gemini-test:generateContent")
+    assert call["headers"]["Authorization"] == "Bearer tok" and vertex.describe()["project"] == "proj"
+    post = Post((200, reply))
+    V.GeminiClient("gemini-test", vertex=True, project="proj", location="global", token_fn=lambda: "tok",
+                   post=post).generate("hi")
+    assert post.calls[0]["url"].startswith("https://aiplatform.googleapis.com/v1/projects/proj/locations/global/")
+
+
+def test_errors_map_to_codes_and_only_transient_ones_are_retried():
+    slept = []
+    post = Post((529, "overloaded"), (429, "slow down"), (504, "gateway timeout"), (200, ANTHROPIC_REPLY))
+    client = anthropic(post, retries=3, sleep=slept.append)
+    assert client.generate("hi").text == "Hello robot" and len(post.calls) == 4 and len(slept) == 3
+    assert all(0.9 <= s <= 60.0 for s in slept) and client.calls == 4
+    post_408 = Post(V.VLMError(408, "timeout after 300s"), (200, ANTHROPIC_REPLY))
+    with pytest.raises(V.VLMError) as exc_408:
+        anthropic(post_408, retries=3).generate("hi")
+    assert exc_408.value.code == 408 and not exc_408.value.retryable and len(post_408.calls) == 1
+    post = Post((400, "bad request: " + "x" * 900))
+    with pytest.raises(V.VLMError) as exc:
+        anthropic(post).generate("hi")
+    assert exc.value.code == 400 and not exc.value.retryable and len(post.calls) == 1 and len(str(exc.value)) < 520
+    post = Post((529, "overloaded"))
+    with pytest.raises(V.VLMError) as exc:
+        anthropic(post, retries=2).generate("hi")
+    assert exc.value.code == 503 and exc.value.retryable and len(post.calls) == 3      # 529 is reported as 503
+    with pytest.raises(V.VLMError) as exc:
+        anthropic(Post((200, "<html>not json</html>")), retries=0).generate("hi")
+    assert exc.value.code == 502
+    assert isinstance(exc.value, InfrastructureError)            # a model outage is never a policy failure
+
+
+def test_http_post_reports_unreachable_servers_as_503():
+    with pytest.raises(V.VLMError) as exc:
+        V.http_post("http://127.0.0.1:9/v1/messages", {"Content-Type": "application/json"}, {}, 2)
+    assert exc.value.code == 503
+
+
+def test_provider_is_chosen_by_model_name_and_environment(monkeypatch):
+    for name in ("OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "GOOGLE_CLOUD_PROJECT", V.MODEL_ENV,
+                 V.PROVIDER_ENV, "OPENAI_BASE_URL", "ANTHROPIC_BASE_URL"):
+        monkeypatch.delenv(name, raising=False)
+    env = {}
+    assert V.resolve_provider("claude-x", environ=env) == "anthropic"
+    assert V.resolve_provider("gpt-x", environ=env) == V.resolve_provider("o3-x", environ=env) == "openai"
+    assert V.resolve_provider("openai/gpt-x", environ=env) == "openai"
+    assert V.resolve_provider("gemini-x", environ=env) == "gemini"
+    assert V.resolve_provider("gemini-x", environ={"GOOGLE_CLOUD_PROJECT": "p"}) == "vertex"
+    assert V.resolve_provider("gemini-x", environ={"GOOGLE_CLOUD_PROJECT": "p", "GEMINI_API_KEY": "k"}) == "gemini"
+    assert V.resolve_provider("Qwen3.6-35B-A3B-FP8", environ=env) == "local"
+    assert V.resolve_provider("claude-x", "local", environ=env) == "local"
+    assert V.resolve_provider("claude-x", environ={V.PROVIDER_ENV: "vertex"}) == "vertex"
+    with pytest.raises(ValueError, match="not one of"):
+        V.resolve_provider("claude-x", "bedrock", environ=env)
+    with pytest.raises(ValueError, match="no model"):
+        V.make_vlm("anthropic")
+    for provider, model in (("anthropic", "claude-x"), ("openai", "gpt-x"), ("gemini", "gemini-x"),
+                            ("vertex", "gemini-x")):
+        with pytest.raises(InfrastructureError, match="missing|needs a project"):
+            V.make_vlm(provider, model)
+    local = V.make_vlm("auto", "Qwen3.6-35B-A3B-FP8")            # a local server needs no key
+    assert (local.provider, local.api, local.base_url) == ("local", "chat", "http://127.0.0.1:8000/v1")
+    monkeypatch.setenv(V.MODEL_ENV, "claude-from-env")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "k")
+    client = V.make_vlm()
+    assert isinstance(client, V.AnthropicClient) and client.model == "claude-from-env"
+
+
+# ---------------------------------------------------------------- reply cache and scripted stand-in
+def test_scripted_vlm_answers_in_order_and_records_requests():
+    vlm = V.ScriptedVLM(["first", lambda contents, system: f"saw {V.request_text(contents)} / {system}"])
+    assert vlm.generate("hello").text == "first"
+    reply = vlm.generate(["look", IMAGE, "again"], system="sys")
+    assert reply.text == "saw look\nagain / sys" and reply.provider == "scripted" and reply.output_tokens > 0
+    assert [r["system"] for r in vlm.requests] == [None, "sys"] and vlm.calls == 2
+    with pytest.raises(RuntimeError, match="2 replies and was called 3 times"):
+        vlm.generate("more")
+    always = V.ScriptedVLM(lambda contents, system: "same")
+    assert [always.generate("a").text, always.generate("b").text] == ["same", "same"]
+    with pytest.raises(TypeError):
+        V.ScriptedVLM([3]).generate("x")
+
+
+def test_request_key_covers_text_images_and_settings():
+    base = V.request_key(["look", IMAGE], system="s", model="m", provider="p")
+    assert base == V.request_key(["look", IMAGE.copy()], system="s", model="m", provider="p")
+    other_image = IMAGE.copy()
+    other_image[0, 0, 0] += 1
+    different = [V.request_key(["look", other_image], system="s", model="m", provider="p"),
+                 V.request_key(["look!", IMAGE], system="s", model="m", provider="p"),
+                 V.request_key(["look", IMAGE], system="t", model="m", provider="p"),
+                 V.request_key(["look", IMAGE], system="s", model="n", provider="p"),
+                 V.request_key(["look", IMAGE], system="s", model="m", provider="p", effort="high")]
+    assert len({base, *different}) == 6
+
+
+def test_cached_vlm_answers_a_repeated_request_from_the_file(tmp_path):
+    path = tmp_path / "cache" / "replies.jsonl"
+    inner = V.ScriptedVLM(["one", "two"])
+    vlm = V.CachedVLM(inner, path)
+    first = vlm.generate(["q", IMAGE], system="s")
+    again = vlm.generate(["q", IMAGE], system="s")
+    assert (first.text, first.cached, again.text, again.cached) == ("one", False, "one", True)
+    assert vlm.generate("another").text == "two" and (vlm.hits, vlm.misses, inner.calls) == (1, 2, 2)
+    with open(path, "a") as f:
+        f.write('{"key": "half-written')                           # a run killed in the middle of a write
+    resumed = V.CachedVLM(V.ScriptedVLM([]), V.ReplyCache(path))    # a new process: no model call is needed
+    assert resumed.generate(["q", IMAGE], system="s").text == "one" and len(resumed.cache) == 2
+    assert resumed.describe()["cache"] == str(path)
+
+
+def test_paper_models_are_listed_by_name_only():
+    assert set(V.PAPER_VLMS) == {"flash", "sonnet", "opus", "argon", "astra", "flash-lite", "qwen-35b", "qwen-27b"}
+    assert V.PAPER_VLMS["qwen-35b"][1] == "local"
+
+
+def test_effort_passthrough_deadline_budget_cache_key_and_dict_part(monkeypatch, tmp_path):
+    # Default effort via kwarg and XHARNESS_VLM_EFFORT flows into request payload & describe()
+    post = Post((200, ANTHROPIC_REPLY))
+    client = V.AnthropicClient("claude-test", api_key="k", effort="high", post=post)
+    client.generate("hi")
+    assert post.calls[0]["body"]["output_config"] == {"effort": "high"}
+    assert client.describe()["effort"] == "high"
+
+    monkeypatch.setenv(V.EFFORT_ENV, "medium")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "k")
+    env_client = V.make_vlm("anthropic", "claude-test", post=Post((200, ANTHROPIC_REPLY)))
+    assert env_client.effort == "medium"
+    monkeypatch.delenv(V.EFFORT_ENV, raising=False)
+
+    # CachedVLM distinguishes clients with different default effort (no cache collision)
+    cache_path = tmp_path / "effort_cache.jsonl"
+    p_low = Post((200, json.dumps({"content": [{"type": "text", "text": "low_ans"}]})))
+    p_high = Post((200, json.dumps({"content": [{"type": "text", "text": "high_ans"}]})))
+    c_low = V.CachedVLM(V.AnthropicClient("claude-test", api_key="k", effort="low", post=p_low), cache_path)
+    c_high = V.CachedVLM(V.AnthropicClient("claude-test", api_key="k", effort="high", post=p_high), cache_path)
+    assert c_low.generate("same prompt").text == "low_ans"
+    assert c_high.generate("same prompt").text == "high_ans" and c_high.misses == 1
+
+    # retries=0 override disables retries on a retryable 503
+    p_503 = Post((503, "busy"), (200, ANTHROPIC_REPLY))
+    with pytest.raises(V.VLMError) as exc:
+        anthropic(p_503, retries=3).generate("hi", retries=0)
+    assert exc.value.code == 503 and len(p_503.calls) == 1
+
+    # Single-dict part inside content["parts"] is normalized without iterating dict keys
+    norm = V.normalize([{"role": "user", "parts": {"text": "hello"}}])
+    assert norm == [{"role": "user", "groups": [[{"text": "hello"}]]}]

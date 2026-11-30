@@ -1,0 +1,85 @@
+{
+  "schema": 1,
+  "benchmark": "mock",
+  "task": "pick_cube",
+  "programs": {
+    "reference.py": {
+      "form": "freeform",
+      "tier": "offline",
+      "author": "hand-written reference",
+      "train_seeds": [
+        1000,
+        1001,
+        1002,
+        1003,
+        1004,
+        1005,
+        1006,
+        1007,
+        1008,
+        1009
+      ],
+      "scores": {
+        "final": {
+          "successes": 10,
+          "n": 10,
+          "progress": 1.0
+        }
+      },
+      "frozen_at": "2026-11-25T22:31:03-0800",
+      "sha256": "7af34a34c475e67f8a7ac2ddbe3ae7affc27f4f71dec528c6df789f65a088835"
+    },
+    "policy_alone.py": {
+      "form": "freeform",
+      "tier": "offline",
+      "author": "hand-written baseline: the base policy alone",
+      "train_seeds": [
+        1000,
+        1001,
+        1002,
+        1003,
+        1004,
+        1005,
+        1006,
+        1007,
+        1008,
+        1009
+      ],
+      "scores": {
+        "final": {
+          "successes": 10,
+          "n": 10,
+          "progress": 1.0
+        }
+      },
+      "frozen_at": "2026-11-25T22:31:04-0800",
+      "sha256": "1ee38da592f9c200f2afdef74e646194d4c94dc4c25478cd17e59b2f9d1e77aa"
+    },
+    "paper_example.py": {
+      "form": "freeform",
+      "tier": "offline",
+      "author": "hand-written: the structure of the paper's printed example",
+      "train_seeds": [
+        1000,
+        1001,
+        1002,
+        1003,
+        1004,
+        1005,
+        1006,
+        1007,
+        1008,
+        1009
+      ],
+      "scores": {
+        "final": {
+          "successes": 10,
+          "n": 10,
+          "progress": 1.0
+        }
+      },
+      "frozen_at": "2026-11-25T22:31:04-0800",
+      "sha256": "e7f1e359d2eb051492af0ff38339bb432deeecc2d58e483eb73365cd8e914999"
+    }
+  }
+}

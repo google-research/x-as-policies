@@ -11,5 +11,25 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
+"""Benchmarks: the shared interface (base.py), the simulator adapter (sim.py), and one package per benchmark.
 
-"""Benchmark simulation adapters, 3D camera bridges, and action contracts."""
+    from x_harness.benchmarks import make_benchmark, list_specs
+    benchmark = make_benchmark("mock")
+
+Every package has tasks.py and contract.py that import with numpy alone, so listing and checking benchmarks never
+needs a simulator. Status of each (BenchmarkSpec.status): mock is verified on a CPU by this repository's tests; the
+seven simulator packages are adapters that need their external simulator; real_yam ships a replay environment and a
+live client; robodojo is a specification.
+"""
+from x_harness.benchmarks.base import (STATUS_ADAPTER, STATUS_REPLAY, STATUS_SPEC, STATUS_VERIFIED, STATUSES,
+                                       ActionContract, Benchmark, BenchmarkSpec, Episode, benchmark_names,
+                                       check_requirements, get_spec, list_specs, make_benchmark, register_benchmark)
+
+BUILT_IN = ("mock", "robomme", "libero", "maniskill", "robotwin", "robocasa", "robodojo", "simpler", "vlabench",
+            "real_yam")
+for _name in BUILT_IN:
+    register_benchmark(_name, f"x_harness.benchmarks.{_name}:make", f"x_harness.benchmarks.{_name}:SPEC")
+
+__all__ = ["BUILT_IN", "STATUSES", "STATUS_ADAPTER", "STATUS_REPLAY", "STATUS_SPEC", "STATUS_VERIFIED",
+           "ActionContract", "Benchmark", "BenchmarkSpec", "Episode", "benchmark_names", "check_requirements",
+           "get_spec", "list_specs", "make_benchmark", "register_benchmark"]

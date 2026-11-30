@@ -12,18 +12,13 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""LIBERO facts: every robot-, scene- and simulator-specific sentence of the request, system and online texts
-(design section 2), written from tracks/lb/sim/{contract,env,primitives,perception}.py. The generic texts are E7-A's
-(scripts/e10/e8agent/texts.py); these sentences follow the rc facts (scripts/e8/tracks/rc/sim/facts.py) where the code
-does the same thing (the primitives, the outcome, the online tests are rc's) and state the lb code where it differs (a
-fixed arm at a table, the cameras, the VLA and its inputs, the bounds).
+"""LIBERO facts: every robot-, scene- and simulator-specific sentence that a model is told before it writes policy code,
+written from this package's contract, env, primitives and perception modules.
 
-Numbers quoted from the code are in CODE_NUMBERS, which check_track.py compares with the modules. The camera, shoulder
+Numbers quoted from the code are in CODE_NUMBERS, so a test can compare them with the modules. The camera, shoulder
 and table positions are per task (two kinds of LIBERO scene: the living-room table of libero_10 tasks 1, 4 and 7, the
-table of the other five), measured 2026-10-09 (scene probe evaluation run, inits 10-34 of all three conditions: the same on
-every init and condition); check_frames checks the cameras and the shoulder on every request's frames, and
-tracks/lb/test_track.py scene checks the table heights. Standard library only at import (the online texts and the
-analyses import it on the login node).
+table of the other five) and were measured in the simulator (the same on every init state and condition);
+check_frames checks the cameras and the shoulder on a set of frames. Standard library only at import.
 """
 import math
 
@@ -35,7 +30,7 @@ MACRO = {"MACRO_HOVER": 0.10, "PICK_CLOSE_STEPS": 20, "PICK_LIFT": 0.12, "PLACE_
 VLA = "pi0.5 fine-tuned for LIBERO (openpi pi05_libero)"
 VLA_EXEC_STEPS = 5
 MIN_Z, MAX_MAJOR_M = -0.05, 0.50
-# module -> {name: the value these texts state}; check_track.py check_contract imports sim.<module> and compares
+# module -> {name: the value these texts state}
 CODE_NUMBERS = {"primitives": {"MACRO": MACRO, "VLA_EXEC_STEPS": VLA_EXEC_STEPS},
                 "perception": {"MIN_Z": MIN_Z, "MAX_MAJOR_M": MAX_MAJOR_M}}
 SHOULDER_XYZ = (0.0, 0.0, 0.0)          # robot0_link0 in the action frame (env.meta()["shoulder_xyz"])
@@ -237,7 +232,7 @@ HYBRID_WHEN = {
 
 
 def stalled(at, outcome, kind, max_disp, max_grip):
-    """Hybrid's stall test of one counted action (E7-A's): the TCP within max_disp m of where it was at the action's
+    """The stall test of one counted action: the TCP within max_disp m of where it was at the action's
     start (at: obs["tcp"] then) and the finger distance within max_grip m of its start value."""
     if math.dist(at["xyz"], outcome["tcp_xyz"]) > max_disp:
         return False

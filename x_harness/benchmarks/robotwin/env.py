@@ -12,9 +12,9 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""E8 RoboTwin 2.0 episode runner: env, cameras, executing validated actions, success, video.
+"""RoboTwin 2.0 episode runner: env, cameras, executing validated actions, success, video.
 
-The rc runner (tracks/rc/sim/env.py) for RoboTwin 2.0 (SAPIEN 3), task config demo_clean, embodiment aloha-agilex
+RoboTwin 2.0 (SAPIEN 3), task config demo_clean, embodiment aloha-agilex
 (two 6-joint arms with parallel grippers on a fixed base). One RTEnv per task (make_env) holds one RoboTwin task
 object; every Episode rebuilds its scene with setup_demo(seed=SEED_MAP[task][s], is_test=True) as RoboTwin's eval does
 (the previous scene is closed first, RoboTwin's cache cleared every CLEAR_CACHE_EVERY episodes as the eval's
@@ -68,7 +68,7 @@ class RTEnv:
     """make_env's object: the task, hide_success, and the RoboTwin task object of the current Episode.
 
     With hide_success=True the success check never ends an episode; true_success_step is the first step (of the
-    current episode) at which the real check passed, for our records only.
+    current episode) at which the real check passed, for the caller's records only.
     """
 
     def __init__(self, task, hide_success=False):
@@ -80,7 +80,7 @@ class RTEnv:
         self.true_success_step, self.n_steps = None, 0
 
     def build(self, env_seed):
-        from avo_vla.harness.contracts import InfrastructureError
+        from x_harness.core.errors import InfrastructureError
         self.close()
         if self.raw is None:
             self.raw = B.make_task(self.task)
@@ -252,7 +252,7 @@ class Episode:
 
     def step_env(self, row):
         """One take_action call with a 14-D qpos row (grippers clipped to [0, 1])."""
-        from avo_vla.harness.contracts import InfrastructureError
+        from x_harness.core.errors import InfrastructureError
         row = np.asarray(row, dtype=np.float64).copy()
         row[P.GRIP_INDEX["left"]] = min(1.0, max(0.0, row[P.GRIP_INDEX["left"]]))
         row[P.GRIP_INDEX["right"]] = min(1.0, max(0.0, row[P.GRIP_INDEX["right"]]))

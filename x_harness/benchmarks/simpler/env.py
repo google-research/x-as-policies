@@ -14,8 +14,8 @@
 
 """SimplerEnv episode runner: env, camera, executing validated actions, success, video.
 
-The unified X-Harness benchmark Episode interface (scripts/e13_vb/sim/env.py, whose structure this follows) on SimplerEnv's visual-matching tasks
-(SAPIEN 2, ManiSkill2_real2sim allenzren fork). One SimEnv per unit (make_env); every Episode resets the unit's env
+The Episode interface of this package's simulator adapters on SimplerEnv's visual-matching tasks (SAPIEN 2,
+ManiSkill2_real2sim allenzren fork). One SimEnv per unit (make_env); every Episode resets the unit's env
 for its episode code exactly as SimplerEnv's evaluator does (build.EnvCache: build_maniskill2_env(..., obs_mode
 "rgbd", the official overlay image), env.reset(options={"robot_init_options", "obj_init_options"})).
 
@@ -34,8 +34,9 @@ value (Google: the delta that moves the finger target toward closedness (1 - g) 
 Budget = the official step cap (tasks.TASKS[unit]["horizon"]: 60 Bridge, 120 eggplant, 80 Google). Success =
 SimplerEnv's: the env's success flag at the LAST step of the episode (the evaluator reads it after the step cap). So
 an episode always runs to its budget: "done" holds the robot still (gripper command kept) for the remaining steps,
-and success is read at the last one. success_once (any step) and true_success_step are diagnostics for our records.
-With hide_success=True ep.success stays False. A simulator exception ends the episode as a failure (sim_error).
+and success is read at the last one. success_once (any step) and true_success_step are diagnostics for the caller.
+With hide_success=True ep.success stays False. A simulator exception records sim_error and raises InfrastructureError
+(never scored as a policy failure).
 
 Action frame: the robot's base frame (the articulation's root pose, the frame of the controllers and of
 obs["agent"]["eef_pos"]): x forward, y left, z up, metres. T_wa = the root pose, T_aw its inverse.
@@ -45,12 +46,14 @@ RGB image is the composite the VLA sees (the real photo with the simulated robot
 depth is the simulator's (int16 mm; 0 on unknown pixels and on the robot's own pixels, from the actor segmentation
 restricted to the robot's links); K = intrinsic_cv; T_w2c = extrinsic_cv (OpenCV world-to-camera) composed with T_wa,
 so 3D points come out in the action frame. One observation per env step (obs_mode "rgbd"); camera() reads the last.
-The VLA sees the same RGB image and eef_pos (sim.vla).
+The policy sees the same RGB image and eef_pos (vla.py).
 """
 import contextlib
 import time
 
 import numpy as np
+
+from x_harness.core.errors import InfrastructureError
 
 from . import primitives as P
 from .build import EnvCache
@@ -96,7 +99,7 @@ def env_seed_of(task, seed):
 
 class Episode:
     def __init__(self, env, task, seed, video=False, raw_seed=False):
-        """raw_seed=True (gate-style probes only): seed is the episode code itself, no mapping."""
+        """raw_seed=True (tests only): seed is the episode code itself, no mapping."""
         assert isinstance(env, SimEnv) and env.task == task, (task, getattr(env, "task", None))
         self.env, self.task, self.seed = env, task, int(seed)
         self.env_seed = self.seed if raw_seed else env_seed_of(task, self.seed)
@@ -124,7 +127,7 @@ class Episode:
         self.gripper_cmd = 1.0 if self.closedness() < 0.5 else -1.0
         self.vla_gripper = Gripper(self.family)
         self._refusing = False
-        self.vla = None  # sim.vla.VLAClient, made on the first policy action
+        self.vla = None  # vla.VLAClient, made on the first policy action
         self.frames = [] if video else None
         self._frame()
         self.actions = []
@@ -219,7 +222,7 @@ class Episode:
         T_w2c = (T_cw @ self.T_wa)[:3].copy()
         K = np.asarray(self.obs["camera_param"][self.cam]["intrinsic_cv"], dtype=np.float64).reshape(3, 3).copy()
         out = {"rgb": rgb, "depth": depth, "K": K, "T_w2c": T_w2c}
-        if segmentation:   # [5, actor id] (e9bevo.gt.seg2d keeps channel 1 where channel 0 is 5)
+        if segmentation:   # [5, actor id]: MuJoCo-style (object type, id) channels
             out["segmentation"] = np.stack([np.full_like(actor, 5), actor], axis=-1)
         return out
 
@@ -227,7 +230,7 @@ class Episode:
         return ["front"]
 
     def vla_observation(self):
-        """The VLA's inputs as the gate (gate.py) and the checkpoints' evaluators build them: the overlay camera's
+        """The policy's inputs as the checkpoints' own evaluators build them: the overlay camera's
         RGB image (simpler_env's get_image_from_maniskill2_obs_dict) and obs["agent"]["eef_pos"]."""
         from simpler_env.utils.env.observation_utils import get_image_from_maniskill2_obs_dict
         return get_image_from_maniskill2_obs_dict(self.genv, self.obs), np.asarray(self.obs["agent"]["eef_pos"])
@@ -283,17 +286,15 @@ class Episode:
             self._refusing = before
 
     def step_env(self, row):
-        """One env step with a 7-D env action; a simulator exception ends the episode as a failure (sim_error)."""
+        """One env step with a 7-D env action; a simulator exception raises InfrastructureError."""
         row = np.asarray(row, dtype=np.float64).reshape(-1).copy()
         assert row.shape == (P.ACTION_DIM,) and np.isfinite(row).all(), row
         assert self.steps < self.budget, (self.steps, self.budget)
         try:
             self.obs, _, terminated, truncated, info = self.genv.step(row)
-        except Exception as exc:  # noqa: BLE001  (simulator failure: counted as a failure)
+        except Exception as exc:  # noqa: BLE001  (simulator failure: never scored as a program failure)
             self.sim_error = f"{type(exc).__name__}: {exc}"[:300]
-            self.steps += 1
-            self.env.n_steps = self.steps
-            return
+            raise InfrastructureError(f"simpler: simulator failed during step: {self.sim_error}") from exc
         self.steps += 1
         self.env.n_steps = self.steps
         self._frame()

@@ -11,8 +11,8 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
+"""RoboMME scene graph: RoboMME builds on the ManiSkill tabletop, so the workspace filter is ManiSkill3's."""
+from x_harness.benchmarks.maniskill.perception import (MAX_MAJOR_M, MIN_Z, TABLE_X, TABLE_Y, backproject, in_workspace,
+                                                       scene_graph)
 
-"""RoboMME 3D perception layer (shares ManiSkill3 tabletop scene graph & camera frame)."""
-from x_harness.benchmarks.maniskill import perception as _m
-
-globals().update({k: v for k, v in vars(_m).items() if not k.startswith("__")})
+__all__ = ["MAX_MAJOR_M", "MIN_Z", "TABLE_X", "TABLE_Y", "backproject", "in_workspace", "scene_graph"]

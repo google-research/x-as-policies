@@ -1,0 +1,165 @@
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+"""The xharness command line, on the mock benchmark."""
+import json
+
+import pytest
+
+import _programs as P
+from x_harness import cli
+from x_harness.harness.evolution import load_frozen
+
+
+def run(capsys, *argv):
+    code = cli.main(list(argv))
+    out = capsys.readouterr()
+    return code, out.out, out.err
+
+
+def test_list_and_doctor(capsys):
+    code, out, _ = run(capsys, "list")
+    assert code == 0 and "mock       Verified (CPU)" in out and "robodojo   Specification / external checkout" in out
+    assert "8 / 40" in out                                                  # LIBERO: tasks here / tasks in the paper
+    code, out, _ = run(capsys, "list", "--json")
+    rows = {r["name"]: r for r in json.loads(out)}
+    assert len(rows) == 10 and rows["mock"]["example_tasks"] == ["pick_cube", "push_to_goal", "button_unmask_swap"]
+    code, out, _ = run(capsys, "doctor", "mock", "libero")
+    assert code == 0 and "mock       Verified (CPU)                       ready" in out and "needs libero" in out
+    code, out, _ = run(capsys, "doctor", "--json")
+    report = json.loads(out)
+    assert report["benchmarks"][0] == {"name": "mock", "status": "Verified (CPU)", "ok": True, "missing": [],
+                                       "setup": "Nothing to install."}
+    assert set(report["environment"]) == {"XHARNESS_POLICY_URL", "XHARNESS_PERCEPTION_URL", "XHARNESS_VLM_MODEL",
+                                          "XHARNESS_VLM_PROVIDER", "XHARNESS_VLM_EFFORT"}
+    code, _, err = run(capsys, "doctor", "nope")
+    assert code == 1 and "no benchmark 'nope'" in err
+    with pytest.raises(SystemExit) as usage:
+        cli.main([])
+    assert usage.value.code == 2
+
+
+def test_run_a_program_file_on_train_and_test_seeds(capsys, tmp_path):
+    program = tmp_path / "pick.py"
+    program.write_text(P.pick())
+    code, out, _ = run(capsys, "run", "--benchmark", "mock", "--task", "pick_cube", "--program", str(program),
+                       "--seeds", "1000-1002")
+    assert code == 0 and out.count("success  ") == 3 and "success 3/3 (100.0%)" in out
+    code, out, _ = run(capsys, "run", "--benchmark", "mock", "--task", "pick_cube", "--program", str(program),
+                       "--seeds", "1000,1001", "--json")
+    report = json.loads(out)
+    assert report["successes"] == 2 and report["benchmark"] == "mock" and "diagnostics" not in report["episodes"][0]
+    code, _, err = run(capsys, "run", "--benchmark", "mock", "--task", "pick_cube", "--program", str(program),
+                       "--split", "test")
+    assert code == 1 and "SplitViolation" in err and "--allow-test" in err
+    log = tmp_path / "access.jsonl"
+    code, out, _ = run(capsys, "run", "--benchmark", "mock", "--task", "pick_cube", "--program", str(program),
+                       "--split", "test", "--allow-test", "--test-log", str(log), "--seeds", "0-4")
+    assert code == 0 and "success 5/5" in out and len(log.read_text().splitlines()) == 5
+    code, _, err = run(capsys, "run", "--benchmark", "mock", "--task", "pick_cube", "--program", str(program),
+                       "--seeds", "0")
+    assert code == 1 and "is a test seed, asked for as train" in err
+
+
+def test_run_reports_program_faults_and_setup_faults_differently(capsys, tmp_path):
+    bad = tmp_path / "bad.py"
+    bad.write_text("import os\n" + P.pick())
+    code, _, err = run(capsys, "run", "--benchmark", "mock", "--task", "pick_cube", "--program", str(bad))
+    assert code == 1 and "AuditError" in err and "import of 'os'" in err
+    alone = tmp_path / "alone.py"
+    alone.write_text(P.POLICY_ALONE)
+    code, _, err = run(capsys, "run", "--benchmark", "mock", "--task", "pick_cube", "--program", str(alone),
+                       "--policy", "none", "--seeds", "1000")
+    assert code == 1 and "InfrastructureError" in err and "without a base policy" in err
+    code, out, _ = run(capsys, "run", "--benchmark", "mock", "--task", "button_unmask_swap", "--program", str(alone),
+                       "--seeds", "1000,1001")
+    assert code == 0 and "success 0/2" in out and "step_limit" in out          # a failed episode is not an error
+    code, _, err = run(capsys, "run", "--benchmark", "libero", "--task", "libero_10_t1", "--program", str(alone),
+                       "--seeds", "1000", "--option", "condition=swap")
+    assert code == 1 and "the simulator is not importable" in err
+    code, _, err = run(capsys, "run", "--benchmark", "mock", "--task", "fly", "--program", str(alone))
+    assert code == 1 and "has no task 'fly'" in err
+    with pytest.raises(SystemExit, match="--benchmark and --task are needed"):
+        cli.main(["run", "--program", str(alone)])
+    code, _, err = run(capsys, "run", "--benchmark", "mock", "--task", "pick_cube", "--program", "missing.py")
+    assert code == 1 and "No such file" in err
+
+
+def test_evolve_freezes_a_program_that_run_accepts_by_directory(capsys, tmp_path):
+    replies = tmp_path / "replies.json"
+    replies.write_text(json.dumps([P.fenced(P.swap(track=False)), P.fenced(P.swap(track=True))]))
+    frozen = tmp_path / "frozen" / "scripted.py"
+    code, out, _ = run(capsys, "evolve", "--benchmark", "mock", "--task", "button_unmask_swap", "--out",
+                       str(frozen), "--vlm-provider", "scripted", "--vlm-model", str(replies), "--rounds", "3",
+                       "--cache", str(tmp_path / "cache.jsonl"))
+    assert code == 0 and "10/10 training episodes" in out and "'promoted'" in out
+    source, manifest = load_frozen(frozen)
+    assert manifest["vlm"]["model"] == "replies.json" and manifest["task"] == "button_unmask_swap"
+    code, out, _ = run(capsys, "run", "--program", str(frozen), "--split", "test", "--allow-test", "--test-log",
+                       str(tmp_path / "log.jsonl"))                             # benchmark and task from the manifest
+    assert code == 0 and "mock / button_unmask_swap, test split" in out and "success 20/20" in out
+    code, _, err = run(capsys, "evolve", "--benchmark", "mock", "--task", "button_unmask_swap", "--out", str(frozen),
+                       "--vlm-provider", "scripted", "--vlm-model", str(replies))
+    assert code == 1 and "never overwritten" in err
+    by_hand = tmp_path / "frozen" / "by_hand.py"
+    by_hand.write_text(P.swap(track=True))
+    code, out, _ = run(capsys, "freeze", "--benchmark", "mock", "--task", "button_unmask_swap", "--program",
+                       str(by_hand), "--author", "a person")
+    assert code == 0 and "10/10 training episodes" in out
+    frozen.write_text(source + "\n# changed after freezing\n")
+    code, _, err = run(capsys, "run", "--program", str(frozen))
+    assert code == 1 and "not the frozen program" in err
+    with pytest.raises(SystemExit, match="evolve needs --benchmark and --task"):
+        cli.main(["evolve", "--out", str(tmp_path / "x")])
+
+
+def test_seeds_and_options_parsing():
+    assert cli._seeds("1000,1002-1004, 7") == [1000, 1002, 1003, 1004, 7]
+    assert cli._options(["condition=swap", "image_size=64", "video=true"]) == {"condition": "swap", "image_size": 64,
+                                                                               "video": True}
+    with pytest.raises(SystemExit):
+        cli._options(["novalue"])
+
+
+def test_run_full_online_without_program_and_serve_perception_help(capsys, tmp_path):
+    # Offline requires --program; full_online does not.
+    with pytest.raises(SystemExit, match="needs --program"):
+        cli.main(["run", "--benchmark", "mock", "--task", "pick_cube"])
+    replies = tmp_path / "replies.json"
+    replies.write_text(json.dumps(['{"control": "done"}']))
+    code, out, _ = run(capsys, "run", "--benchmark", "mock", "--task", "pick_cube", "--tier", "full_online",
+                       "--seeds", "1000", "--vlm-provider", "scripted", "--vlm-model", str(replies))
+    assert code == 0 and "full_online tier" in out and "program None" not in out
+
+    # serve-perception forwards --help to the perception server's own parser.
+    with pytest.raises(SystemExit) as helped:
+        cli.main(["serve-perception", "--help"])
+    assert helped.value.code == 0
+    assert "--detector" in capsys.readouterr().out
+
+    # serve-perception without torch/perception extra exits 1 with InfrastructureError (no raw ModuleNotFoundError)
+    import builtins
+    real_import = builtins.__import__
+
+    def no_torch(name, *a, **k):
+        if name == "torch" or name.startswith("torch."):
+            raise ModuleNotFoundError("No module named 'torch'", name="torch")
+        return real_import(name, *a, **k)
+
+    monkeypatch = pytest.MonkeyPatch()
+    monkeypatch.setattr(builtins, "__import__", no_torch)
+    try:
+        code, _, err = run(capsys, "serve-perception", "--port", "0")
+    finally:
+        monkeypatch.undo()
+    assert code == 1 and "InfrastructureError" in err and "perception extra" in err

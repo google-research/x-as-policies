@@ -12,22 +12,20 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""E10 LIBERO episode runner: env, cameras, executing validated actions, success, video.
+"""LIBERO episode runner: env, cameras, executing validated actions, success, video.
 
-Port of scripts/e8/tracks/rc/sim/env.py (E8 RoboCasa365) with E7-B's LIBERO start (scripts/e7/libero_b1_probe.py,
-upstream openpi examples/libero/main.py). One LBEnv per task (make_env) holds one LIBERO OffScreenRenderEnv of the
-task's suite under the condition tasks.COND (256 x 256 agentview and wrist camera observations with depth, as E7-B),
-built at its first Episode and reused: every Episode seeds it (7), resets it (robosuite's hard reset builds a new MuJoCo
-model and data, so nothing below keeps the sim across episodes), sets LIBERO init state SEED_MAP[task][seed] and runs
-10 env steps of the dummy action (arm still, gripper opening), not counted. A start depends on its init state only,
-not on what ran before it in the process (probe 2026-10-09: the same init state started again after others gives the
-same state to the last bit). At its first build LBEnv checks the task's instruction (tasks.TASKS) against LIBERO's:
-the benchmark task's language under std and swap, the BDDL file's under task (E7-B's prompts).
+One LBEnv per task and condition (make_env) holds one LIBERO OffScreenRenderEnv of the task's suite under a LIBERO-PRO
+condition (256 x 256 agentview and wrist camera observations with depth), built at its first Episode and reused:
+every Episode seeds it (7), resets it (robosuite's hard reset builds a new MuJoCo model and data, so nothing below
+keeps the sim across episodes), sets LIBERO init state SEED_MAP[task][seed] and runs 10 env steps of the dummy action
+(arm still, gripper opening), not counted. A start depends on its init state only, not on what ran before it in the
+process. At its first build LBEnv checks the task's instruction (tasks.tasks_for(condition)) against LIBERO's: the
+benchmark task's language under std and swap, the BDDL file's under task.
 
 Robot: Panda on a fixed mount, OSC_POSE controller (robosuite 1.4.1: delta position and axis-angle rotation in the
 world frame, scaled by 0.05 m / 0.5 rad; the world's axes are the base's in every scene), 20 Hz. Budget = the task's
 horizon (tasks.py) in env steps after the settling steps. Success = LIBERO's _check_success() after each env step (the
-done flag of env.step, as E7-B); the episode ends at the first success, at "done", or when the budget is used up.
+done flag of env.step); the episode ends at the first success, at "done", or when the budget is used up.
 
 Action frame (contract.py, primitives.py): fixed for the episode; origin at the body robot0_base (= robot0_link0,
 where the arm's first joint turns), x forward from the robot over the table, y to its left, z up (the base's yaw, 0 in
@@ -36,10 +34,11 @@ every LIBERO scene, about world z), metres.
 Cameras: "front" = agentview (fixed across the table, facing the robot; fovy 45 deg), "hand" = robot0_eye_in_hand
 (fovy 75 deg), 256 x 256, rendered on demand with depth and segmentation; MuJoCo renders bottom-up and images are
 flipped upright. Depth is int16 mm, 0 on unknown pixels (beyond MAX_DEPTH_M or the far plane) and on the robot's own
-pixels (our choice, as rc: segmentation restricted to the geoms of robot0_*, gripper0_* and mount0_* bodies). K is the
-pinhole matrix of the camera; T_w2c is the 3x4 OpenCV world-to-camera transform with the action frame as "world"
-(camera geometry: E7-B's copies of robosuite camera_utils, which imports h5py). The VLA's images are the env's own
-camera observations of the last env step (vla_observation, E7-B), and so are the video frames (agentview, upright).
+pixels (segmentation restricted to the geoms of robot0_*, gripper0_* and mount0_* bodies; no object information). K
+is the pinhole matrix of the camera; T_w2c is the 3x4 OpenCV world-to-camera transform with the action frame as
+"world" (the camera geometry functions are copies of robosuite's camera_utils, which imports h5py). The policy's
+images are the env's own camera observations of the last env step (vla_observation), and so are the video frames
+(agentview, upright).
 """
 import contextlib
 import pathlib
@@ -50,19 +49,19 @@ from libero.libero import benchmark, get_libero_path
 from libero.libero.envs import OffScreenRenderEnv
 
 from . import primitives as P
-from .tasks import COND, SEED_MAP, SUITE_SUFFIX, TASKS
+from .tasks import SEED_MAP, SUITE_SUFFIX, TASKS, tasks_for
 
 CAMERA_RES = 256
 CAMERAS = {"agentview": "front", "robot0_eye_in_hand": "hand"}
 ROBOT_PREFIXES = ("robot0_", "gripper0_", "mount0_")
 MAX_DEPTH_M = 20.0
-ENV_SEED = 7                      # E7-B / upstream main.py
+ENV_SEED = 7                      # upstream openpi examples/libero/main.py
 SETTLE_STEPS = 10                 # upstream num_steps_wait
 DUMMY_ACTION = [0.0] * 6 + [-1.0]  # upstream LIBERO_DUMMY_ACTION
 VLA_RES = 224                     # upstream resize_size
 
 
-# ---- camera geometry (scripts/e7/libero_b1_probe.py, robosuite 1.4.1 camera_utils copied) ----------------------------
+# ---- camera geometry (robosuite 1.4.1 camera_utils, copied) ---------------------------------------------------------
 def camera_intrinsics(sim, name, height=CAMERA_RES, width=CAMERA_RES):
     fovy = sim.model.cam_fovy[sim.model.camera_name2id(name)]
     f = 0.5 * height / np.tan(fovy * np.pi / 360)
@@ -85,33 +84,36 @@ def real_depth(sim, depth):
 
 
 class LBEnv:
-    """make_env's object: the task, hide_success, and the task's LIBERO env (built at the first Episode).
+    """make_env's object: the task, the LIBERO-PRO condition, hide_success, and the task's LIBERO env (built at the
+    first Episode).
 
     With hide_success=True the success check never ends an episode; true_success_step is the first env step (of the
-    current episode) at which the real check passed, for our records only (E7-A ms3agent/runtime.hide_success).
+    current episode) at which the real check passed, for the caller's records only.
     """
 
-    def __init__(self, task, hide_success=False):
+    def __init__(self, task, hide_success=False, condition="std"):
         assert task in TASKS, task
-        self.task, self.hide_success = task, bool(hide_success)
-        self.suite_name = TASKS[task]["suite"] + SUITE_SUFFIX
+        self.task, self.hide_success, self.condition = task, bool(hide_success), condition
+        self.spec = tasks_for(condition)[task]
+        self.language = self.spec["instruction"]
+        self.suite_name = self.spec["suite"] + SUITE_SUFFIX[condition]
         self.raw, self.true_success_step, self.n_steps = None, None, 0
 
     def build(self):
         if self.raw is None:
             suite = benchmark.get_benchmark_dict()[self.suite_name]()
-            task_id = TASKS[self.task]["task_id"]
+            task_id = self.spec["task_id"]
             bench = suite.get_task(task_id)
             self.bddl = str(pathlib.Path(get_libero_path("bddl_files")) / bench.problem_folder / bench.bddl_file)
             self.init_states = suite.get_task_init_states(task_id)
             self.raw = OffScreenRenderEnv(bddl_file_name=self.bddl, camera_heights=CAMERA_RES,
                                           camera_widths=CAMERA_RES, camera_depths=True)
             self.raw.seed(ENV_SEED)
-            self.language = str(self.raw.language_instruction if COND == "task" else bench.language)
-            if self.language != TASKS[self.task]["instruction"]:
-                from avo_vla.harness.contracts import InfrastructureError
+            self.language = str(self.raw.language_instruction if self.condition == "task" else bench.language)
+            if self.language != self.spec["instruction"]:
+                from x_harness.core.errors import InfrastructureError
                 raise InfrastructureError(f"{self.task} ({self.suite_name}): LIBERO's instruction {self.language!r} "
-                                          f"is not tasks.py's {TASKS[self.task]['instruction']!r}")
+                                          f"is not tasks.py's {self.spec['instruction']!r}")
         self.true_success_step, self.n_steps = None, 0
         return self.raw
 
@@ -124,8 +126,8 @@ class LBEnv:
             self.raw = None
 
 
-def make_env(task, hide_success=False):
-    return LBEnv(task, hide_success=hide_success)
+def make_env(task, hide_success=False, condition="std"):
+    return LBEnv(task, hide_success=hide_success, condition=condition)
 
 
 def env_seed_of(task, seed):
@@ -176,6 +178,11 @@ class Episode:
         self.frames = [] if video else None
         self._frame()
         self.actions = []
+
+    @property
+    def instruction(self):
+        """The episode's language instruction: LIBERO's own under the env's condition."""
+        return self.env.language
 
     # frames --------------------------------------------------------------------------------------------------
     def to_action(self, p_world):
@@ -233,7 +240,7 @@ class Episode:
         return self.to_action(self.sim.data.cam_xpos[self.sim.model.camera_name2id(cam)])
 
     def vla_observation(self):
-        """The VLA's inputs (E7-B, upstream main.py): the env's agentview and wrist images of the last env step, rotated
+        """The policy's inputs (as upstream openpi examples/libero/main.py): the env's agentview and wrist images of the last env step, rotated
         180 degrees and resized with padding to 224 (uint8), and the state eef_pos + axis-angle(eef_quat) +
         gripper_qpos (8 numbers)."""
         from openpi_client import image_tools
@@ -266,7 +273,7 @@ class Episode:
         m = self.sim.model
         return {"robot": self.robot, "cameras": self.camera_names(), "budget": self.budget,
                 "control_hz": round(self.control_hz, 6), "horizon": int(TASKS[self.task]["horizon"]),
-                "task": self.task, "cond": COND, "suite": self.env.suite_name, "task_id": TASKS[self.task]["task_id"],
+                "task": self.task, "cond": self.env.condition, "suite": self.env.suite_name, "task_id": TASKS[self.task]["task_id"],
                 "bddl": pathlib.Path(self.env.bddl).name, "language": self.env.language, "env_seed": self.env_seed,
                 "base_xyz_world": [round(float(v), 4) for v in self.T_wa[:3, 3]],
                 "base_yaw_deg_world": round(float(np.degrees(self.base_yaw)), 3),
@@ -327,7 +334,13 @@ class Episode:
         return {"task": self.task, "seed": self.seed, "robot": self.robot, "success": self.success,
                 "success_step": self.success_step, "steps": self.steps, "budget": self.budget,
                 "done_called": self.done_called, "n_actions": len(self.actions), "env_seed": self.env_seed,
-                "cond": COND}
+                "cond": self.env.condition}
+
+    def close(self):
+        """Close the VLA websocket connection (the env stays with LiberoEnv until its next episode)."""
+        if self.vla is not None:
+            self.vla.close()
+            self.vla = None
 
     def write_video(self, path, fps=20):
         if not self.frames:

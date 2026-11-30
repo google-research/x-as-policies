@@ -12,14 +12,14 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""E8 RoboCasa365 reach measure (design section 5; D4 fixed base): privileged scene geometry, never shown to programs.
+"""RoboCasa365 reach measure (with the mobile base fixed): privileged scene geometry, never shown to programs.
 
 A layout is reachable when the xy distance from the arm's shoulder (robot0_link0) to every task object and task
 fixture is at most REACH_M. Objects: the env's obj_body_id entries except distractors, at their body position.
 Fixtures: the task's fixture_refs plus Fixture-valued env attributes (counters excluded), each at its nearest
 handle / knob / button body or geom (TurnOffStove's stove: the knob of the episode's burner), else the centre of its
 first interior region's floor, else its root body. Distances are rounded to mm before comparing, as in the screen
-that produced runs/e8_rc_test/reach_full.json (tracks/rc/test_track.py reach).
+that produced tasks.SEED_MAP.
 """
 import numpy as np
 

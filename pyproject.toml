@@ -13,53 +13,61 @@
 # limitations under the License.
 
 [build-system]
-requires = ["setuptools>=68.0", "wheel"]
+requires = ["setuptools>=77.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "x-as-policies"
-version = "0.2.0"
-description = "X as Policy: Modular Agent Policy Harness for Recursive Robot Self-Improvement"
+name = "x-harness"
+version = "0.3.0"
+description = "X-Harness: policy code between vision-language models and robot base policies"
 readme = "README.md"
 requires-python = ">=3.10"
-license = {text = "Apache-2.0"}
+license = "Apache-2.0"
+license-files = ["LICENSE"]
 dependencies = [
     "numpy>=1.24",
-    "Pillow>=10.0",
-    "PyYAML>=6.0",
-    "requests>=2.31",
-    "httpx>=0.25",
-    "google-genai>=1.0.0",
-    "imageio>=2.31",
-    "imageio-ffmpeg>=0.4.9",
-    "opencv-python-headless>=4.8",
-    "h5py>=3.10",
-    "ruff>=0.4",
 ]
 
 [project.optional-dependencies]
-dev = [
-    "pytest>=7.4",
+# OpenPI websocket policy servers (x_harness/policies/transports.py)
+ws = [
+    "websockets>=12.0",
+    "msgpack>=1.0",
 ]
-perception = [
-    "torch>=2.2",
-    "opencv-python-headless>=4.8",
+# The Real YAM wire client: the hardware bridge and the policy server
+yam = [
+    "pyzmq>=25.0",
+    "websockets>=12.0",
+    "msgpack>=1.0",
 ]
-maniskill = [
-    "mani_skill",
-    "mplib",
-]
-libero = [
-    "libero",
-    "robosuite",
-    "mujoco",
-]
+# Gemini on Vertex AI with application default credentials
 vertex = [
     "google-auth>=2.25",
 ]
+# The perception server (Grounding DINO, SAM 2, Depth Anything V2 through transformers; CoTracker3 from its own
+# repository, see docs/policies_and_tools.md)
+perception = [
+    "torch>=2.2",
+    "transformers>=4.56",
+    "huggingface_hub>=0.23",
+    "pillow>=10.0",
+]
+# The full test suite (the wire tests use the websocket and ZMQ packages)
+dev = [
+    "pytest>=7.4",
+    "websockets>=12.0",
+    "msgpack>=1.0",
+    "pyzmq>=25.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/google-research/x-as-policies"
+Repository = "https://github.com/google-research/x-as-policies"
+Issues = "https://github.com/google-research/x-as-policies/issues"
+Paper = "https://arxiv.org/abs/2611.34778"
 
 [project.scripts]
-xharness = "scripts.run_xharness:main"
+xharness = "x_harness.cli:main"
 
 [tool.setuptools.packages.find]
-include = ["x_harness*", "avo_vla*", "scripts*"]
+include = ["x_harness*"]

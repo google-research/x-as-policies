@@ -11,6 +11,30 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
+"""RoboTwin 2.0 (two-arm aloha-agilex): tasks, motion primitives and the policy control, perception, action contract
+and episode runner.
+"""
+from x_harness.benchmarks.base import STATUS_ADAPTER, BenchmarkSpec
 
-"""E8 RoboTwin 2.0 tool layer (track rt): tasks, motion primitives and the VLA control, perception, action contract,
-episode runner. The rc layer (tracks/rc/sim) for the two-arm aloha-agilex in RoboTwin 2.0."""
+from . import contract
+from .tasks import TASKS, TEST_SEEDS, TRAIN_SEEDS
+
+SPEC = BenchmarkSpec(
+    name="robotwin", display_name="RoboTwin 2.0", robot="two-arm aloha-agilex", engine="SAPIEN 3",
+    cameras=("head", "left_wrist", "right_wrist"), depth="simulator depth",
+    controls=tuple(dict.fromkeys(c for robot in contract.CONTROLS.values() for c in robot)),
+    train_seeds=TRAIN_SEEDS, test_seeds=TEST_SEEDS, shipped_tasks=len(TASKS), paper_tasks=50,
+    status=STATUS_ADAPTER, requires=("sapien", "yaml"),
+    setup="Check out RoboTwin 2.0 with its assets and CuRobo, and set ROBOTWIN_ROOT to the checkout; serve a policy with vla_server.py or your own server.",
+    policies=("pi05_robotwin",), example_tasks=("lift_pot", "handover_block", "beat_block_hammer"),
+    notes="8 of the 50 tasks.")
+
+
+def make(**options):
+    """The benchmark (imports the simulator only when an episode is made)."""
+    from x_harness.benchmarks.sim import SimBenchmark
+
+    class RoboTwinBenchmark(SimBenchmark):
+        spec, package = SPEC, __name__
+
+    return RoboTwinBenchmark(**options)

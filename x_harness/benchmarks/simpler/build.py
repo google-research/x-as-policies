@@ -19,9 +19,8 @@ camera_cfgs={"add_segmentation": True}, rgb_overlay_path), then env.reset(option
 "init_rot_quat"}, "obj_init_options": ...})). The overlay images are ManiSkill2_real2sim's data/real_inpainting.
 
 EnvCache builds a new env for every reset, as the evaluator builds one per episode: reusing an env made the first
-frame of a reset depend on the env's history (smoke verification-121194: google_coke, google_move_near and
-bridge_eggplant failed gate.py's reset check; bridge_carrot passed). Dev specs replace layout tables on the fresh
-env instance before the reset; orig keeps the env's own tables (probe.py compares the dev ones with them).
+frame of a reset depend on the env's history. Train specs replace layout tables on the fresh env instance before the
+reset; orig keeps the env's own tables.
 """
 import copy
 import json

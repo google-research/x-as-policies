@@ -12,10 +12,9 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""E7-A motion primitives on ManiSkill3 (the action half of the tool layer).
+"""Motion primitives on ManiSkill3 (the action half of the tool layer).
 
-Generalizes avo_vla/tools/primitives.py (the RoboMME e5 primitives) to the E7-A robots. Each action is a list of
-segments planned lazily from the joint positions the robot has when the segment starts:
+Each action is a list of segments planned lazily from the joint positions the robot has when the segment starts:
   - "screw": a TCP pose; mplib plan_screw (tried twice, as ManiSkill's own solver does), then RRTConnect
     (plan_qpos_to_pose) if both fail. Robot model only: self-collision, no scene collision, no object state.
   - "grip": hold the arm and send one gripper command for n steps (+1 open, -1 closed).
@@ -27,17 +26,35 @@ Orientation of a move: yaw_deg / pitch_deg / roll_deg relative to the top-down T
 pitch about the TCP's finger-closing axis and roll about the TCP's other horizontal axis. All three None keeps the
 current orientation; the stick robot always keeps it.
 
-Macros pick / place / push keep the e5 numbers (MACRO_HOVER, PICK_MIN_Z, PICK_LIFT, PLACE_HOVER, PLACE_RELEASE,
-GRASP_MIN/MAX, GRIPPER_STEPS). Our changes for E7-A: push runs at the height the program gives (e5 fixed 0.022 m)
-and orientation is free in push; the RRTConnect fallback is new.
+Macros pick / place / push use the numbers MACRO_HOVER, PICK_MIN_Z, PICK_LIFT, PLACE_HOVER, PLACE_RELEASE,
+GRASP_MIN/MAX, GRIPPER_STEPS. Push runs at the height the program gives and orientation is free in push.
 """
 import math
 
 import numpy as np
 
-from avo_vla.tools.primitives import (GRASP_MAX, GRASP_MIN, GRIPPER_STEPS, MACRO_HOVER, PICK_CLOSE_STEPS, PICK_LIFT,
-                                      PICK_MIN_Z, PLACE_HOVER, PLACE_RELEASE, PUSH_LIFT, TABLE_MARGIN, TOP_DOWN_WXYZ,
-                                      quat_mul)
+# The numbers of the pick / place / push macros (metres, env steps). GRASP_MIN..GRASP_MAX is the finger opening
+# that counts as holding something: a held 4 cm cube reads 0.036-0.038, and 0.043 when held at a slight yaw.
+GRIPPER_STEPS = 6
+TABLE_MARGIN = 0.005
+TOP_DOWN_WXYZ = (0.0, 1.0, 0.0, 0.0)
+MACRO_HOVER = 0.10
+PICK_MIN_Z = 0.018
+PICK_CLOSE_STEPS = 10
+PICK_LIFT = 0.12
+PLACE_HOVER = 0.12
+PLACE_RELEASE = 0.04
+PUSH_LIFT = 0.10
+GRASP_MIN, GRASP_MAX = 0.005, 0.050
+
+
+def quat_mul(a, b):
+    """Hamilton product of two wxyz quaternions."""
+    w1, x1, y1, z1 = a
+    w2, x2, y2, z2 = b
+    return (w1 * w2 - x1 * x2 - y1 * y2 - z1 * z2, w1 * x2 + x1 * w2 + y1 * z2 - z1 * y2,
+            w1 * y2 - x1 * z2 + y1 * w2 + z1 * x2, w1 * z2 + x1 * y2 - y1 * x2 + z1 * w2)
+
 
 STICK_ROBOTS = ("panda_stick",)
 CONTROLS = ("move", "gripper", "pick", "place", "push", "hold")
@@ -211,7 +228,7 @@ class PrimitiveRun:
                 else:
                     result = planner.plan_qpos_to_pose(pose, self._qpos(), time_step=dt, use_point_cloud=False,
                                                        wrt_world=True)
-            except RuntimeError as exc:  # mplib TOPP "Fail to parameterize path": a failed plan (e5 fix A)
+            except RuntimeError as exc:  # mplib TOPP "Fail to parameterize path": a failed plan
                 result = {"status": f"ParameterizeError: {exc}"}
             tried.append(f"{method}:{result.get('status')}")
             if result.get("status") == "Success":

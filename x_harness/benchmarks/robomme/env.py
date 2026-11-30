@@ -14,33 +14,35 @@
 
 """RoboMME episode runner: env, cameras, executing validated actions, success, video.
 
-One MMEnv per task (make_env); every Episode builds the RoboMME env of its episode as E1 did (avo_vla/tools/env_tools.py
-reset_env: robomme_policy_learning examples/robomme/env_runner.EnvRunner with max_steps HORIZON, make_env(episode),
+One MMEnv per task (make_env); every Episode builds the RoboMME env of its episode with RoboMME's own runner
+(robomme_policy_learning examples/robomme/env_runner.EnvRunner with max_steps HORIZON, make_env(episode),
 hold_render_context, get_init_obs). That is RoboMME's BenchmarkEnvBuilder: the ManiSkill3 env with the episode's seed
 and difficulty (obs_mode rgb+depth+segmentation, pd_joint_pos), RoboMME's DemonstrationWrapper and FailAwareWrapper.
 Its reset runs the task's demonstration (the video of the video-demo tasks) and one initial step; the demonstration's
-front frames are the episode's demo_frames (E1's), and the budget (tasks.HORIZON env steps) starts after the reset.
+front frames are the episode's demo_frames, and the budget (tasks.HORIZON env steps) starts after the reset.
 
 Robot: panda_wristcam (base at x = -0.615, table top z = 0; the world frame is ManiSkill's), pd_joint_pos rows (7 arm
-joint targets + gripper), control_hz = 1 / the env's control_timestep. Every env step goes through the wrappers, as in
-E1; RoboMME's status after the step decides the outcome: "success" ends the episode with success, "fail" (a terminating
+joint targets + gripper), control_hz = 1 / the env's control_timestep. Every env step goes through the wrappers;
+RoboMME's status after the step decides the outcome: "success" ends the episode with success, "fail" (a terminating
 failure, such as a wrong button) ends it without; the episode also ends at "done" or when the budget is used up. A
-step that raises (FailAwareWrapper status "error") or returns a malformed observation is an InfrastructureError (E1).
+step that raises (FailAwareWrapper status "error") or returns a malformed observation is an InfrastructureError.
 
-Hidden outcome (make_env(task, hide_success=True), the check runs): neither status ends the episode; the first of them
-is kept in true_success_step / true_fail_step for our records only, and from the step after it the episode steps the
-ManiSkill env under RoboMME's wrappers directly (the DemonstrationWrapper repeats every terminating step once more, so
-its terminated episode would run two physics steps per env step), until "done" or the budget.
+Hidden outcome (make_env(task, hide_success=True), for check runs): neither status ends the episode; the first of
+them is kept in true_success_step / true_fail_step for the caller's records only, and from the step after it the
+episode steps the ManiSkill env under RoboMME's wrappers directly (the DemonstrationWrapper repeats every terminating
+step once more, so its terminated episode would run two physics steps per env step), until "done" or the budget.
 
 Cameras: "front" = base_camera (RoboMME's front camera: look_at from (0.3, 0, 0.4) to (0, 0, -0.2), 90 deg FOV),
 "hand" = hand_camera (the wrist camera), 256 x 256, from the ManiSkill observation of the last env step (kept by
-wrapping the ManiSkill env's step on this env object, as env_tools._capture_obs did; RoboMME's own observation keeps
-no depth). Depth is int16 mm, 0 on the robot's own pixels (E7-A's self-mask from the segmentation); K and T_w2c are
-ManiSkill's intrinsic_cv and extrinsic_cv (world to OpenCV camera). The VLA's inputs are RoboMME's observation of the
-last env step (E1): front_rgb_list[-1], wrist_rgb_list[-1] and the 8-number state (7 joints + first finger joint).
-Video frames are the front images.
+wrapping the ManiSkill env's step on this env object; RoboMME's own observation keeps no depth). Depth is int16 mm, 0
+on the robot's own pixels (a self-mask from the segmentation); K and T_w2c are ManiSkill's intrinsic_cv and
+extrinsic_cv (world to OpenCV camera). The policy's inputs are RoboMME's observation of the last env step:
+front_rgb_list[-1], wrist_rgb_list[-1] and the 8-number state (7 joints + first finger joint). Video frames are the
+front images.
 """
 import contextlib
+import os
+import sys
 import time
 
 import numpy as np
@@ -58,8 +60,40 @@ def _np(x):
 
 
 def _infra(message):
-    from avo_vla.harness.contracts import InfrastructureError
+    from x_harness.core.errors import InfrastructureError
     return InfrastructureError(message)
+
+
+_RENDER_CONTEXT = None
+POLICY_ROOT_ENV = "ROBOMME_POLICY_ROOT"      # the RoboMME policy-learning checkout (examples/robomme, src)
+
+
+def _env_runner():
+    """RoboMME's EnvRunner class, with the checkout named by ROBOMME_POLICY_ROOT put on sys.path."""
+    root = os.environ.get(POLICY_ROOT_ENV)
+    if root:
+        for path in (os.path.join(root, "examples", "robomme"), os.path.join(root, "src")):
+            if path not in sys.path:
+                sys.path.append(path)
+    try:
+        from env_runner import EnvRunner
+    except ImportError as exc:
+        raise _infra(f"RoboMME's env_runner is not importable: set {POLICY_ROOT_ENV} to the RoboMME "
+                     f"policy-learning checkout ({exc})") from exc
+    return EnvRunner
+
+
+def hold_render_context(env):
+    """Keep SAPIEN's Vulkan context alive for the life of the process. SAPIEN frees its render context with the
+    last RenderSystem, so every simulator built after the previous one closed creates a new Vulkan instance, and
+    some drivers fail after a few dozen in one process. One extra RenderSystem on the env's device keeps a single
+    context that every later env reuses."""
+    global _RENDER_CONTEXT
+    device = getattr(getattr(env, "unwrapped", env), "_render_device", None)
+    if device is None or _RENDER_CONTEXT is not None:
+        return
+    import sapien
+    _RENDER_CONTEXT = sapien.render.RenderSystem(device)
 
 
 def pack_state(joint_state, gripper_state):
@@ -72,7 +106,7 @@ class MMEnv:
     """make_env's object: the task, hide_success, and the current episode's RoboMME env (one at a time).
 
     true_success_step / true_fail_step: the env step (of the current episode) at which RoboMME's status first became
-    success / fail (only the first of the two is set), for our records only."""
+    success / fail (only the first of the two is set), for the caller's records only."""
 
     def __init__(self, task, hide_success=False):
         assert task in TASKS, task
@@ -81,8 +115,7 @@ class MMEnv:
 
     def start(self, split, episode):
         """Build the episode's env (EnvRunner.make_env), closing the previous one; returns the EnvRunner."""
-        from avo_vla.tools.env_tools import hold_render_context  # also puts RoboMME's examples on sys.path
-        from env_runner import EnvRunner
+        EnvRunner = _env_runner()
         self.close()
         runner = EnvRunner(self.task, "", max_steps=int(TASKS[self.task]["horizon"]), dataset=split)
         runner.make_env(int(episode))
@@ -131,7 +164,7 @@ class Episode:
 
         self.inner.reset, self.inner.step = captured_reset, captured_step
         init = runner.get_init_obs()
-        self.info = runner.info  # RoboMME's info of the last env step (tests only: the oracle subgoals of E1's arm B)
+        self.info = runner.info  # RoboMME's info of the last env step (tests only: it holds oracle sub-goals)
         self._instruction = str(init["task_goal"])
         self.demo_frames = [np.asarray(f, dtype=np.uint8) for f in init["images"][:-1]]
         self.front, self.wrist, self.state = init["images"][-1], init["wrist_images"][-1], init["states"][-1]
@@ -155,7 +188,7 @@ class Episode:
     # observations ------------------------------------------------------------------------------------------
     @property
     def instruction(self):
-        """The episode's task goal (RoboMME's reset info), E1's prompt."""
+        """The episode's task goal (RoboMME's reset info)."""
         return self._instruction
 
     def _qpos(self):
@@ -188,7 +221,7 @@ class Episode:
                 "gripper_command": self.gripper_cmd}
 
     def vla_element(self, instruction):
-        """E1's policy input (avo_vla/harness/policy_adapter.PolicyAdapter.prepare, symbolic mode): the last env step's
+        """The policy's input (the MME-VLA symbolic sub-goal mode): the last env step's
         front and wrist images and state, the episode's task goal as the prompt, the instruction as both subgoals."""
         return {"observation/image": self.front, "observation/wrist_image": self.wrist,
                 "observation/state": self.state, "prompt": self._instruction,
@@ -217,9 +250,10 @@ class Episode:
 
     @contextlib.contextmanager
     def refusing(self):
-        """Every motion plan fails (E7-A's _FailingPlanner), so a motion ends "unreachable" after one held step."""
+        """Every motion plan fails (maniskill.env._FailingPlanner), so a motion ends "unreachable" after one held step."""
+        from x_harness.benchmarks.maniskill.env import _FailingPlanner
         planner = self.solver.planner
-        self.solver.planner = P._FailingPlanner()
+        self.solver.planner = _FailingPlanner()
         try:
             yield
         finally:
@@ -301,7 +335,7 @@ class Episode:
                         break
             self.gripper_cmd = run.gripper_cmd
             report = run.report()
-            # the env steps that ran: E7-A's PrimitiveRun counts the rows it emitted, more when success or fail ended
+            # the env steps that ran: maniskill's PrimitiveRun counts the rows it emitted, more when success or fail ended
             # the episode within a chunk
             report["steps"] = self.steps - step0
         report.update(env_step=self.steps, success=self.success, wall_s=round(time.monotonic() - started, 2))

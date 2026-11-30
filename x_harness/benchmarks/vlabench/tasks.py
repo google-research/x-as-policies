@@ -12,32 +12,25 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""E13 VLABench task table (standard library only; the login node imports it).
+"""VLABench task table (standard library only).
 
 Units: 5 VLABench evaluation tracks x 10 tasks = 50 units, named <track key>_<VLABench task> (t1_select_book, ...). A
 unit's episodes are the entries of the track's episode file (VLABench/configs/evaluation/tracks/<file>.json), each a
-deterministic scene ("episode_config") that env.Episode builds with VLABench's own loader steps.
-
-Each process runs ONE unit: the environment variable VB_UNIT (set by run.py / x2vb.py / vb_vla.py for every stage
-process) restricts TASKS and SEED_MAP to it, so code that iterates TASKS (E8's p0.py, synthesize.py defaults,
-e9bevo.seeds.dev_ready) sees exactly that unit. Without VB_UNIT (tests, the submit script) all 50 are listed.
+deterministic scene ("episode_config") that env.Episode builds with VLABench's own loader steps. TASKS lists all 50.
 
 horizon: VLABench's max_episode_length of the task's series (configs/task_config.json "evaluation"), default 200, as
-the official evaluator (evaluation/evaluator/base.py) uses it; our step budget. Checked by test_vb.py.
+the official evaluator (evaluation/evaluator/base.py) uses it; the step budget.
 
-instruction: generic (our wording) for every episode; env.Episode.instruction returns the episode's own VLABench
-instruction (env.task.get_instruction() after reset, frozen per episode), so instruction_varies is True everywhere.
+instruction: generic for every episode; env.Episode.instruction returns the episode's own VLABench instruction
+(env.task.get_instruction() after reset, frozen per episode), so instruction_varies is True everywhere.
 
-Seeds: TEST_SEEDS = 0..19, DEV_SEEDS = 1000..1009 (e9bevo.seeds.DEV_SEEDS; synthesize's frame seeds 1001, 1002 among
-them). SEED_MAP[unit][seed] is an episode CODE = variant * 100 + episode index in the track file: variant 0 is the
-file's episode as given; test seed s -> code s, dev seed 1000 + i -> code 20 + i (disjoint from test). Track 2's
-insert_flower has only 10 episodes: test 0-9 -> codes 0-9, test 10-19 -> codes 100-109 (variant 1, the episode
-mirrored left-right, x -> -x), dev 1000+i -> codes 200-209 (variant 2, the three flowers' xy positions cyclically
-permuted). env.episode_config(unit, code) builds a code's scene.
+Seeds: TEST_SEEDS = 0..19, TRAIN_SEEDS = 1000..1009. SEED_MAP[unit][seed] is an episode CODE = variant * 100 + episode
+index in the track file: variant 0 is the file's episode as given; test seed s -> code s, train seed 1000 + i -> code
+20 + i (disjoint from test). Track 2's insert_flower has only 10 episodes: test 0-9 -> codes 0-9, test 10-19 -> codes
+100-109 (variant 1, the episode mirrored left-right, x -> -x), train 1000+i -> codes 200-209 (variant 2, the three
+flowers' xy positions cyclically permuted). env.episode_config(unit, code) builds a code's scene.
 """
-import os
-
-DEV_SEEDS = tuple(range(1000, 1010))
+TRAIN_SEEDS = DEV_SEEDS = tuple(range(1000, 1010))
 TEST_SEEDS = tuple(range(20))
 
 TRACKS = {
@@ -94,12 +87,5 @@ def _seed_map(unit):
 ALL_TASKS = _all_tasks()
 ALL_SEED_MAP = {u: _seed_map(u) for u in ALL_TASKS}
 
-UNIT = os.environ.get("VB_UNIT", "")
-if UNIT:
-    if UNIT not in ALL_TASKS:
-        raise SystemExit(f"VB_UNIT must be one of the 50 vb units, got {UNIT!r}")
-    TASKS = {UNIT: ALL_TASKS[UNIT]}
-    SEED_MAP = {UNIT: dict(ALL_SEED_MAP[UNIT])}
-else:
-    TASKS = dict(ALL_TASKS)
-    SEED_MAP = {u: dict(m) for u, m in ALL_SEED_MAP.items()}
+TASKS = dict(ALL_TASKS)
+SEED_MAP = {u: dict(m) for u, m in ALL_SEED_MAP.items()}

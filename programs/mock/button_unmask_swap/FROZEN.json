@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "benchmark": "mock",
+  "task": "button_unmask_swap",
+  "programs": {
+    "reference.py": {
+      "form": "freeform",
+      "tier": "offline",
+      "author": "hand-written reference",
+      "train_seeds": [
+        1000,
+        1001,
+        1002,
+        1003,
+        1004,
+        1005,
+        1006,
+        1007,
+        1008,
+        1009
+      ],
+      "scores": {
+        "final": {
+          "successes": 10,
+          "n": 10,
+          "progress": 1.0
+        }
+      },
+      "frozen_at": "2026-11-25T22:31:05-0800",
+      "sha256": "ed74af17398e6c346498e832447fd6caa3c8a68b3e06045fa0ac024835591920"
+    },
+    "policy_alone.py": {
+      "form": "freeform",
+      "tier": "offline",
+      "author": "hand-written baseline: the base policy alone",
+      "train_seeds": [
+        1000,
+        1001,
+        1002,
+        1003,
+        1004,
+        1005,
+        1006,
+        1007,
+        1008,
+        1009
+      ],
+      "scores": {
+        "final": {
+          "successes": 0,
+          "n": 10,
+          "progress": 0.2753
+        }
+      },
+      "frozen_at": "2026-11-25T22:31:06-0800",
+      "sha256": "1ee38da592f9c200f2afdef74e646194d4c94dc4c25478cd17e59b2f9d1e77aa"
+    }
+  }
+}

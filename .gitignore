@@ -47,3 +47,7 @@ __pycache__/
 build/
 dist/
 *.egg-info/
+
+# Logs and caches the command line writes where it is run
+test_access.jsonl
+replies.jsonl

@@ -11,8 +11,7 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-
-"""E7-A action contract and the vision object programs see. Pure numpy + stdlib (no ManiSkill import).
+"""ManiSkill3 action contract. Pure numpy and standard library (no simulator import).
 
 An action is a dict with "control" and the fields of that control (plus an optional "note" string):
 
@@ -26,148 +25,28 @@ An action is a dict with "control" and the fields of that control (plus an optio
 
 World frame in metres (robot base at x = -0.615, table top z = 0); angles in degrees relative to the top-down TCP
 (primitives.tcp_quat); orientation fields left out keep the current TCP orientation. The stick robot (PushT) has
-move, push, hold, done and ignores orientation. Bounds and caps are our choices.
-"""
-import math
-import time
+move, push, hold, done and ignores orientation. There is no "policy" control: ManiSkill3 has no public multi-task,
+language-conditioned policy checkpoint, so the paper runs it with perception tools and motion primitives alone.
+Bounds and caps are choices of this package.
 
-import numpy as np
+The check itself is the shared one (x_harness.benchmarks.base.ActionContract); this module holds the numbers.
+vision is x_harness.tools.vision.Vision for every benchmark.
+"""
+from x_harness.benchmarks.base import ANGLE_BOUNDS, MAX_HOLD_STEPS, NOTE_MAX_CHARS, ActionContract
+from x_harness.core.errors import ProgramError
 
 XYZ_BOUNDS = ((-0.60, 0.50), (-0.50, 0.50), (-0.05, 0.60))
-ANGLE_BOUNDS = {"yaw_deg": (-360.0, 360.0), "pitch_deg": (-180.0, 180.0), "roll_deg": (-180.0, 180.0)}
-MAX_HOLD_STEPS = 100
-NOTE_MAX_CHARS = 300
 CONTROLS = {"panda": ("move", "pick", "place", "push", "gripper", "hold", "done"),
             "panda_wristcam": ("move", "pick", "place", "push", "gripper", "hold", "done"),
             "panda_stick": ("move", "push", "hold", "done")}
-_FIELDS = {"move": {"xyz", "yaw_deg", "pitch_deg", "roll_deg", "gripper"},
-           "pick": {"xyz", "yaw_deg", "pitch_deg", "roll_deg"},
-           "place": {"xyz", "yaw_deg", "pitch_deg", "roll_deg"},
-           "push": {"xyz", "xyz_end", "yaw_deg", "pitch_deg", "roll_deg", "gripper"},
-           "gripper": {"value"}, "hold": {"steps"}, "done": set()}
-_REQUIRED = {"move": {"xyz"}, "pick": {"xyz"}, "place": {"xyz"}, "push": {"xyz", "xyz_end"},
-             "gripper": {"value"}, "hold": {"steps"}, "done": set()}
-DETECT_MAX_PHRASES = 16
-DETECT_MAX_CHARS = 200
-VISION_CALLS_PER_PROGRAM_CALL = 16
-VISION_CALLS_PER_EPISODE = 200
-SCENE_GRAPH_THRESHOLD = 0.15  # = e5 T-Perc3D's default
-
-
-class ProgramError(Exception):
-    """The program broke the contract."""
-
-
-def _real(value):
-    return isinstance(value, (int, float, np.integer, np.floating)) and not isinstance(value, bool) \
-        and math.isfinite(float(value))
-
-
-def _xyz(name, value):
-    if not isinstance(value, (list, tuple, np.ndarray)) or len(value) != 3 or not all(_real(v) for v in value):
-        raise ProgramError(f"{name} must be 3 finite numbers [x, y, z], got {value!r}")
-    out = [float(v) for v in value]
-    for axis, v, (lo, hi) in zip("xyz", out, XYZ_BOUNDS):
-        if not lo <= v <= hi:
-            raise ProgramError(f"{name} {axis}={v:.3f} is outside [{lo}, {hi}]")
-    return out
+MOTIONS = ("move", "pick", "place", "push")  # the controls that plan a path
+CONTRACT = ActionContract(CONTROLS, XYZ_BOUNDS)
 
 
 def validate_action(action, robot):
     """The action as a clean dict, or ProgramError."""
-    if not isinstance(action, dict):
-        raise ProgramError(f"get_action returned {type(action).__name__}, expected a dict")
-    control = action.get("control")
-    if control not in CONTROLS[robot]:
-        raise ProgramError(f"control must be one of {list(CONTROLS[robot])}, got {control!r}")
-    keys = set(action) - {"control", "note"}
-    if keys - _FIELDS[control]:
-        raise ProgramError(f"{control} does not take {sorted(keys - _FIELDS[control])}; "
-                           f"allowed {sorted(_FIELDS[control])}")
-    if _REQUIRED[control] - keys:
-        raise ProgramError(f"{control} needs {sorted(_REQUIRED[control] - keys)}")
-    note = action.get("note") or ""
-    if not isinstance(note, str) or len(note) > NOTE_MAX_CHARS:
-        raise ProgramError(f"note must be a string of at most {NOTE_MAX_CHARS} characters")
-    out = {"control": control, "note": note}
-    for key in ("xyz", "xyz_end"):
-        if key in action:
-            out[key] = _xyz(key, action[key])
-    for key, (lo, hi) in ANGLE_BOUNDS.items():
-        if action.get(key) is not None:
-            if not _real(action[key]) or not lo <= float(action[key]) <= hi:
-                raise ProgramError(f"{key} must be a number in [{lo}, {hi}], got {action[key]!r}")
-            out[key] = float(action[key])
-    for key in ("gripper", "value"):
-        if action.get(key) is not None:
-            if not _real(action[key]) or not -1.0 <= float(action[key]) <= 1.0:
-                raise ProgramError(f"{key} must be a number in [-1, 1], got {action[key]!r}")
-            out[key] = float(action[key])
-    if control == "hold":
-        steps = action["steps"]
-        if isinstance(steps, bool) or not isinstance(steps, (int, np.integer)) or not 1 <= steps <= MAX_HOLD_STEPS:
-            raise ProgramError(f"hold needs an int steps in [1, {MAX_HOLD_STEPS}], got {steps!r}")
-        out["steps"] = int(steps)
-    return out
+    return CONTRACT.validate(action, robot)
 
 
-class Vision:
-    """What a program sees as ``vision``: detect and get_scene_graph with input checks and call budgets.
-
-    fm: an FMVision-like client with _post(route, payload); scene_graph_fn: perception.scene_graph.
-    """
-
-    def __init__(self, fm, scene_graph_fn):
-        self._fm, self._scene_graph = fm, scene_graph_fn
-        self._window = 0
-        self.calls, self.seconds = 0, 0.0
-
-    def start_window(self):
-        self._window = 0
-
-    def _admit(self, image, text, threshold):
-        if not isinstance(image, np.ndarray) or image.dtype != np.uint8 or image.ndim != 3 or image.shape[2] != 3:
-            raise ValueError("image must be a uint8 (H, W, 3) array")
-        phrases = [text] if isinstance(text, str) else text
-        if not isinstance(phrases, (list, tuple)) or not 1 <= len(phrases) <= DETECT_MAX_PHRASES or not all(
-                isinstance(p, str) and 0 < len(p.strip()) <= DETECT_MAX_CHARS for p in phrases):
-            raise ValueError(f"text must be a phrase or a list of 1 to {DETECT_MAX_PHRASES} non-empty phrases "
-                             f"of at most {DETECT_MAX_CHARS} characters")
-        if threshold is not None and not (_real(threshold) and 0.0 < float(threshold) < 1.0):
-            raise ValueError("threshold must be None or a number in (0, 1)")
-        if self._window >= VISION_CALLS_PER_PROGRAM_CALL:
-            raise ValueError(f"at most {VISION_CALLS_PER_PROGRAM_CALL} vision calls per program call")
-        if self.calls >= VISION_CALLS_PER_EPISODE:
-            raise ValueError(f"at most {VISION_CALLS_PER_EPISODE} vision calls per episode")
-        self._window += 1
-        self.calls += 1
-        return list(phrases)
-
-    def detect(self, image, text, threshold=None):
-        """Every candidate above threshold, best first: {"box": [r0, c0, r1, c1], "score", "label", "centroid"}."""
-        phrases = self._admit(image, text, threshold)
-        payload = {"image": np.ascontiguousarray(image), "text": phrases}
-        if threshold is not None:
-            payload["threshold"] = float(threshold)
-        started = time.monotonic()
-        try:
-            dets = self._fm._post("detect", payload)
-        finally:
-            self.seconds += time.monotonic() - started
-        return [{k: d[k] for k in ("box", "score", "label", "centroid") if k in d} for d in dets]
-
-    def get_scene_graph(self, image, depth, K, T_w2c, queries, threshold=None, n_points=0):
-        """3D objects of the queries in one camera frame: {"objects": [{"id", "label", "score", "xyz", "extent",
-        "z_top", "yaw_deg", "major_m", "minor_m", "color", "pixels", "box", "points"?}], "relations": [...]}."""
-        phrases = self._admit(image, queries, threshold)
-        depth, K, T_w2c = np.asarray(depth), np.asarray(K, dtype=np.float64), np.asarray(T_w2c, dtype=np.float64)
-        if depth.shape[:2] != image.shape[:2] or K.shape != (3, 3) or T_w2c.size not in (12, 16):
-            raise ValueError("depth must match the image; K must be 3x3 and T_w2c 3x4 or 4x4")
-        thr = SCENE_GRAPH_THRESHOLD if threshold is None else float(threshold)
-        started = time.monotonic()
-        try:
-            dets = self._fm._post("detect_masks", {"image": np.ascontiguousarray(image), "text": phrases,
-                                                   "threshold": thr})
-        finally:
-            self.seconds += time.monotonic() - started
-        return self._scene_graph(dets, image, depth, K, T_w2c, n_points=n_points)
+__all__ = ["ANGLE_BOUNDS", "CONTRACT", "CONTROLS", "MAX_HOLD_STEPS", "MOTIONS", "NOTE_MAX_CHARS",
+           "ProgramError", "XYZ_BOUNDS", "validate_action"]

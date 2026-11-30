@@ -12,18 +12,18 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""SimplerEnv task table (standard library only; the login node imports it).
+"""SimplerEnv task table (standard library only).
 
-Units: 6 SimplerEnv visual-matching tasks (drawers left out: their official protocol needs ray tracing, which renders
-black on H100). Each unit's TEST episodes are the official visual-matching grid, transcribed from SimplerEnv@eddb569
+Units: 6 SimplerEnv visual-matching tasks (the drawer tasks are left out: their official protocol needs ray tracing,
+which the paper's rasterizing GPUs could not render). Each unit's TEST episodes are the official visual-matching grid, transcribed from SimplerEnv@eddb569
 scripts/octo_bridge.sh, rt1_pick_coke_can_visual_matching.sh and rt1_move_near_visual_matching.sh in the scripts'
 loop order (simpler_env/evaluation/maniskill2_evaluator.py):
   bridge_spoon / bridge_carrot / bridge_stack   episode_id 0-23, widowx, bridge_table_1_v1, 60 steps
   bridge_eggplant                               episode_id 0-23, widowx_sink_camera_setup, bridge_table_1_v2, 120 steps
   google_coke     urdf_version (4) x orientation (lr_switch, upright, laid_vertically) x obj x (5) x obj y (5) = 300
   google_move_near                              urdf_version (4) x episode_id 0-59 = 240
-Episode CODES: code c < the grid size is the c-th grid entry (the reproduce gate, gate.py, runs codes over the whole
-grid); the harness's TEST_SEEDS 0-19 map (SEED_MAP) to a stratified 20-entry subset of the grid (test_codes), DEV_SEEDS
+Episode CODES: code c < the grid size is the c-th grid entry (so the whole official grid can be run by code);
+TEST_SEEDS 0-19 map (SEED_MAP) to a stratified 20-entry subset of the grid (test_codes), DEV_SEEDS
 1000-1009 to codes 1000-1009. episode_spec(unit, code) gives the env's build kwargs and reset options; the env (env.py)
 builds with simpler_env's build_maniskill2_env exactly as the evaluator does.
 
@@ -37,12 +37,11 @@ target index (move near); coke takes an explicit init_xy. Our choices:
   eggplant        eggplant yaw +-pi/8 (test: 0, +-pi/4) at 5 positions in the test patch
   coke            the 4 x 4 centres of the test grid's cells, 3 orientations, urdf versions cycling
   move near       2 object triplets that are not test triplets, the 2 test xy patterns, urdf versions cycling
-Each process runs ONE unit: SIM_UNIT restricts TASKS and SEED_MAP to it (as VB_UNIT in e13_vb).
+TASKS lists all six units; a unit's robot family ("bridge" or "google") is TASKS[unit]["family"].
 """
 import math
-import os
 
-DEV_SEEDS = tuple(range(1000, 1010))
+TRAIN_SEEDS = DEV_SEEDS = tuple(range(1000, 1010))
 TEST_SEEDS = tuple(range(20))
 URDFS = (None, "recolor_tabletop_visual_matching_1", "recolor_tabletop_visual_matching_2",
          "recolor_cabinet_visual_matching_1")
@@ -208,7 +207,7 @@ BRIDGE_DROPPED = (5, 10, 17, 22)
 
 def test_codes(unit):
     """The 20 grid entries of the harness test seeds 0-19 (ascending; seed s -> the s-th): a stratified subset of the
-    official grid, since the E8 / E9b / X2 stack runs test seeds 0-19 (check_track.check_static). Bridge: the 24
+    official grid, since the harness runs test seeds 0-19. Bridge: the 24
     episode ids without 5, 10, 17, 22 (one per position block of 6, alternating orientations; stack: two per cube
     size). Coke: s -> urdf s % 4, orientation s % 3, x index s % 5, y index (s % 5 + s // 5) % 5 (every urdf 5 times,
     every orientation 6-7 times, every x and every y index 4 times, no two seeds on one cell). Move near: s -> urdf
@@ -228,12 +227,5 @@ def test_codes(unit):
 
 ALL_SEED_MAP = {u: {**dict(zip(TEST_SEEDS, test_codes(u))), **{s: s for s in DEV_SEEDS}} for u in ALL_TASKS}
 
-UNIT = os.environ.get("SIM_UNIT", "")
-if UNIT:
-    if UNIT not in ALL_TASKS:
-        raise SystemExit(f"SIM_UNIT must be one of {sorted(ALL_TASKS)}, got {UNIT!r}")
-    TASKS = {UNIT: ALL_TASKS[UNIT]}
-    SEED_MAP = {UNIT: dict(ALL_SEED_MAP[UNIT])}
-else:
-    TASKS = dict(ALL_TASKS)
-    SEED_MAP = {u: dict(m) for u, m in ALL_SEED_MAP.items()}
+TASKS = dict(ALL_TASKS)
+SEED_MAP = {u: dict(m) for u, m in ALL_SEED_MAP.items()}

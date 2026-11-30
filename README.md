@@ -1,244 +1,472 @@
 <div align="center">
 
-# 🤖 Designing the Policy Harness for Agentic Robots (`X-Harness`)
+# X-Harness
 
-**Official Open-Source SDK & Multi-Benchmark Suite for Policy-Residual Compilation, 3D Embodied Tools, and Regime-Aware Runtime Routing**
+### Policy code between a vision-language model and a robot's base policy
+
+*Official code accompanying the technical report*<br/>
+**Toward Agentic Robotics: A Large-Scale Study of Harness Design for Robot-Use Agents**
 
 **Yuxiang Lai**<sup>1,2</sup> · **Jike Zhong**<sup>3</sup> · **Yu-Jhe Li**<sup>1</sup> · **Lan Wang**<sup>1</sup> · **Chengzhi Liu**<sup>1,6</sup> · **Youbao Tang**<sup>1</sup><br/>
 **Ming Li**<sup>4</sup> · **Xi Xiao**<sup>8</sup> · **Xiaofeng Yang**<sup>2,5</sup> · **Liang Zhao**<sup>2</sup> · **Zheda Mai**<sup>7†</sup> · **Ruixi Fan**<sup>1†</sup>
 
-<sup>1</sup>Google &nbsp;·&nbsp; <sup>2</sup>Emory University &nbsp;·&nbsp; <sup>3</sup>USC &nbsp;·&nbsp; <sup>4</sup>University of Florida &nbsp;·&nbsp; <sup>5</sup>University of Chicago &nbsp;·&nbsp; <sup>6</sup>UC Santa Barbara &nbsp;·&nbsp; <sup>7</sup>Ohio State University &nbsp;·&nbsp; <sup>8</sup>UAB
+<sup>1</sup>Google · <sup>2</sup>Emory University · <sup>3</sup>University of Southern California · <sup>4</sup>University of Florida · <sup>5</sup>University of Chicago · <sup>6</sup>University of California, Santa Barbara · <sup>7</sup>Ohio State University · <sup>8</sup>University of Alabama at Birmingham
 
-[![License: Apache 2.0](https://img.shields.io/badge/Code_License-Apache_2.0-blue.svg)](LICENSE)
-[![Media: CC-BY 4.0](https://img.shields.io/badge/Media_License-CC--BY_4.0-lightgrey.svg)](https://creativecommons.org/licenses/by/4.0/)
-[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB.svg?logo=python&logoColor=white)](pyproject.toml)
-[![Benchmarks](https://img.shields.io/badge/Benchmarks-8_Suites_(500K%2B_Rollouts)-00897B.svg)](docs/benchmarks.md)
-[![Real-Time Speed](https://img.shields.io/badge/Offline_0--Call-17.8_Hz_%7C_79.2%25_SR-2E7D32.svg)](#-sota-benchmark-leaderboard--rollout-gallery)
-[![Full Online SOTA](https://img.shields.io/badge/6--Suite_SOTA-84.8%25_Mean_SR-D84315.svg)](#-sota-benchmark-leaderboard--rollout-gallery)
-[![Human Guide](https://img.shields.io/badge/👤_For_Humans-5--Min_Guide-6A1B9A.svg)](docs/HUMAN_GUIDE.md)
-[![Agent Spec](https://img.shields.io/badge/🤖_For_Coding_Agents-AGENTS.md-1565C0.svg)](AGENTS.md)
+[![arXiv](https://img.shields.io/badge/arXiv-2611.34778-B31B1B?style=flat-square)](https://arxiv.org/abs/2611.34778)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white)](#3-install)
+[![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-2EA043?style=flat-square)](LICENSE)
+[![Core: NumPy only](https://img.shields.io/badge/core-numpy%20only-013243?style=flat-square&logo=numpy&logoColor=white)](#3-install)
+[![Scale: 470K+ Rollouts](https://img.shields.io/badge/study-470K%2B%20rollouts%20%C2%B7%20267%20tasks-6F42C1?style=flat-square)](#7-results-of-the-paper)
+[![Human Guide](https://img.shields.io/badge/docs-Human%20Guide-0969DA?style=flat-square)](docs/HUMAN_GUIDE.md)
+[![AI Agents](https://img.shields.io/badge/agents-AGENTS.md-D29922?style=flat-square)](AGENTS.md)
 
-[**🔥 Highlights**](#-news--highlights) &nbsp;•&nbsp;
-[**🧭 Human vs. Agent Docs**](#-choose-your-documentation-track) &nbsp;•&nbsp;
-[**💡 5 Empirical Laws**](#-five-empirical-laws-of-agentic-robot-harnesses) &nbsp;•&nbsp;
-[**📐 X-Harness Architecture**](#️-how-x-harness-works-4-stage-compiler--router) &nbsp;•&nbsp;
-[**🏆 SOTA Leaderboard**](#-sota-benchmark-leaderboard--rollout-gallery) &nbsp;•&nbsp;
-[**⚡ 60s Quickstart**](#-60-second-quickstart-no-gpu-required) &nbsp;•&nbsp;
-[**🧩 15-Line Extension SDK**](#-plug-and-play-6-axis-research-sdk)
+[Five-minute start](#2-what-runs-in-five-minutes-without-a-gpu) · [Install](#3-install) · [Program contract](#4-the-harness-and-the-program-contract) · [Run-time tiers](#5-the-three-run-time-tiers) · [Benchmarks](#6-benchmarks-and-their-status) · [Results](#7-results-of-the-paper) · [Takeaways](#8-the-seven-takeaways) · [Extend](#9-how-to-extend) · [Limitations](#10-limitations) · [Cite](#11-citation)
 
 </div>
 
-<p align="center">
-  <img src="assets/fig1_teaser.png" width="100%" alt="X-Harness Overview: Policy Residual vs Policy Replacement and Six-Benchmark SOTA"/>
-</p>
-<p align="center">
-  <sub><b>Figure 1 — Overview of the Policy-Residual Harness ($\pi(x) = \pi_{\text{VLA}}(x) \oplus \Delta_{\text{Harness}}(x)$).</b> <b>(a)</b> Keeping the pretrained VLA/WAM as the default controller and selectively adding VLM-guided tracking, memory, 3D pre-positioning, and recovery combines smooth contact control with symbolic reasoning. <b>(b)</b> Six-benchmark average test success rate and real-time control speed across X-Harness execution modes—<i>Full Online</i> (<code>84.8%</code>, <code>20 Hz</code> closed-loop subgoals), <i>Selective Online</i> (<code>83.1%</code>, <code>14.3 Hz</code>, <code>~1.4</code> calls/ep), and <i>Offline 0-Call</i> (<code>79.2%</code>, <code>17.8 Hz</code>, <code>18.4s</code>/ep, <code>0</code> VLM calls). <b>(c)</b> Consistent gains across all six manipulation suites.</sub>
-</p>
-
----
-
-## 🧭 Choose Your Documentation Track
-
-This repository is engineered with **two dedicated documentation entrypoints**—one concise visual path for **human researchers** and one machine-dense specification automatically discovered by **AI coding agents**:
-
-| Reader | Entrypoint | What's Inside |
-| :--- | :--- | :--- |
-| **👤 For Human Researchers** *(PIs, Students, Newcomers)* | **[`docs/HUMAN_GUIDE.md`](docs/HUMAN_GUIDE.md)** | 5-minute visual intuition, 3-command CPU hands-on tour, and a *"Where Do I Plug In My Next Paper?"* decision matrix. |
-| **🤖 For AI Coding Agents** *(Gemini CLI, Codex, Cursor, Windsurf, OpenHands)* | **[`AGENTS.md`](AGENTS.md)** & **[`docs/AGENT_REFERENCE.md`](docs/AGENT_REFERENCE.md)** | Auto-loaded repository guardrails (`AGENTS.md`), zero-grep task-to-file table, exact tensor dtypes/units, OpenCV vs. world frames, per-benchmark `contract.py` bounds, RPC wire schemas, and 6 step-by-step playbooks. |
-
----
-
-## 🔥 News & Highlights
-
-- **[2026/11] 🚀 Official X-Harness SDK (`import x_harness as xh`) Released**:
-  - **Training-Free Policy-Residual Compiler & Router**: Wraps frozen VLAs/WAMs across **8 manipulation suites** (`RoboMME`, `LIBERO-PRO`, `ManiSkill3`, `RoboTwin 2.0`, `RoboCasa365`, `RoboDojo`, `SimplerEnv`, `VLABench`) plus a zero-dependency 3D RGB-D CPU simulator (`MockTabletopEnv`).
-  - **6 Orthogonal Plug-and-Play Research Axes**: Register custom **Base Policies ($\pi$)**, **3D Embodied Tools ($T$)**, **Policy Structures ($X$: `CoRo`, `TR`, `BT`, `PDDL`, `PDDL-Online`, `ReKep`)**, **Self-Improvement Optimizers ($\mathcal{E}$)**, **Runtime Routers ($\mathcal{G}$)**, and **Simulators ($\mathcal{B}$)** in ~15–30 lines of Python.
-  - **Zero-GPU 60-Second Onboarding**: Run Native Policy vs. Compiled $X$ vs. Adaptive Router $\mathcal{G}^*$, HTTP policy serving, and offline evolutionary code synthesis with cross-task skill distillation ($\mathcal{K}_M$) on CPU in `< 5` seconds.
-
----
-
-## 💡 Five Empirical Laws of Agentic Robot Harnesses
-
-Studying **2,800+ configurations** and **500,000+ rollouts** across 6 primary benchmarks, 5 VLMs, and 5 VLAs/WAMs, we formulate the agentic harness as a **policy residual** $\pi(x) = \pi_{\text{VLA}}(x) \oplus \Delta_{\text{Harness}}(x)$ spanning four design dimensions $\mathcal{H} = (X, T, \mathcal{E}, \mathcal{G})$:
-
-<p align="center">
-  <img src="assets/fig2_taxonomy_space.png" width="100%" alt="Four Policy-Residual Harness Dimensions Around Frozen Base Policy"/>
-</p>
-
-| Empirical Finding | Key Quantitative Evidence | Design Implication in `X-Harness` |
-| :--- | :--- | :--- |
-| **Finding 1 — Complementary Physics & Smooth Handoffs** | Closed-loop VLAs beat open-loop 3D tools by **`+40 pp`** on contact-rich skills, while 3D + tracking tools solve occlusion/memory; settling arm velocity at tool$\to$VLA handoffs lifts **RoboTwin 2.0 from `11.9% -> 61.9%`**. | Keep $\pi_{\text{VLA}}$ as the default (`\Delta_{\text{Harness}}=0`) when it succeeds, and enforce **Stage 3 Velocity-Settle Handoff Bridges** (`x_harness/primitives/obb_motion.py`). |
-| **Finding 2 — Policy Structure $X$ Scales with VLM Capability** | Priority rules (`TR`) & 3D keypoint constraints (`ReKep`) lift compact/mid-scale VLMs by **`+10.2 pp`**; stateful Python `yield` generators (`CoRo`) reach **`57.5%`** zero-shot with frontier VLMs. | Co-initialize both compact rule/constraint ($p_{\text{lean}}$) and stateful generator ($p_{\text{rich}}$) structures (`x_harness/representations/`). |
-| **Finding 3 — Scale-Matched Feedback & Partial Progress ($\mathcal{J}_{\text{dev}}$)** | Ranking validation rollouts by continuous partial progress lifts 4-suite search from **`43.9% -> 81.9%`** (outperforming binary pass/fail filtering at `77.8%`). | Score candidates on $\mathcal{D}_{\text{dev}}$ using the lexicographic progress tuple $\mathcal{J}_{\text{dev}}$ (`x_harness/compiler/progress.py`). |
-| **Finding 4 — Real-Time `Offline (0-Call)` vs. `Selective Online`** | Standalone **`Offline (0-Call)`** runs at **`17.8 Hz` (`18.4s`/ep)** (`3.7×` faster than `4.8 Hz` stepwise VLM loops); validation-gated **`Selective Online`** (`~1.4` calls/ep) runs at **`14.3 Hz` (`21.4s`/ep)**. | Compile zero-call policies first and gate online VLM stall recovery strictly on validation reliability (`x_harness/compiler/router.py`). |
-| **Finding 5 — Execution-Mode Specialization** | **`Offline`** refinement builds self-contained contact recovery (`+15–45 pp` on screw fastening/pouring), while **`Full Online`** refinement builds collaborative visual routines (`+65–75 pp` on OCR/recipe tasks). | Compile specialized **Offline ($p^*_{\text{off}}$)** and **Full Online ($p^*_{\text{full}}$)** tracks in parallel while sharing verified physical skills via $\mathcal{K}_M$. |
-
----
-
-## 🛠️ How X-Harness Works: 4-Stage Compiler & Router
-
-Guided by Findings 1–5, **X-Harness** co-adapts the policy residual and execution mode to any `(VLM, Base Policy)` pair using only development validation trials $\mathcal{D}_{\text{dev}}$ (`dev_guard`-enforced zero test-split leakage):
-
-<p align="center">
-  <img src="assets/fig4_xharness_arch.png" width="100%" alt="X-Harness Dual-Track Policy-Residual Compilation and Regime-Aware Routing"/>
-</p>
-
-1. **Stage 1 — Base-Policy Assessment & Dual Initialization (`x_harness/core/optimizer.py`)**: Evaluates frozen base policy $B$ on $\mathcal{D}_{\text{dev}}$ to select a hybrid VLA+tracking interface (when $\text{SR}_{\text{dev}}(B) > 0$) or 3D-first pre-positioning (when $\text{SR}_{\text{dev}}(B) = 0$), and initializes $\{B, p_{\text{lean}}, p_{\text{rich}}\}$.
-2. **Stage 2 — Dual-Track Compilation & Skill Library $\mathcal{K}_M$ (`x_harness/compiler/`, `x_harness/skill_bank/`)**: Refines standalone **Offline ($p^*_{\text{off}}$)** and collaborative **Full Online ($p^*_{\text{full}}$)** candidates over $N=8$ rounds using $\mathcal{J}_{\text{dev}}(p) = (\text{SR}_{\text{dev}}, \text{SR}_{\text{critic}}, S_{\text{stage}}, H_{\text{kin}})$ and distills verified helper skills (`EXPORT_SKILLS`) into $\mathcal{K}_M$.
-3. **Stage 3 — Smooth Tool-to-VLA Handoff Bridge (`x_harness/primitives/`)**: Continuously updates observation history $O_t$ during 3D tool motion, applies a `0.5s` zero-velocity settle pause for sharp wrist-camera views, and verifies grasp closure (`commit_gate`).
-4. **Stage 4 — Regime-Aware Runtime Router $\mathcal{G}^*$ (`x_harness/compiler/router.py`)**: Deploys untouched Base Policy $B$ ($\Delta_{\text{Harness}}=0$), real-time **Offline (`0-Call`, $p^*_{\text{off}}$)**, stall-triggered **Selective Online ($p^*_{\text{off}} + M$)**, or **Full Online ($p^*_{\text{full}} + M$)** according to validation performance and compute budget.
-
----
-
-## 🏆 SOTA Benchmark Leaderboard & Rollout Gallery
-
-Without updating any VLA or WAM weights, **X-Harness** achieves an **`84.8%`** six-benchmark average success rate in *Full Online* mode, **`83.1%` at `14.3 Hz` (`~1.4` VLM calls/ep)** in *Selective Online* mode, and **`79.2%` at real-time `17.8 Hz` (`18.4s`/ep)** in zero-call *Offline* mode:
-
-| Method / Execution Mode | Weight-Free | Runtime VLM Calls | Control Rate / Ep. Time | RoboMME *(Memory)* | LIBERO-PRO *(Unseen OOD)* | ManiSkill3 *(3D Contact)* | RoboTwin 2.0 *(Dual-Arm)* | RoboCasa365 *(50 Kitchen)* | RoboDojo *(42 Dual-Arm)* | **6-Suite Mean** |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Pretrained Base Policy ($\Delta_{\text{Harness}}=0$)** | ✅ | `0` | `18.6 Hz / 27.3s` | `48.2%` | `58.6%` | `70.8%` | `76.9%` | `56.2%` | `23.9%` | `55.8%` |
-| **Task-Finetuned VLA / WAM Specialists** | ❌ | `0` | `18.6 Hz` | `88.3%` | `62.3%` | `81.9%` | **`91.8%`** | `64.4%` | `35.0%` | `70.6%` |
-| **Prior Multi-Turn Agentic SOTA** | ✅ | `10–100` | `4.8–9.3 Hz` | **`97.1%`** | `94.0%` | `85.7%` | `69.2%` | **`85.6%`** | **`68.9%`** | `83.4%` |
-| **Ours: `X-Harness Offline (0-Call)`** | ✅ | **`0`** | **`17.8 Hz / 18.4s`** | `90.4%` | `98.1%` | `87.9%` | `89.0%` | `65.1%` | `44.9%` | **`79.2%`** |
-| **Ours: `X-Harness Selective Online`** | ✅ | **`1.4`** | **`14.3 Hz / 21.4s`** | `91.8%` | **`99.4%`** | **`98.3%`** | `90.6%` | `66.9%` | `51.5%` | **`83.1%`** |
-| **Ours: `X-Harness Full Online`** | ✅ | `9.1–11.9` | `20 Hz` subgoals | `91.8%` | **`99.4%`** | **`98.3%`** | `90.6%` | `76.9%` | `51.7%` | **`84.8%`** |
-
-- **Zero-Shot Cross-Benchmark Skill Transfer ($\mathcal{K}_M$)**: Compiled skill libraries transfer **zero-shot without re-compilation** to **SimplerEnv** (`57.5% -> 93.3%`, **`+35.8 pp`**) and **VLABench** (`25.5% -> 70.6%`, **`+45.1 pp`**), and lift domain-randomized **RoboTwin 2.0** to **`80.9%`**.
-
-<p align="center">
-  <img src="assets/fig6_qualitative_rollouts.png" width="100%" alt="Qualitative Key-Action Progression vs Baseline Failure Modes"/>
-</p>
-<p align="center">
-  <sub><b>Figure 2 — Qualitative Key-Action Progression vs. Baseline Failure Modes.</b> Initial subgoal geometry <b>(left)</b>, physical action stages under X-Harness <b>(middle)</b>, and failure modes of pretrained VLAs and open-loop 3D scripts <b>(right)</b> on <b>(a)</b> RoboDojo <i>SweaterFold</i>, <b>(b)</b> RoboDojo <i>BlockBridge</i>, and <b>(c)</b> RoboCasa365 <i>StoveShutoff</i>.</sub>
-</p>
-
-<details>
-<summary><b>📈 Click to Expand: Stage-by-Stage Speed & Accuracy Ablations (1,022 Paired Configs), Stress Tests, & Design-Space Scaling</b></summary>
 <br/>
 
-### Stage-by-Stage Component & Real-Time Speed Ablation (20,440 Test Episodes / Row)
+| Start here if you are... | Recommended entry point |
+|---|---|
+| **A researcher or developer** exploring agentic robotics | [docs/HUMAN_GUIDE.md](docs/HUMAN_GUIDE.md) — 15-minute hands-on tutorial + decision flowchart (CPU only) |
+| **Connecting your own simulator, policy, or tool** | [docs/benchmarks.md](docs/benchmarks.md) · [docs/policies_and_tools.md](docs/policies_and_tools.md) · [docs/extending.md](docs/extending.md) |
+| **An AI coding agent** modifying or extending this repo | [AGENTS.md](AGENTS.md) (11 architectural invariants) & [docs/AGENT_HANDOFF.md](docs/AGENT_HANDOFF.md) (exact schemas & 7 playbooks) |
 
-| Method / X-Harness Stage | Control Rate (`Hz`) | Episode Time (`s`) | Frontier VLM SR (`%`) | 3-VLM Pool Mean SR (`%`) |
-| :--- | :---: | :---: | :---: | :---: |
-| Stepwise VLM (Query Every Step) | `4.8 Hz` | `68.5s` | `55.1%` | — |
-| Pretrained Base VLA ($\Delta_{\text{Harness}} = 0$) | **`18.6 Hz`** | `27.3s` | `51.6%` | `51.6%` |
-| + Stage 2–3: `Offline (0-Call, fixed)` | **`17.8 Hz`** | **`18.4s`** | `76.5%` | `73.1%` |
-| Ungated Online Replanning | `9.3 Hz` | `42.6s` | `77.2%` | `72.8%` |
-| + Stage 4: Router $\mathcal{G}^*$ (`Selective Online`) | `14.3 Hz` | `21.4s` | `76.7%` | `74.1%` |
-| + Stage 1–2: Base Check & Progress Scorer $\mathcal{J}_{\text{dev}}$ | `14.3 Hz` | `21.4s` | `80.1%` | `74.8%` |
-| **X-Harness (Full Single-Task)** | `14.3 Hz` | `21.4s` | `80.8%` | `76.5%` |
-| **X-Harness + Cross-Task Skill Library ($\mathcal{K}_M$)** | `14.3 Hz` | `21.4s` | **`83.8%`** | **`79.0%`** |
+---
 
-### Closed-Loop Deployment Stress-Tests (`S1–S4`)
-- **Dynamic `5 cm` Mid-Episode Object Shifts (`S1`)**: Maintains **`92.5%`** success (`88.8%` 3-model mean) via `17.8 Hz` closed-loop tracking.
-- **Reward-Free Live Video Critic (`S2`)**: Reaches **`89.4%`** test SR without ground-truth simulator reward signals (`85.3%` promotion agreement).
-- **Compilation Break-Even (`S3`)**: Amortizes validation compilation cost in just **`1.0–1.6` test episodes** across `147,536` timed episodes.
-- **Safety & Non-Regression (`S4`)**: Improves or preserves base-policy performance on **`96.4%`** of configurations (**`99.97%` crash-free**).
+## 1. What this is
+
+A vision-language model (**VLM**) understands scenes, memory, and multi-step logic, but struggles to output precise low-level robot motions. A vision-language-action model (**VLA**) executes low-level skills smoothly in distribution, yet breaks on memory, reasoning, and task shifts.
+
+A **policy harness** bridges the two: the VLM writes **policy code**—a compact, auditable Python program that calls the base VLA, perception tools, and 3D motion primitives—and that program drives the robot in closed loop. **X-Harness** is the clean reference implementation of the harness components varied across the report's seven controlled studies: context & perception, code forms, capability-aware routing, gated pre-test evolution, and triggered run-time rescue.
 
 <p align="center">
-  <img src="assets/fig_study_knobs.png" width="96%" alt="Policy Structure X, Tool Interface T, Validation Rollout Scaling, and Open-Weight RFT"/>
+  <img src="assets/fig1_overview.png" alt="Overview of the study" width="100%"/>
 </p>
+
+<p align="center">
+  <b>Study scale:</b><br/>
+<!-- scale:begin -->
+470,000+ rollouts · 4,000+ settings · 8 simulation benchmarks · 267 tasks · 6 cloud VLMs and 2 local ones · 15 VLA / WAM checkpoints
+<!-- scale:end -->
+</p>
+
+> [!NOTE]
+> This repository ships the unified harness, benchmark adapters, CPU mock suite, and safety-gated Real YAM client. It does **not** include model weights, external simulators, rollout logs, or the paper's full evaluated program archive—see [Section 10](#10-limitations) for the exact scope.
+
+---
+
+## 2. What runs in five minutes without a GPU
+
+> [!TIP]
+> Everything in this section needs only **Python + NumPy**—no GPU, no external simulator, and no API key.
+
+```bash
+git clone https://github.com/google-research/x-as-policies.git
+cd x-as-policies
+pip install -e .
+
+xharness list                                                                # all 10 benchmarks and their status
+xharness run --program programs/mock/button_unmask_swap/policy_alone.py      # base policy alone:  0 / 10
+xharness run --program programs/mock/button_unmask_swap/reference.py         # frozen policy code: 10 / 10
+python examples/01_quickstart.py                                             # adds Semi-online rescue (scripted model)
+```
+
+`mock` is a pure-NumPy tabletop environment with a calibrated RGB-D camera and a scripted reaching policy acting as a VLA. Its third task (`button_unmask_swap`) hides a cube under two identical covers and swaps them after step 1. The base policy reacts only to the current frame and fails every episode; ~30 lines of stateful policy code remember the initial position and solve 10/10:
+
+```text
+Part 1: button_unmask_swap, a memory task (5 training episodes)
+  base policy alone              0/5 solved, model calls 0, a decision takes 0.012 ms
+  frozen policy code, Offline    5/5 solved, model calls 0, a decision takes 0.020 ms
+Part 2: pick_cube with a program that grasps too high (5 training episodes)
+  Offline                        0/5 solved
+  Semi-online (scripted model)   5/5 solved; trigger 'empty_jaw', 5 model turns per episode
+```
+
+### Runnable CPU examples
+
+Every example below runs in a few seconds on CPU. Where a VLM is needed, the examples use `ScriptedVLM`; swap in `xh.make_vlm(...)` to call a live cloud or local model with zero other changes.
+
+| Example | What you will see |
+|---|---|
+| [`examples/01_quickstart.py`](examples/01_quickstart.py) | Base policy alone vs. Offline frozen policy code vs. Semi-online rescue on a buggy program |
+| [`examples/02_custom_policy_tool.py`](examples/02_custom_policy_tool.py) | Plugging in a custom Python/HTTP base policy (`POST /act`) and a custom `@xh.register_tool` |
+| [`examples/03_evolve_and_toolbank.py`](examples/03_evolve_and_toolbank.py) | Pre-test evolution under the 4-part selection gate, a 4-hook `ToolBank`, and cross-task `SkillCardLibrary` |
+| [`examples/04_benchmarks_and_cli.py`](examples/04_benchmarks_and_cli.py) | Inspecting all 10 benchmarks through one interface and checking machine readiness |
+| [`examples/05_new_benchmark_demo.py`](examples/05_new_benchmark_demo.py) | Building, registering, running, and evolving a complete custom policy-only benchmark in one file |
+
+---
+
+## 3. Install
+
+```bash
+pip install -e .                 # core package: numpy only
+pip install -e ".[dev]"          # adds pytest + wire test dependencies
+pytest -q                        # full CPU regression & release-hygiene suite (no network)
+```
+
+Python **3.10+** is declared (`requires-python >= 3.10`; the test suite has been executed on Python 3.13—please open an issue if anything differs on 3.10–3.12).
+
+### Optional extras
+
+| Extra | Purpose | Installed packages |
+|---|---|---|
+| `ws` | OpenPI WebSocket policy servers | `websockets`, `msgpack` |
+| `yam` | Real YAM client (hardware bridge + policy server) | `pyzmq`, `websockets`, `msgpack` |
+| `vertex` | Gemini on Vertex AI with ADC credentials | `google-auth` |
+| `perception` | Perception HTTP server (DINO, SAM 2, Depth Anything V2; CoTracker3 separate) | `torch`, `transformers`, `huggingface_hub`, `pillow` |
+
+External simulators install separately—run `xharness doctor` to see exactly what is ready and what is missing on your machine. Provider keys and endpoints are configured via environment variables ([`.env.example`](.env.example)); no model ID is hardcoded.
+
+---
+
+## 4. The harness and the program contract
+
+<p align="center">
+  <img src="assets/fig2_harness.png" alt="The harness architecture" width="100%"/>
+  <br/><sub><i>Conceptual architecture from the technical report; the concrete 3-method Python contract follows below.</i></sub>
+</p>
+
+```mermaid
+flowchart LR
+    VLM["VLM\n(OpenAI · Anthropic · Gemini · Local vLLM)"]
+    CODE["Policy Code\nset_task() · get_action() · update_step()"]
+    HOST["Audited ProgramHost\nallowlist · guarded builtins · deadlines"]
+    VISION["Vision & Tools\nDINO · SAM 2 · CoTracker3 · 3D Geometry"]
+    BENCH["Benchmark / Robot\n8 Sim Suites · Mock · Real YAM"]
+    POLICY["Base Policy (VLA / WAM)\nOpenPI WS · HTTP /act · Python fn"]
+    EVOLVE["Pre-Test Evolution\n4-Part Selection Gate (train seeds)"]
+    RESCUE["Semi-Online Rescue\nWatchdog + Rules (test triggers)"]
+
+    VLM -->|writes| CODE
+    EVOLVE -.->|refines & freezes| CODE
+    CODE --> HOST
+    HOST -->|detect / scene graph| VISION
+    HOST -->|validated action| BENCH
+    BENCH <-->|low-level actions| POLICY
+    RESCUE -.->|on failure trigger| VLM
+```
+
+### One uniform program contract
+
+Every policy program is a single Python module defining one `Program` class with three methods ([`x_harness/program/contract.py`](x_harness/program/contract.py)):
+
+```python
+class Program:
+    def set_task(self, instruction, obs, vision):   # called once at episode start
+        ...
+    def get_action(self):                           # returns the next action dict
+        return {"control": "policy", "instruction": "pick up the red mug", "steps": 100}
+    def update_step(self, outcome, obs, vision):    # called after every executed action
+        ...
+```
+
+- **`obs`**: calibrated camera frames (`rgb`, `depth` in int16 mm, `K`, `T_w2c`), gripper/TCP state (`+1` open, `-1` closed), accepted controls, workspace bounds, and remaining step budget.
+- **`vision`**: unified perception facade exposing `vision.detect(image, text)`, `vision.get_scene_graph(image, depth, K, T_w2c, queries)`, `vision.track(frames, queries)`, `vision.analyze_demo_video(...)`, `vision.depth(image)`, and every registered `@xh.register_tool` under strict call budgets (16 calls per program step, 200 per episode).
+- **Actions**: `{"control": ...}` chosen from `move`, `pick`, `place`, `push`, `gripper`, `hold`, `policy` (delegating to the base VLA with a sub-goal instruction), and `done`. Every benchmark validates actions against its `ActionContract` before touching the simulator or robot.
+
+### Example: sub-goal delegation with gripper verification
+
+The report prints an evolved program that perceives once, constructs two sub-goals for the base VLA, runs the first until the gripper confirms a grasp (with one retry), and then executes placement. A directly runnable version on `mock` lives in [`programs/mock/pick_cube/paper_example.py`](programs/mock/pick_cube/paper_example.py):
+
+```python
+def get_action(self):
+    if self.phase == "PICK":
+        self.pick_actions += 1
+        return {"control": "policy", "steps": 8, "instruction": self.subgoal_pick}
+    elif self.phase == "PLACE":
+        return {"control": "policy", "steps": 4, "instruction": self.subgoal_place}
+    ...
+
+def update_step(self, outcome, obs, vision):
+    tcp = obs.get("tcp", {})
+    if tcp.get("holding", False) or (0.005 <= tcp.get("gripper_opening_m", 0.08) <= 0.05):
+        self.held_confirmed = True
+    if self.phase == "PICK":
+        if self.held_confirmed:
+            self.phase = "PLACE"
+        elif self.pick_actions < 2:
+            pass                        # one retry before advancing
+        else:
+            self.phase = "PLACE"
+```
+
+> [!WARNING]
+> **Policy code is untrusted.** `ProgramHost` ([`x_harness/program/host.py`](x_harness/program/host.py)) enforces a strict import allowlist, bans file/network/process calls and private/dunder attribute access, guards builtins, and applies per-call deadlines. Treat this as a safety check against buggy model output—**not** an operating-system security sandbox. Run untrusted code inside a container.
+
+### Six runnable code forms
+
+Free-form Python (`freeform`) is the default. Five structured representations compile onto the exact same three-method contract via built-in interpreters ([`x_harness/program/forms.py`](x_harness/program/forms.py)): coroutines (`coro`), teleo-reactive rules (`rules` / `tr`), behavior trees (`bt`), PDDL-style operators (`pddl`), and staged keypoint constraints (`rekep`). As shown in Takeaway 4, structured templates help weaker coding models while constraining stronger frontier coders.
+
+<p align="center">
+  <img src="assets/fig_forms.png" alt="Comparison of six policy code forms" width="95%"/>
+</p>
+
+---
+
+## 5. The three run-time tiers
+
+<p align="center">
+  <img src="assets/fig_runtime.png" alt="Run-time tiers comparison" width="95%"/>
+</p>
+
+| Tier | What runs at test time | Test-time VLM calls | Python API |
+|---|---|---|---|
+| **Offline** | Frozen evolved policy code in closed loop | **0** | `run_episode(host, episode, vision)` |
+| **Semi-online** | Frozen policy code + triggered multi-turn VLM rescue | **Only on triggers** | `run_episode(..., rescue=Rescue(vlm))` |
+| **Full-online** | VLM selects every action step-by-step | **Every step** | `run_full_online(vlm, episode, vision)` |
+
+```python
+import x_harness as xh
+
+benchmark = xh.make_benchmark("mock")
+source, _ = xh.load_frozen("programs/mock/pick_cube/reference.py")
+
+offline = xh.evaluate(benchmark, source, "pick_cube", benchmark.seeds("train"))
+semi = xh.evaluate(
+    benchmark, source, "pick_cube", benchmark.seeds("train"),
+    tier="semi_online", vlm=xh.make_vlm("anthropic", model="<model-id>"),
+)
+```
+
+### How Semi-online rescue works
+
+Semi-online rescue ([`x_harness/harness/rescue.py`](x_harness/harness/rescue.py)) keeps control at native rate until a failure signal fires:
+
+- **Task-neutral watchdog**: detects `blocked_moves`, `empty_jaw`, `drop`, `stagnation`, and a `no_progress` window.
+- **Trigger rules**: consults the VLM on `late_incomplete`, `no_progress`, `drop`, `predone_reject`, `layer1_undone`, and `program_error`. Progress checks hand over control **only** on an explicit `"no"` from the VLM.
+- **Bounded multi-turn takeover**: capped at 24 VLM turns per episode, each under a wall-clock deadline.
+
+> [!IMPORTANT]
+> **Strict error separation:** Policy-code faults raise `ProgramError` and score as episode failures (or trigger rescue). Simulator crashes, dropped servers, or endpoint outages raise `InfrastructureError`—they halt the run and are **never** silently counted as 0% policy failure.
+
+### Before test time: gated pre-test evolution
+
+<p align="center">
+  <img src="assets/fig_improve.png" alt="Pre-test evolution curves" width="95%"/>
+</p>
+
+Policy code is refined strictly on **training seeds** and then frozen ([`x_harness/harness/evolution.py`](x_harness/harness/evolution.py)). Each round feeds the VLM the current champion, up to three failed training traces, and its own notes. The **4-part selection gate** decides whether to promote a candidate:
+
+1. **Strict gain with bounded regressions**: accept only if training successes strictly increase and **at most 2** previously solved episodes regress.
+2. **Progress tie-break**: break ties by mean training task progress.
+3. **Rejected-fix feedback**: feed rejected candidates into the next round with the exact episodes they fixed and broke.
+4. **Policy-alone start**: initialize from the base-policy wrapper whenever it outperforms the round-0 draft.
+
+```bash
+xharness evolve --benchmark mock --task pick_cube \
+  --vlm-model <model-id> --cache replies.jsonl \
+  --out programs/mock/pick_cube/<model>.py
+```
+
+Train and test seeds are strictly disjoint sets per benchmark: evolution refuses test seeds, test evaluation requires `--allow-test` (appending every run to `test_access.jsonl`), and `Episode.diagnostics()` raises on test splits.
+
+---
+
+## 6. Benchmarks and their status
+
+The **Status** column reports what *this repository* runs and verifies today (distinct from the full cluster evaluation in the report).
+
+<!-- benchmarks:begin -->
+| Benchmark | Robot | Simulator | Tasks here / in the paper | Train / test seeds | Status |
+|---|---|---|---|---|---|
+| `mock` Mock tabletop (built in) | point gripper | pure numpy | 3 / – | 10 / 20 | Verified (CPU) |
+| `robomme` RoboMME | Franka Panda | SAPIEN (ManiSkill) | 14 / 16 | 5 / 20 | Adapter ready (needs external sim) |
+| `libero` LIBERO / LIBERO-PRO | Franka Panda | robosuite + MuJoCo | 8 / 40 | 5 / 20 | Adapter ready (needs external sim) |
+| `maniskill` ManiSkill3 | Franka Panda | SAPIEN 3 | 8 / 14 | 5 / 20 | Adapter ready (needs external sim) |
+| `robotwin` RoboTwin 2.0 | two-arm aloha-agilex | SAPIEN 3 | 8 / 50 | 5 / 20 | Adapter ready (needs external sim) |
+| `robocasa` RoboCasa365 | mobile Panda (PandaOmron) | robosuite + MuJoCo | 8 / 50 | 5 / 20 | Adapter ready (needs external sim) |
+| `robodojo` RoboDojo | two-arm ARX-X5 | Isaac Sim 5.1 | 0 / 42 | 20 / 20 | Specification / external checkout |
+| `simpler` SimplerEnv | WidowX 250 / Google robot | SAPIEN 2 (ManiSkill2_real2sim) | 6 / 6 | 10 / 20 | Adapter ready (needs external sim) |
+| `vlabench` VLABench | Franka Panda | dm_control + MuJoCo | 50 / 49 | 10 / 20 | Adapter ready (needs external sim) |
+| `real_yam` Real YAM (two-arm robot) | two-arm YAM, 14 joint encoders | real robot / recorded episodes | 2 / – | by recording | Replay + live client |
+<!-- benchmarks:end -->
+
+| Status | Meaning |
+|---|---|
+| **Verified (CPU)** | Runs out of the box on CPU and is exercised end-to-end by `pytest`. |
+| **Adapter ready (needs external sim)** | Ships task table, action contract, scene graph, prompt facts, motion primitives, and episode wrapper. Contracts, scene graphs, and facts are tested on CPU; episode execution requires installing the simulator and policy server. |
+| **Replay + live client** | Client-side real-robot stack (wire client, replay & live environments, runner with all hardware safety gates), tested with fake bridges and servers. |
+| **Specification / external checkout** | Task counts, seed protocol, and action contract matching the report; no simulator code shipped. |
+
+> [!NOTE]
+> Shipped task tables are compact subsets for most suites, and five benchmarks ship 5 training seeds per task (the report's default is 10). See [docs/benchmarks.md](docs/benchmarks.md) for per-benchmark setup, controls, frames, and environment variables.
+
+---
+
+## 7. Results of the paper
+
+The tables below report the study's published numbers and are generated directly from [`results/paper_tables.json`](results/paper_tables.json) (`tests/test_release_hygiene.py` fails if this section drifts from the JSON source).
+
+<!-- table2:begin -->
+*Single-VLM reference recipe across all eight benchmarks (267 tasks)*
+
+| Benchmark (tasks) | What it tests | VLA | VLA alone: Official | VLA alone: Rerun | Flash | Sonnet | Opus | Gain |
+|---|---|---|---|---|---|---|---|---|
+| RoboMME (16) | memory | MME-VLA† | 44.5 | 50.0 | 64.7 | 77.8 | **89.7** | +39.7 |
+| LIBERO-PRO (40 x 4 shifts) | four shifts, pooled | pi0.5 | – | 58.6 | 82.2 | 89.3 | **95.4** | +36.8 |
+| LIBERO, standard (40) | in-distribution | pi0.5 | – | 97.2 | 96.6 | **97.5** | 96.1 | −1.1 |
+| RoboTwin 2.0 (50) | two arms | pi0.5 | 70.7 | 76.6 | 75.9 | 83.4 | **88.6** | +12.0 |
+| RoboCasa365, fixed base (37) | kitchen tasks | pi0.5 | 16.9‡ | 29.1 | 31.1 | 33.4 | **37.6** | +8.5 |
+| RoboCasa365, mobile base (13) | kitchen, mobile base | pi0.5 | 16.9‡ | 6.2 | 8.8 | 20.0 | **28.8** | +22.7 |
+| RoboDojo (42) | five skill axes | pi0.5 | 6.9 | 9.6 | 17.1 | 18.8 | **28.1** | +18.5 |
+| RoboDojo (42) | five skill axes | DM0.5 | 19.3 | 19.6 | 21.1 | 21.6 | **31.1** | +11.4 |
+| VLABench (49) | language, common sense | pi0.5 | – | 25.5 | 36.3 | 52.1 | **68.3** | +42.8 |
+| SimplerEnv (6) | two robot types | pi0 | – | 57.5 | 83.3 | **93.3** | 82.5 | +25.0 |
+| ManiSkill3 (14) | contact skills | none§ | – | – | 69.6 | 81.8 | **89.3** | – |
+
+*Scaling with stronger base policies and a three-VLM pool (Opus, GPT-6 Astra, Argon)*
+
+| Setting | What it tests | VLA | VLA alone: Official | Offline | Semi-online | Full-online | Gain |
+|---|---|---|---|---|---|---|---|
+| RoboCasa365 (50), Argon | kitchen, both bases | Awomo-0.5I¶ | 64.4 | 65.0 | 65.7 | **75.2** | +10.8 |
+| RoboCasa365 (50), pool | kitchen, both bases | Awomo-0.5I¶ | 64.4 | 65.6 | **77.3‖** | – | +12.9 |
+| RoboDojo (42), Argon | five skill axes | Awomo-0.5I¶ | 29.6 | 40.0 | 43.9 | **49.2** | +19.6 |
+| RoboDojo (42), pool | five skill axes | Awomo-0.5I¶ | 29.6 | 45.1 | 51.4 | **53.2** | +23.6 |
+| RoboDojo (42), pool | five skill axes | WALL-OSS-1.0-lite¶ | 35.0 | 57.0 | **62.2‖** | – | +27.2 |
+
+The takeaways compose: one reference recipe on eight benchmarks. Test success (%) of VLAs alone and in X-Harness. Official: leaderboard; Rerun: same VLA, our protocol. Top: Offline code after eight evolution rounds; Gain: Opus minus Rerun (unrounded). Bottom: the run-time tiers; pool: added tools, one training-selected candidate per task; Gain: best tier minus Official. Bold: best.
+
+† Harness calls the sub-goal MME-VLA variant (supplement); Official, Rerun: strongest memory variant.  
+‡ All 50 tasks (Rerun: 23.1; full-body interface: 26.7 alone, 36.0 Opus Offline).  
+§ Primitives only.  
+¶ Official leaderboard reference for matching weights (Awomo-0.5I / WALL-OSS-1.0-lite).  
+‖ Multi-turn rescue stage (replaces Full-online); other rows use one-shot takeovers. WALL-OSS-1.0-lite reports five-axis macro mean (57.0, 62.4 pooled); Awomo-0.5I reports pooled success.
+<!-- table2:end -->
+
+*Models*: Flash, Sonnet, and Opus denote Gemini 3.8 Flash, Claude Sonnet 5.5, and Claude Opus 5.5. All 15 base-policy checkpoints are documented as data in [`x_harness/policies/base.py`](x_harness/policies/base.py); weights are not included.
+
+<details>
+<summary><b>Qualitative rollout gallery</b> — RoboDojo & RoboCasa365 (click to expand)</summary>
+<br/>
+
+Paired test rollouts comparing the base policy alone against X-Harness Semi-online on RoboDojo (`WALL-OSS-1.0-lite`) and RoboCasa365 (`Awomo-0.5I`):
+
+![Qualitative rollouts on RoboDojo](assets/fig_qualitative_rd.jpg)
+
+![Qualitative rollouts on RoboCasa365](assets/fig_qualitative_rc.jpg)
 
 </details>
 
 ---
 
-## ⚡ 60-Second Quickstart (No GPU Required)
+## 8. The seven takeaways
 
-Install in a Python 3.10+ virtual environment and run a closed-loop 3D RGB-D manipulation pipeline on the built-in pinhole tabletop simulator (`MockTabletopEnv`) in under 2 seconds:
+<!-- table1:begin -->
+| | Observed problem | Tested alternatives | Conditional harness choice | Measured effect |
+|---|---|---|---|---|
+| | *Starting from VLMs* | | | |
+| **T1** | VLM poses fail on the robot | Poses; unmarked sub-goals | Sub-goals; 3D-target code if depth is accurate | 17.3 -> 51.9 (Flash) |
+| **T2** | VLMs misread the scene | Two frames; estimated depth | Full video, task note, tool outputs first, RGB-D | 30.3 -> 51.9; depth +16.4* |
+| **T3** | VLM calls stall the robot | In-loop calls; per-episode code | Closed-loop policy code, no in-loop VLM call | 0.5-10 -> 16.7-25 Hz |
+| **T4** | Weak VLMs' code often fails | Five symbolic templates | Templates for weak VLMs; free-form for strong | +7.6 / -5.9 / -3.0 |
+| | *Starting from VLAs* | | | |
+| **T5** | VLAs fail on shifted tasks | VLA alone; harness always | Delegate to strong VLAs; add logic on shifts | 23.6 -> 97.5 (Opus) |
+| **T6** | Initial policy code often fails | No evolution; ungated | With training episodes: 4-8 gated rounds | 50.3 -> 88.9 -> 91.7* |
+| **T7** | Residual failures after evolution | Offline; takeovers; Full-online | Semi-online: multi-turn rescue only on triggers | 65.6 -> 77.3 (pool) |
 
-```bash
-python3 -m venv .venv && source .venv/bin/activate
-pip install --upgrade pip && pip install -e ".[dev]"
+Summary of the seven studies as a conditional design guide. Effect: alternative -> our choice in success (%) or wait-adjusted step rate (Hz); T4: template gain, Flash/Sonnet/Opus; T6: rounds 0/4/8; T7: Offline -> rescue. * Significant.
+<!-- table1:end -->
 
-# 1. Compare Native Policy vs. Compiled Policy Structure (X=CoRo + 3D Tools) vs. X-Adaptive Router G*
-python3 examples/01_quickstart_pipeline.py
+<p align="center">
+  <img src="assets/fig_where.png" alt="Where a harness helps most" width="95%"/>
+</p>
 
-# 2. Plug in a custom BasePolicy, serve it over HTTP, and register a custom 3D perception tool
-python3 examples/02_custom_policy_and_tool.py
+<details>
+<summary><b>Additional study &amp; validation figures</b> — T1 Action, T2 Context, T3 Speed, and Unseen-Seed / Edge Validation (click to expand)</summary>
+<br/>
 
-# 3. Invent a new Policy Structure X & run offline self-improvement (E) + skill distillation (K_M)
-python3 examples/03_research_new_x_and_evolve.py
+![Study 1: Action level — direct 3D poses vs. target-marked sub-goals](assets/fig_action.png)
 
-# 4. Inspect simulator status across all 8 benchmarks & run all offline module self-tests
-python3 examples/04_run_benchmarks.py --doctor
-python3 scripts/run_xharness.py --selftest
-```
+![Study 2: Pre-coding context and depth accuracy](assets/fig_context.png)
+
+![Study 3: Wait-adjusted control rate — in-loop VLM vs. closed-loop policy code](assets/fig_online.png)
+
+![Generalization to unseen seeds, local edge models, and in-loop sub-goal baselines](assets/fig_supp_validation.png)
+
+</details>
+
+### Where each takeaway maps in the codebase
+
+| Takeaway | Implementation module(s) |
+|---|---|
+| **T1** Sub-goals over raw poses | `policy` control in every `contract.py`; `vision.get_scene_graph` for 3D-target code |
+| **T2** Context & perception first | [`x_harness/harness/context.py`](x_harness/harness/context.py), [`x_harness/tools/`](x_harness/tools/) |
+| **T3** Closed-loop code, zero in-loop calls | Offline tier in [`x_harness/harness/runner.py`](x_harness/harness/runner.py) |
+| **T4** Code form matched to model strength | [`x_harness/program/forms.py`](x_harness/program/forms.py) (`freeform` + 5 templates) |
+| **T5** Capability-aware routing | `recommend_tier` in [`x_harness/harness/runner.py`](x_harness/harness/runner.py); policy-alone evolution start |
+| **T6** Gated pre-test evolution | [`x_harness/harness/evolution.py`](x_harness/harness/evolution.py), [`tool_bank.py`](x_harness/tools/tool_bank.py), [`skill_cards.py`](x_harness/tools/skill_cards.py) |
+| **T7** Triggered multi-turn rescue | [`x_harness/harness/rescue.py`](x_harness/harness/rescue.py) |
 
 ---
 
-## 🧩 Plug-and-Play 6-Axis Research SDK
+## 9. How to extend
 
-Every dimension of $\mathcal{H} = (X, T, \mathcal{E}, \mathcal{G}) + \pi + \mathcal{B}$ is a single-decorator plugin in `import x_harness as xh`:
+Every extension axis follows a small, tested pattern—see [docs/extending.md](docs/extending.md) for full recipes and [docs/AGENT_HANDOFF.md](docs/AGENT_HANDOFF.md) for agent playbooks.
+
+| To add... | How | Reference |
+|---|---|---|
+| **Base policy** | Pass a Python function, an object with `predict(obs, instruction)`, or a server URL | [`examples/02_custom_policy_tool.py`](examples/02_custom_policy_tool.py) |
+| **Perception / 3D tool** | Decorate a pure function with `@xh.register_tool`; called via `vision.<name>(...)` | [`examples/02_custom_policy_tool.py`](examples/02_custom_policy_tool.py) |
+| **Benchmark / robot** | Copy `x_harness/benchmarks/_template/`, edit 4 files, call `register_benchmark` | [`examples/05_new_benchmark_demo.py`](examples/05_new_benchmark_demo.py) |
+| **VLM backend** | `xh.make_vlm(provider, model=...)` — OpenAI, Anthropic, Gemini, Vertex, or local vLLM | [`x_harness/harness/vlm.py`](x_harness/harness/vlm.py) |
+| **Code form** | Implement a 3-method interpreter class and register it in `INTERPRETERS` | [`x_harness/program/forms.py`](x_harness/program/forms.py) |
+| **Rescue trigger** | Subclass `Watchdog` or pass a `Thresholds` preset for your robot | [`x_harness/harness/rescue.py`](x_harness/harness/rescue.py) |
+| **Selection gate** | Configure `SelectionGate(max_regressions=..., ungated=...)` or subclass `decide` | [`x_harness/harness/evolution.py`](x_harness/harness/evolution.py) |
 
 ```python
-import numpy as np
 import x_harness as xh
 
-@xh.register_policy("my_vla")                        # Axis 1: Base Policy (pi) — VLA, Diffusion, ACT, PyTorch
-class MyVLAPolicy(xh.BasePolicy):
-    action_dim = 4
-    def predict(self, observation, instruction: str) -> np.ndarray:
-        return np.array([0.0, 0.0, -0.02, 1.0])
+@xh.register_tool(category="geometry")
+def nearest_object(objects, xyz):
+    "The object of a scene graph nearest to a point [x, y, z]."
+    return min(objects, key=lambda o: sum((a - b) ** 2 for a, b in zip(o["xyz"], xyz)))
 
-@xh.register_tool(category="perception_3d")          # Axis 2: Embodied Tool (T) — auto-synced to LLM & RPC!
-def find_red_object_3d(camera_frame: xh.CameraFrame) -> dict:
-    '''Back-project segmented red pixels to world [x, y, z] metres.'''
-    return xh.ToolBox().detect_color_blob_3d(camera_frame, (220, 40, 40))
-
-@xh.register_representation("my_skill_graph")        # Axis 3: Policy Structure (X) — compare against CoRo/BT/ReKep
-class MySkillGraph(xh.BaseRepresentation):
-    paradigm = "Directed Guarded Skill Graph"
+benchmark = xh.make_benchmark("mock", policy=lambda obs, instruction: [0.0, 0.0, -0.01, 1.0])
 ```
 
 ---
 
-## 🌍 Supported Simulators & Benchmarks
+## 10. Limitations
 
-| Benchmark Key | Suite | Robot Embodiment | Physics Engine | Quick Setup / Guide |
-| :--- | :--- | :--- | :--- | :--- |
-| `mock` | **Built-in 3D Tabletop** | 3-DOF + Gripper | Pure NumPy Pinhole RGB-D | Zero install ([`examples/01_quickstart_pipeline.py`](examples/01_quickstart_pipeline.py)) |
-| `maniskill` | **ManiSkill3** | Franka Panda (7-DOF) | SAPIEN 3 (CPU/GPU) | `pip install mani_skill mplib` ([guide](docs/benchmarks.md#1-maniskill3-maniskill)) |
-| `libero` | **LIBERO / LIBERO-PRO** | Franka Panda (OSC) | robosuite / MuJoCo | `pip install libero robosuite mujoco` ([guide](docs/benchmarks.md#2-libero--libero-pro-libero)) |
-| `robomme` | **RoboMME** (16 Tasks) | Franka Panda | ManiSkill3 / SAPIEN | Episodic memory suite ([guide](docs/benchmarks.md#3-robomme-robomme)) |
-| `robocasa` | **RoboCasa365** | PandaOmron Mobile | robosuite / MuJoCo | Kitchen manipulation ([guide](docs/benchmarks.md#4-robocasa-robocasa)) |
-| `robotwin` | **RoboTwin 2.0** | Dual-Arm ALOHA-AgileX | SAPIEN + CuRobo/mplib | Bimanual manipulation ([guide](docs/benchmarks.md#5-robotwin-20-robotwin)) |
-| `robodojo` | **RoboDojo** | Dual-Arm / Articulated | MuJoCo / RoboDojo | Bimanual & articulated ([guide](docs/benchmarks.md#6-robodojo-robodojo)) |
-| `simpler` | **SimplerEnv** | WidowX & Google Robot | SAPIEN / SimplerEnv | Real-to-sim Bridge & Fractal ([guide](docs/benchmarks.md#7-simpler-simpler)) |
-| `vlabench` | **VLABench** | Franka Panda (9-D) | dm_control / MuJoCo | Language manipulation ([guide](docs/benchmarks.md#8-vlabench-vlabench)) |
+- **External simulator adapters require local verification.** Only `mock` executes end-to-end inside this repository's CPU test suite. For the seven simulator adapters, action contracts, scene graphs, prompt facts, and adapter wiring are covered by tests; run one task with the policy-alone wrapper on your simulator machine before large evaluations.
+- **Subset task tables & excluded archive.** Shipped task tables are subsets for most suites, and the full archive of evaluated paper programs and rollout logs is not included—reproducing full Table 2 numbers requires installing the simulators, checkpoints, and running evolution.
+- **RoboDojo is a specification.** RoboDojo runs inside its own external evaluation stack; this repository ships its task counts, seed protocol, and action contract only.
+- **Real YAM is the client stack only.** No hardware bridge, policy server, checkpoint, recording, or server profile ships. Quantitative tables in the report evaluate policy code on held-out *recordings* replayed offline under perturbations and controls plus live integration checks against unmodified adapted-$\pi_{0.5}$ servers on held-out replays, alongside qualitative live physical Bean Scooping rollouts shown below; this repository holds no physical multi-trial success-rate logs and claims none. Read [docs/benchmarks.md#real-yam](docs/benchmarks.md#real-yam) before enabling `--execute-motion`.
+- **Reference modules.** `x_harness/tools/metric_depth.py` and `x_harness/tools/tool_bank.py` are clean standalone reference implementations aligned with the report's methodology and tested on synthetic data, not the exact experiment scripts behind the paper's numbers.
+- **Safety boundary.** `ProgramHost` guards against accidental/buggy model code; it is not an OS sandbox.
+- **Evolution & Python version.** Evolution requires training episodes (typically 10–40 per task) and a code-capable VLM. The test suite has been run on Python 3.13 (3.10+ declared).
 
----
+<details>
+<summary><b>Real YAM figure from the report</b> (click to expand)</summary>
+<br/>
 
-## 🗂️ Repository Architecture
+Offline replay of a held-out Two-Bin Object Memory recording (top) and a qualitative live physical Bean Scooping rollout driving adapted-$\pi_{0.5}$ via language sub-goals (bottom):
 
-```text
-x-as-policies/
-├── AGENTS.md                       # 🤖 Auto-loaded operating manual for AI coding agents
-├── assets/                         # 📊 Paper figures: teaser, taxonomy, 4-stage architecture & rollouts
-├── docs/
-│   ├── HUMAN_GUIDE.md              # 👤 Door 1: 5-minute visual overview & research decision matrix
-│   ├── AGENT_REFERENCE.md          # 🤖 Door 2: Exhaustive APIs, tensor shapes, contracts & playbooks
-│   └── {architecture,quickstart,extending,benchmarks}.md  # Focused topic guides
-├── examples/                       # ⚡ 4 self-contained CPU-runnable starter templates (01..04)
-├── x_harness/                      # 🧩 Primary modular SDK: core/, compiler/, primitives/, representations/, skill_bank/, benchmarks/
-├── avo_vla/                        # 🧠 RoboMME working-memory trackers, model-agnostic LLM clients & 3D FM tools
-├── scripts/                        # 🖥️ Unified CLI (`run_xharness.py`), 3D FM server & policy server scripts
-└── tests/                          # ✅ 680+ offline unit, AST safety, representation & SDK regression tests
-```
+![Real YAM](assets/fig_real_yam.jpg)
 
-Configure OpenAI / vLLM (`OPENAI_API_KEY`), Anthropic (`ANTHROPIC_API_KEY`), or Gemini (`GEMINI_API_KEY`) via [`.env.example`](.env.example).
+</details>
 
 ---
 
-## 📝 Citing This Work
+## 11. Citation
 
 ```bibtex
-@article{lai2026xharness,
-  title   = {Designing the Policy Harness for Agentic Robots},
-  author  = {Lai, Yuxiang and Zhong, Jike and Li, Yu-Jhe and Wang, Lan and Liu, Chengzhi and Tang, Youbao and Li, Ming and Xiao, Xi and Yang, Xiaofeng and Zhao, Liang and Mai, Zheda and Fan, Ruixi},
-  year    = {2026}
+@techreport{lai2026xharness,
+  title         = {Toward Agentic Robotics: A Large-Scale Study of Harness Design for Robot-Use Agents},
+  author        = {Lai, Yuxiang and Zhong, Jike and Li, Yu-Jhe and Wang, Lan and Liu, Chengzhi and Tang, Youbao and Li, Ming and Xiao, Xi and Yang, Xiaofeng and Zhao, Liang and Mai, Zheda and Fan, Ruixi},
+  year          = {2026},
+  type          = {Technical report},
+  eprint        = {2611.34778},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.RO},
+  url           = {https://arxiv.org/abs/2611.34778}
 }
 ```
+
+Third-party attributions and licenses: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+---
 
 ## License and disclaimer
 

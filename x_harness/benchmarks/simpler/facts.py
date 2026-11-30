@@ -12,23 +12,21 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""SimplerEnv facts: every robot-, scene- and simulator-specific sentence of the request, system and online texts,
-written from scripts/simpler/sim/{contract,env,primitives,perception}.py. Copy of scripts/e13_vb/sim/facts.py with
-SimplerEnv's robots (WidowX 250 on the Bridge units, the Google robot on the Fractal units), its one overlay camera,
-its end-effector delta controllers and its success rule (read at the last step); the generic texts
-(scripts/e8/e8agent/texts.py, scripts/e8/e8online/texts.py) are unchanged.
+"""SimplerEnv facts: every robot-, scene- and simulator-specific sentence that a model is told before it writes policy
+code, written from this package's contract, env, primitives and perception modules: SimplerEnv's robots (WidowX 250
+on the Bridge units, the Google robot on the Fractal units), its one overlay camera, its end-effector delta
+controllers and its success rule (read at the last step).
 
-Each process runs one unit (SIM_UNIT, sim.tasks.UNIT); the family-dependent numbers (image size, VLA, chunk steps,
-table-top filter) are the unit's family's, chosen at import. Numbers quoted from the code are in CODE_NUMBERS, which
-check_track.py compares with the modules. The camera's pose and focal length are quoted from the episode's meta
-(env.Episode.meta()["camera_poses"]) and check_frames checks them on every request's frames. Standard library only at
+The family-dependent numbers (image size, policy, chunk steps, table-top filter) are tables by robot family
+("bridge", "google"); every function takes the family from the episode's meta. The module-level VLA, MIN_Z, IMAGE_HW,
+ROBOT and SG_DROP are the "bridge" values. Numbers quoted from the code are in CODE_NUMBERS, so a test can compare
+them with the modules. The camera's pose and focal length are quoted from the episode's meta
+(env.Episode.meta()["camera_poses"]) and check_frames checks them on a set of frames. Standard library only at
 import.
 """
 import math
 
-from .tasks import ALL_TASKS, UNIT
-
-FAMILY = ALL_TASKS[UNIT]["family"] if UNIT else "bridge"
+FAMILY = "bridge"      # the family of the module-level constants below; functions take meta["family"]
 MACRO = {"MACRO_HOVER": 0.08, "PICK_CLOSE_STEPS": 3, "PICK_LIFT": 0.08, "PLACE_HOVER": 0.08, "PLACE_RELEASE": 0.03,
          "GRIPPER_STEPS": 3, "PUSH_LIFT": 0.06, "POS_TOL": 0.010, "ORI_TOL_DEG": 10.0, "CONTACT_TOL": 0.03,
          "STALL_STEPS": 3,
@@ -46,9 +44,9 @@ VLA_EXEC_STEPS = {"bridge": 4, "google": 2}
 FAMILY_MIN_Z = {"bridge": -0.15, "google": 0.45}
 MIN_Z = FAMILY_MIN_Z[FAMILY]
 MAX_MAJOR_M = 0.40
-# module -> {name: the value these texts state}; check_track.py check_contract imports sim.<module> and compares
+# module -> {name: the value these texts state}
 CODE_NUMBERS = {"primitives": {"MACRO": MACRO, "VLA_EXEC_STEPS": VLA_EXEC_STEPS, "GRASP": GRASP, "SEG_STEPS": SEG_STEPS},
-                "perception": {"MIN_Z": MIN_Z, "MAX_MAJOR_M": MAX_MAJOR_M}}
+                "perception": {"FAMILY_MIN_Z": FAMILY_MIN_Z, "MAX_MAJOR_M": MAX_MAJOR_M}}
 FAMILY_IMAGE_HW = {"bridge": (480, 640), "google": (512, 640)}
 IMAGE_HW = FAMILY_IMAGE_HW[FAMILY]
 CONTROL_HZ = {"bridge": 5, "google": 3}
@@ -58,6 +56,13 @@ ACTIONS_NOUN = "arm"
 DEPTH_UNKNOWN = ", which includes every pixel showing the robot itself"
 SG_DROP = (f"when the median of its points is outside the position bounds of the actions or below z = {MIN_Z:g}, or "
            f"when it is longer than {MAX_MAJOR_M:.2f} m in x-y (as the table top or the sink)")
+
+
+def sg_drop(meta):
+    """Family-aware scene-graph background drop sentence."""
+    min_z = FAMILY_MIN_Z[meta.get("family", FAMILY)]
+    return (f"when the median of its points is outside the position bounds of the actions or below z = {min_z:g}, or "
+            f"when it is longer than {MAX_MAJOR_M:.2f} m in x-y (as the table top or the sink)")
 REFUSED_MOTIONS = "move, pick, place or push"
 HOLDER = "arm"
 MOTION_SYSTEM = "motion controller"
@@ -78,6 +83,10 @@ CAMERAS = ('One camera, "front", {w} x {h} pixels, fixed in the scene at x = {cx
            'at the table (focal length {fx:g} pixels). Its image is the one the policy sees: a photograph of the real '
            'scene with the simulated robot and task objects drawn over it, so the background is the real one; the '
            'depth is that of the simulated scene.')
+CAMERAS_GENERIC = ('One camera, "front", {w} x {h} pixels, fixed in the scene and looking at the table (exact pose '
+                   'and focal length are in obs["cameras"]["front"]["K"] and "T_w2c"). Its image is the one the '
+                   'policy sees: a photograph of the real scene with the simulated robot and task objects drawn over '
+                   'it, so the background is the real one; the depth is that of the simulated scene.')
 ANGLE_DEF = ("R = Rz(yaw) * R_td * Ry(pitch) * Rx(roll), where R_td points the gripper straight down with the "
              "fingers closing along y at yaw 0, so that pitch turns about the TCP's finger-closing axis and roll about "
              "its other horizontal axis")
@@ -175,17 +184,21 @@ def _front(meta):
 
 
 def scene(meta):
-    (cx, cy, cz), fx = _front(meta)
-    m, seg = MACRO, SEG_STEPS[meta["family"]]
-    hz = CONTROL_HZ[meta["family"]]
+    family = meta.get("family", FAMILY)
+    m, seg = MACRO, SEG_STEPS[family]
+    hz = CONTROL_HZ[family]
     motion = MOTION.format(dt=round(1.0 / hz, 3), hz=hz, max_m=m["MAX_STEP_M"], max_rad=m["MAX_STEP_RAD"],
                            pos_tol=m["POS_TOL"], ori_tol=m["ORI_TOL_DEG"], base=seg["base"],
                            per_m=seg["per_m"], per_rad=seg["per_rad"], stall_m=m["STALL_MIN_PROGRESS"],
                            stall_n=m["STALL_STEPS"], stall_deg=m["STALL_MIN_PROGRESS_DEG"], contact=m["CONTACT_TOL"],
                            settle=SETTLE.format(settle=seg["settle_m"], ori_tol=m["ORI_TOL_DEG"]) if seg["settle_m"] else "")
-    h, w = IMAGE_HW
-    cameras = CAMERAS.format(w=w, h=h, cx=round(cx, 2), cy=round(cy, 2), cz=round(cz, 2), fx=round(fx, 1))
-    return SCENE.format(robot=ROBOTS[meta["family"]], cameras=cameras, tcp=TCP, motion=motion)
+    h, w = FAMILY_IMAGE_HW[family]
+    if "camera_poses" in meta and "front" in meta["camera_poses"]:
+        (cx, cy, cz), fx = _front(meta)
+        cameras = CAMERAS.format(w=w, h=h, cx=round(cx, 2), cy=round(cy, 2), cz=round(cz, 2), fx=round(fx, 1))
+    else:
+        cameras = CAMERAS_GENERIC.format(w=w, h=h)
+    return SCENE.format(robot=ROBOTS[family], cameras=cameras, tcp=TCP, motion=motion)
 
 
 def _numbers(family):
@@ -207,7 +220,7 @@ def control_lines(meta):
 
 def bounds(meta):
     from . import contract as C
-    (x0, x1), (y0, y1), (z0, z1) = C.XYZ_BOUNDS
+    (x0, x1), (y0, y1), (z0, z1) = C.FAMILY_BOUNDS[meta.get("family", FAMILY)]
     return BOUNDS.format(x0=x0, x1=x1, y0=y0, y1=y1, z0=z0, z1=z1)
 
 
@@ -232,8 +245,7 @@ def frame_views(meta):
 def check_frames(meta, cams):
     """What the request states about the camera, on the frames of frame_views."""
     assert list(meta["cameras"]) == ["front"], meta["cameras"]
-    assert meta["family"] == FAMILY, (meta["family"], FAMILY)
-    h, w = IMAGE_HW
+    h, w = FAMILY_IMAGE_HW[meta["family"]]
     assert meta["camera_poses"]["front"]["hw"] == [h, w], meta["camera_poses"]
     for cam in cams:
         assert cam["rgb"].shape == (h, w, 3) and str(cam["rgb"].dtype) == "uint8", cam["rgb"].shape
@@ -260,7 +272,7 @@ HYBRID_WHEN = {
 
 
 def stalled(at, outcome, kind, max_disp, max_grip):
-    """Hybrid's stall test of one counted action (E7-A's): the TCP within max_disp m of where it was at the action's
+    """The stall test of one counted action: the TCP within max_disp m of where it was at the action's
     start (at: obs["tcp"] then) and the gripper closedness within max_grip of its start value."""
     if math.dist(at["xyz"], outcome["tcp_xyz"]) > max_disp:
         return False

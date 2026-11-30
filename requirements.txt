@@ -12,15 +12,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+# The whole core runs on numpy: the mock benchmark, the examples, `xharness list / doctor / run / evolve`.
+# Optional extras are in pyproject.toml: pip install -e ".[dev]" for the test suite, ".[ws]" for OpenPI websocket
+# policy servers, ".[yam]" for the Real YAM client, ".[vertex]", ".[perception]". Simulators install separately
+# (xharness doctor says what each benchmark needs).
 numpy>=1.24
-Pillow>=10.0
-PyYAML>=6.0
-requests>=2.31
-httpx>=0.25
-google-genai>=1.0.0
-imageio>=2.31
-imageio-ffmpeg>=0.4.9
-opencv-python-headless>=4.8
-h5py>=3.10
-ruff>=0.4
-pytest>=7.4

@@ -1,0 +1,5065 @@
+{
+ "action_checks": {
+  "libero": {
+   "centre": [
+    0.425,
+    0.0,
+    0.4
+   ],
+   "controls": {
+    "panda": [
+     "move",
+     "pick",
+     "place",
+     "push",
+     "gripper",
+     "hold",
+     "policy",
+     "done"
+    ]
+   },
+   "not_a_dict": {
+    "error": "ProgramError: get_action returned str, expected a dict"
+   },
+   "robots": {
+    "panda": [
+     {
+      "ok": {
+       "control": "move",
+       "note": "",
+       "xyz": [
+        0.425,
+        0.0,
+        0.4
+       ]
+      }
+     },
+     {
+      "ok": {
+       "control": "move",
+       "gripper": -1.0,
+       "note": "",
+       "xyz": [
+        0.425,
+        0.0,
+        0.4
+       ],
+       "yaw_deg": 30.0
+      }
+     },
+     {
+      "ok": {
+       "control": "move",
+       "note": "ok",
+       "pitch_deg": -10.0,
+       "roll_deg": 5.0,
+       "xyz": [
+        0.425,
+        0.0,
+        0.4
+       ],
+       "yaw_deg": 30.5
+      }
+     },
+     {
+      "error": "ProgramError: xyz x=50.425 is outside [-0.1, 0.95]"
+     },
+     {
+      "error": "ProgramError: move needs ['xyz']"
+     },
+     {
+      "error": "ProgramError: xyz must be 3 finite numbers [x, y, z], got [0.425, nan, 0.4]"
+     },
+     {
+      "error": "ProgramError: move does not take ['extra']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: xyz must be 3 finite numbers [x, y, z], got [0.425, 0.0]"
+     },
+     {
+      "ok": {
+       "control": "pick",
+       "note": "",
+       "pitch_deg": 10.0,
+       "xyz": [
+        0.425,
+        0.0,
+        0.4
+       ]
+      }
+     },
+     {
+      "error": "ProgramError: pick does not take ['gripper']; allowed ['pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: roll_deg must be a number in [-180.0, 180.0], got 500"
+     },
+     {
+      "ok": {
+       "control": "place",
+       "note": "",
+       "xyz": [
+        0.425,
+        0.0,
+        0.4
+       ]
+      }
+     },
+     {
+      "ok": {
+       "control": "push",
+       "note": "",
+       "xyz": [
+        0.425,
+        0.0,
+        0.4
+       ],
+       "xyz_end": [
+        0.475,
+        0.0,
+        0.4
+       ]
+      }
+     },
+     {
+      "error": "ProgramError: push needs ['xyz_end']"
+     },
+     {
+      "ok": {
+       "control": "gripper",
+       "note": "",
+       "value": 1.0
+      }
+     },
+     {
+      "ok": {
+       "control": "gripper",
+       "note": "",
+       "value": -0.5
+      }
+     },
+     {
+      "error": "ProgramError: value must be a number in [-1, 1], got 2"
+     },
+     {
+      "error": "ProgramError: gripper needs ['value']"
+     },
+     {
+      "ok": {
+       "control": "hold",
+       "note": "",
+       "steps": 5
+      }
+     },
+     {
+      "error": "ProgramError: hold needs an int steps in [1, 100], got 0"
+     },
+     {
+      "error": "ProgramError: hold needs an int steps in [1, 100], got True"
+     },
+     {
+      "error": "ProgramError: hold needs an int steps in [1, 100], got 1000000"
+     },
+     {
+      "error": "ProgramError: hold needs an int steps in [1, 100], got 2.5"
+     },
+     {
+      "ok": {
+       "control": "policy",
+       "instruction": "pick up the cube",
+       "note": "",
+       "steps": 50
+      }
+     },
+     {
+      "error": "ProgramError: policy needs an instruction string of 1 to 200 characters, got ''"
+     },
+     {
+      "error": "ProgramError: policy needs ['instruction']"
+     },
+     {
+      "error": "ProgramError: policy needs an instruction string of 1 to 200 characters, got 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'"
+     },
+     {
+      "error": "ProgramError: policy needs an int steps in [1, 300], got 1000000"
+     },
+     {
+      "ok": {
+       "control": "done",
+       "note": ""
+      }
+     },
+     {
+      "error": "ProgramError: note must be a string of at most 300 characters"
+     },
+     {
+      "error": "ProgramError: note must be a string of at most 300 characters"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'pick', 'place', 'push', 'gripper', 'hold', 'policy', 'done'], got 'fly'"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'pick', 'place', 'push', 'gripper', 'hold', 'policy', 'done'], got None"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm', 'extra']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: pick does not take ['arm']; allowed ['pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: pick does not take ['arm', 'gripper']; allowed ['pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: place does not take ['arm']; allowed ['pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: place does not take ['arm']; allowed ['pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: push does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'xyz_end', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: push does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'xyz_end', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: gripper does not take ['arm']; allowed ['value']"
+     },
+     {
+      "error": "ProgramError: gripper does not take ['arm']; allowed ['value']"
+     },
+     {
+      "error": "ProgramError: gripper does not take ['arm']; allowed ['value']"
+     },
+     {
+      "error": "ProgramError: gripper does not take ['arm']; allowed ['value']"
+     },
+     {
+      "error": "ProgramError: hold does not take ['arm']; allowed ['steps']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'pick', 'place', 'push', 'gripper', 'hold', 'policy', 'done'], got 'move_both'"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'pick', 'place', 'push', 'gripper', 'hold', 'policy', 'done'], got 'move_both'"
+     }
+    ]
+   },
+   "unknown_robot": {
+    "error": "KeyError: 'no_such_robot'"
+   }
+  },
+  "maniskill": {
+   "centre": [
+    -0.05,
+    0.0,
+    0.275
+   ],
+   "controls": {
+    "panda": [
+     "move",
+     "pick",
+     "place",
+     "push",
+     "gripper",
+     "hold",
+     "done"
+    ],
+    "panda_stick": [
+     "move",
+     "push",
+     "hold",
+     "done"
+    ],
+    "panda_wristcam": [
+     "move",
+     "pick",
+     "place",
+     "push",
+     "gripper",
+     "hold",
+     "done"
+    ]
+   },
+   "not_a_dict": {
+    "error": "ProgramError: get_action returned str, expected a dict"
+   },
+   "robots": {
+    "panda": [
+     {
+      "ok": {
+       "control": "move",
+       "note": "",
+       "xyz": [
+        -0.05,
+        0.0,
+        0.275
+       ]
+      }
+     },
+     {
+      "ok": {
+       "control": "move",
+       "gripper": -1.0,
+       "note": "",
+       "xyz": [
+        -0.05,
+        0.0,
+        0.275
+       ],
+       "yaw_deg": 30.0
+      }
+     },
+     {
+      "ok": {
+       "control": "move",
+       "note": "ok",
+       "pitch_deg": -10.0,
+       "roll_deg": 5.0,
+       "xyz": [
+        -0.05,
+        0.0,
+        0.275
+       ],
+       "yaw_deg": 30.5
+      }
+     },
+     {
+      "error": "ProgramError: xyz x=49.950 is outside [-0.6, 0.5]"
+     },
+     {
+      "error": "ProgramError: move needs ['xyz']"
+     },
+     {
+      "error": "ProgramError: xyz must be 3 finite numbers [x, y, z], got [-0.05, nan, 0.275]"
+     },
+     {
+      "error": "ProgramError: move does not take ['extra']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: xyz must be 3 finite numbers [x, y, z], got [-0.05, 0.0]"
+     },
+     {
+      "ok": {
+       "control": "pick",
+       "note": "",
+       "pitch_deg": 10.0,
+       "xyz": [
+        -0.05,
+        0.0,
+        0.275
+       ]
+      }
+     },
+     {
+      "error": "ProgramError: pick does not take ['gripper']; allowed ['pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: roll_deg must be a number in [-180.0, 180.0], got 500"
+     },
+     {
+      "ok": {
+       "control": "place",
+       "note": "",
+       "xyz": [
+        -0.05,
+        0.0,
+        0.275
+       ]
+      }
+     },
+     {
+      "ok": {
+       "control": "push",
+       "note": "",
+       "xyz": [
+        -0.05,
+        0.0,
+        0.275
+       ],
+       "xyz_end": [
+        0.0,
+        0.0,
+        0.275
+       ]
+      }
+     },
+     {
+      "error": "ProgramError: push needs ['xyz_end']"
+     },
+     {
+      "ok": {
+       "control": "gripper",
+       "note": "",
+       "value": 1.0
+      }
+     },
+     {
+      "ok": {
+       "control": "gripper",
+       "note": "",
+       "value": -0.5
+      }
+     },
+     {
+      "error": "ProgramError: value must be a number in [-1, 1], got 2"
+     },
+     {
+      "error": "ProgramError: gripper needs ['value']"
+     },
+     {
+      "ok": {
+       "control": "hold",
+       "note": "",
+       "steps": 5
+      }
+     },
+     {
+      "error": "ProgramError: hold needs an int steps in [1, 100], got 0"
+     },
+     {
+      "error": "ProgramError: hold needs an int steps in [1, 100], got True"
+     },
+     {
+      "error": "ProgramError: hold needs an int steps in [1, 100], got 1000000"
+     },
+     {
+      "error": "ProgramError: hold needs an int steps in [1, 100], got 2.5"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'pick', 'place', 'push', 'gripper', 'hold', 'done'], got 'policy'"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'pick', 'place', 'push', 'gripper', 'hold', 'done'], got 'policy'"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'pick', 'place', 'push', 'gripper', 'hold', 'done'], got 'policy'"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'pick', 'place', 'push', 'gripper', 'hold', 'done'], got 'policy'"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'pick', 'place', 'push', 'gripper', 'hold', 'done'], got 'policy'"
+     },
+     {
+      "ok": {
+       "control": "done",
+       "note": ""
+      }
+     },
+     {
+      "error": "ProgramError: note must be a string of at most 300 characters"
+     },
+     {
+      "error": "ProgramError: note must be a string of at most 300 characters"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'pick', 'place', 'push', 'gripper', 'hold', 'done'], got 'fly'"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'pick', 'place', 'push', 'gripper', 'hold', 'done'], got None"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm', 'extra']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: pick does not take ['arm']; allowed ['pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: pick does not take ['arm', 'gripper']; allowed ['pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: place does not take ['arm']; allowed ['pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: place does not take ['arm']; allowed ['pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: push does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'xyz_end', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: push does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'xyz_end', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: gripper does not take ['arm']; allowed ['value']"
+     },
+     {
+      "error": "ProgramError: gripper does not take ['arm']; allowed ['value']"
+     },
+     {
+      "error": "ProgramError: gripper does not take ['arm']; allowed ['value']"
+     },
+     {
+      "error": "ProgramError: gripper does not take ['arm']; allowed ['value']"
+     },
+     {
+      "error": "ProgramError: hold does not take ['arm']; allowed ['steps']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'pick', 'place', 'push', 'gripper', 'hold', 'done'], got 'move_both'"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'pick', 'place', 'push', 'gripper', 'hold', 'done'], got 'move_both'"
+     }
+    ],
+    "panda_stick": [
+     {
+      "ok": {
+       "control": "move",
+       "note": "",
+       "xyz": [
+        -0.05,
+        0.0,
+        0.275
+       ]
+      }
+     },
+     {
+      "ok": {
+       "control": "move",
+       "gripper": -1.0,
+       "note": "",
+       "xyz": [
+        -0.05,
+        0.0,
+        0.275
+       ],
+       "yaw_deg": 30.0
+      }
+     },
+     {
+      "ok": {
+       "control": "move",
+       "note": "ok",
+       "pitch_deg": -10.0,
+       "roll_deg": 5.0,
+       "xyz": [
+        -0.05,
+        0.0,
+        0.275
+       ],
+       "yaw_deg": 30.5
+      }
+     },
+     {
+      "error": "ProgramError: xyz x=49.950 is outside [-0.6, 0.5]"
+     },
+     {
+      "error": "ProgramError: move needs ['xyz']"
+     },
+     {
+      "error": "ProgramError: xyz must be 3 finite numbers [x, y, z], got [-0.05, nan, 0.275]"
+     },
+     {
+      "error": "ProgramError: move does not take ['extra']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: xyz must be 3 finite numbers [x, y, z], got [-0.05, 0.0]"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'push', 'hold', 'done'], got 'pick'"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'push', 'hold', 'done'], got 'pick'"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'push', 'hold', 'done'], got 'place'"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'push', 'hold', 'done'], got 'place'"
+     },
+     {
+      "ok": {
+       "control": "push",
+       "note": "",
+       "xyz": [
+        -0.05,
+        0.0,
+        0.275
+       ],
+       "xyz_end": [
+        0.0,
+        0.0,
+        0.275
+       ]
+      }
+     },
+     {
+      "error": "ProgramError: push needs ['xyz_end']"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'push', 'hold', 'done'], got 'gripper'"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'push', 'hold', 'done'], got 'gripper'"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'push', 'hold', 'done'], got 'gripper'"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'push', 'hold', 'done'], got 'gripper'"
+     },
+     {
+      "ok": {
+       "control": "hold",
+       "note": "",
+       "steps": 5
+      }
+     },
+     {
+      "error": "ProgramError: hold needs an int steps in [1, 100], got 0"
+     },
+     {
+      "error": "ProgramError: hold needs an int steps in [1, 100], got True"
+     },
+     {
+      "error": "ProgramError: hold needs an int steps in [1, 100], got 1000000"
+     },
+     {
+      "error": "ProgramError: hold needs an int steps in [1, 100], got 2.5"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'push', 'hold', 'done'], got 'policy'"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'push', 'hold', 'done'], got 'policy'"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'push', 'hold', 'done'], got 'policy'"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'push', 'hold', 'done'], got 'policy'"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'push', 'hold', 'done'], got 'policy'"
+     },
+     {
+      "ok": {
+       "control": "done",
+       "note": ""
+      }
+     },
+     {
+      "error": "ProgramError: note must be a string of at most 300 characters"
+     },
+     {
+      "error": "ProgramError: note must be a string of at most 300 characters"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'push', 'hold', 'done'], got 'fly'"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'push', 'hold', 'done'], got None"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm', 'extra']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'push', 'hold', 'done'], got 'pick'"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'push', 'hold', 'done'], got 'pick'"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'push', 'hold', 'done'], got 'place'"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'push', 'hold', 'done'], got 'place'"
+     },
+     {
+      "error": "ProgramError: push does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'xyz_end', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: push does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'xyz_end', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'push', 'hold', 'done'], got 'gripper'"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'push', 'hold', 'done'], got 'gripper'"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'push', 'hold', 'done'], got 'gripper'"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'push', 'hold', 'done'], got 'gripper'"
+     },
+     {
+      "error": "ProgramError: hold does not take ['arm']; allowed ['steps']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'push', 'hold', 'done'], got 'move_both'"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'push', 'hold', 'done'], got 'move_both'"
+     }
+    ],
+    "panda_wristcam": [
+     {
+      "ok": {
+       "control": "move",
+       "note": "",
+       "xyz": [
+        -0.05,
+        0.0,
+        0.275
+       ]
+      }
+     },
+     {
+      "ok": {
+       "control": "move",
+       "gripper": -1.0,
+       "note": "",
+       "xyz": [
+        -0.05,
+        0.0,
+        0.275
+       ],
+       "yaw_deg": 30.0
+      }
+     },
+     {
+      "ok": {
+       "control": "move",
+       "note": "ok",
+       "pitch_deg": -10.0,
+       "roll_deg": 5.0,
+       "xyz": [
+        -0.05,
+        0.0,
+        0.275
+       ],
+       "yaw_deg": 30.5
+      }
+     },
+     {
+      "error": "ProgramError: xyz x=49.950 is outside [-0.6, 0.5]"
+     },
+     {
+      "error": "ProgramError: move needs ['xyz']"
+     },
+     {
+      "error": "ProgramError: xyz must be 3 finite numbers [x, y, z], got [-0.05, nan, 0.275]"
+     },
+     {
+      "error": "ProgramError: move does not take ['extra']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: xyz must be 3 finite numbers [x, y, z], got [-0.05, 0.0]"
+     },
+     {
+      "ok": {
+       "control": "pick",
+       "note": "",
+       "pitch_deg": 10.0,
+       "xyz": [
+        -0.05,
+        0.0,
+        0.275
+       ]
+      }
+     },
+     {
+      "error": "ProgramError: pick does not take ['gripper']; allowed ['pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: roll_deg must be a number in [-180.0, 180.0], got 500"
+     },
+     {
+      "ok": {
+       "control": "place",
+       "note": "",
+       "xyz": [
+        -0.05,
+        0.0,
+        0.275
+       ]
+      }
+     },
+     {
+      "ok": {
+       "control": "push",
+       "note": "",
+       "xyz": [
+        -0.05,
+        0.0,
+        0.275
+       ],
+       "xyz_end": [
+        0.0,
+        0.0,
+        0.275
+       ]
+      }
+     },
+     {
+      "error": "ProgramError: push needs ['xyz_end']"
+     },
+     {
+      "ok": {
+       "control": "gripper",
+       "note": "",
+       "value": 1.0
+      }
+     },
+     {
+      "ok": {
+       "control": "gripper",
+       "note": "",
+       "value": -0.5
+      }
+     },
+     {
+      "error": "ProgramError: value must be a number in [-1, 1], got 2"
+     },
+     {
+      "error": "ProgramError: gripper needs ['value']"
+     },
+     {
+      "ok": {
+       "control": "hold",
+       "note": "",
+       "steps": 5
+      }
+     },
+     {
+      "error": "ProgramError: hold needs an int steps in [1, 100], got 0"
+     },
+     {
+      "error": "ProgramError: hold needs an int steps in [1, 100], got True"
+     },
+     {
+      "error": "ProgramError: hold needs an int steps in [1, 100], got 1000000"
+     },
+     {
+      "error": "ProgramError: hold needs an int steps in [1, 100], got 2.5"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'pick', 'place', 'push', 'gripper', 'hold', 'done'], got 'policy'"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'pick', 'place', 'push', 'gripper', 'hold', 'done'], got 'policy'"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'pick', 'place', 'push', 'gripper', 'hold', 'done'], got 'policy'"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'pick', 'place', 'push', 'gripper', 'hold', 'done'], got 'policy'"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'pick', 'place', 'push', 'gripper', 'hold', 'done'], got 'policy'"
+     },
+     {
+      "ok": {
+       "control": "done",
+       "note": ""
+      }
+     },
+     {
+      "error": "ProgramError: note must be a string of at most 300 characters"
+     },
+     {
+      "error": "ProgramError: note must be a string of at most 300 characters"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'pick', 'place', 'push', 'gripper', 'hold', 'done'], got 'fly'"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'pick', 'place', 'push', 'gripper', 'hold', 'done'], got None"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm', 'extra']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: pick does not take ['arm']; allowed ['pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: pick does not take ['arm', 'gripper']; allowed ['pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: place does not take ['arm']; allowed ['pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: place does not take ['arm']; allowed ['pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: push does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'xyz_end', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: push does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'xyz_end', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: gripper does not take ['arm']; allowed ['value']"
+     },
+     {
+      "error": "ProgramError: gripper does not take ['arm']; allowed ['value']"
+     },
+     {
+      "error": "ProgramError: gripper does not take ['arm']; allowed ['value']"
+     },
+     {
+      "error": "ProgramError: gripper does not take ['arm']; allowed ['value']"
+     },
+     {
+      "error": "ProgramError: hold does not take ['arm']; allowed ['steps']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'pick', 'place', 'push', 'gripper', 'hold', 'done'], got 'move_both'"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'pick', 'place', 'push', 'gripper', 'hold', 'done'], got 'move_both'"
+     }
+    ]
+   },
+   "unknown_robot": {
+    "error": "KeyError: 'no_such_robot'"
+   }
+  },
+  "robocasa": {
+   "centre": [
+    0.45,
+    0.0,
+    1.0
+   ],
+   "controls": {
+    "panda_omron": [
+     "move",
+     "pick",
+     "place",
+     "push",
+     "gripper",
+     "hold",
+     "policy",
+     "done"
+    ]
+   },
+   "not_a_dict": {
+    "error": "ProgramError: get_action returned str, expected a dict"
+   },
+   "robots": {
+    "panda_omron": [
+     {
+      "ok": {
+       "control": "move",
+       "note": "",
+       "xyz": [
+        0.45,
+        0.0,
+        1.0
+       ]
+      }
+     },
+     {
+      "ok": {
+       "control": "move",
+       "gripper": -1.0,
+       "note": "",
+       "xyz": [
+        0.45,
+        0.0,
+        1.0
+       ],
+       "yaw_deg": 30.0
+      }
+     },
+     {
+      "ok": {
+       "control": "move",
+       "note": "ok",
+       "pitch_deg": -10.0,
+       "roll_deg": 5.0,
+       "xyz": [
+        0.45,
+        0.0,
+        1.0
+       ],
+       "yaw_deg": 30.5
+      }
+     },
+     {
+      "error": "ProgramError: xyz x=50.450 is outside [-0.4, 1.3]"
+     },
+     {
+      "error": "ProgramError: move needs ['xyz']"
+     },
+     {
+      "error": "ProgramError: xyz must be 3 finite numbers [x, y, z], got [0.45, nan, 1.0]"
+     },
+     {
+      "error": "ProgramError: move does not take ['extra']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: xyz must be 3 finite numbers [x, y, z], got [0.45, 0.0]"
+     },
+     {
+      "ok": {
+       "control": "pick",
+       "note": "",
+       "pitch_deg": 10.0,
+       "xyz": [
+        0.45,
+        0.0,
+        1.0
+       ]
+      }
+     },
+     {
+      "error": "ProgramError: pick does not take ['gripper']; allowed ['pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: roll_deg must be a number in [-180.0, 180.0], got 500"
+     },
+     {
+      "ok": {
+       "control": "place",
+       "note": "",
+       "xyz": [
+        0.45,
+        0.0,
+        1.0
+       ]
+      }
+     },
+     {
+      "ok": {
+       "control": "push",
+       "note": "",
+       "xyz": [
+        0.45,
+        0.0,
+        1.0
+       ],
+       "xyz_end": [
+        0.5,
+        0.0,
+        1.0
+       ]
+      }
+     },
+     {
+      "error": "ProgramError: push needs ['xyz_end']"
+     },
+     {
+      "ok": {
+       "control": "gripper",
+       "note": "",
+       "value": 1.0
+      }
+     },
+     {
+      "ok": {
+       "control": "gripper",
+       "note": "",
+       "value": -0.5
+      }
+     },
+     {
+      "error": "ProgramError: value must be a number in [-1, 1], got 2"
+     },
+     {
+      "error": "ProgramError: gripper needs ['value']"
+     },
+     {
+      "ok": {
+       "control": "hold",
+       "note": "",
+       "steps": 5
+      }
+     },
+     {
+      "error": "ProgramError: hold needs an int steps in [1, 100], got 0"
+     },
+     {
+      "error": "ProgramError: hold needs an int steps in [1, 100], got True"
+     },
+     {
+      "error": "ProgramError: hold needs an int steps in [1, 100], got 1000000"
+     },
+     {
+      "error": "ProgramError: hold needs an int steps in [1, 100], got 2.5"
+     },
+     {
+      "ok": {
+       "control": "policy",
+       "instruction": "pick up the cube",
+       "note": "",
+       "steps": 50
+      }
+     },
+     {
+      "error": "ProgramError: policy needs an instruction string of 1 to 200 characters, got ''"
+     },
+     {
+      "error": "ProgramError: policy needs ['instruction']"
+     },
+     {
+      "error": "ProgramError: policy needs an instruction string of 1 to 200 characters, got 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'"
+     },
+     {
+      "error": "ProgramError: policy needs an int steps in [1, 300], got 1000000"
+     },
+     {
+      "ok": {
+       "control": "done",
+       "note": ""
+      }
+     },
+     {
+      "error": "ProgramError: note must be a string of at most 300 characters"
+     },
+     {
+      "error": "ProgramError: note must be a string of at most 300 characters"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'pick', 'place', 'push', 'gripper', 'hold', 'policy', 'done'], got 'fly'"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'pick', 'place', 'push', 'gripper', 'hold', 'policy', 'done'], got None"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm', 'extra']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: pick does not take ['arm']; allowed ['pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: pick does not take ['arm', 'gripper']; allowed ['pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: place does not take ['arm']; allowed ['pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: place does not take ['arm']; allowed ['pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: push does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'xyz_end', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: push does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'xyz_end', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: gripper does not take ['arm']; allowed ['value']"
+     },
+     {
+      "error": "ProgramError: gripper does not take ['arm']; allowed ['value']"
+     },
+     {
+      "error": "ProgramError: gripper does not take ['arm']; allowed ['value']"
+     },
+     {
+      "error": "ProgramError: gripper does not take ['arm']; allowed ['value']"
+     },
+     {
+      "error": "ProgramError: hold does not take ['arm']; allowed ['steps']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'pick', 'place', 'push', 'gripper', 'hold', 'policy', 'done'], got 'move_both'"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'pick', 'place', 'push', 'gripper', 'hold', 'policy', 'done'], got 'move_both'"
+     }
+    ]
+   },
+   "unknown_robot": {
+    "error": "KeyError: 'no_such_robot'"
+   }
+  },
+  "robomme": {
+   "centre": [
+    -0.05,
+    0.0,
+    0.275
+   ],
+   "controls": {
+    "panda_wristcam": [
+     "move",
+     "pick",
+     "place",
+     "push",
+     "gripper",
+     "hold",
+     "policy",
+     "done"
+    ]
+   },
+   "not_a_dict": {
+    "error": "ProgramError: get_action returned str, expected a dict"
+   },
+   "robots": {
+    "panda_wristcam": [
+     {
+      "ok": {
+       "control": "move",
+       "note": "",
+       "xyz": [
+        -0.05,
+        0.0,
+        0.275
+       ]
+      }
+     },
+     {
+      "ok": {
+       "control": "move",
+       "gripper": -1.0,
+       "note": "",
+       "xyz": [
+        -0.05,
+        0.0,
+        0.275
+       ],
+       "yaw_deg": 30.0
+      }
+     },
+     {
+      "ok": {
+       "control": "move",
+       "note": "ok",
+       "pitch_deg": -10.0,
+       "roll_deg": 5.0,
+       "xyz": [
+        -0.05,
+        0.0,
+        0.275
+       ],
+       "yaw_deg": 30.5
+      }
+     },
+     {
+      "error": "ProgramError: xyz x=49.950 is outside [-0.6, 0.5]"
+     },
+     {
+      "error": "ProgramError: move needs ['xyz']"
+     },
+     {
+      "error": "ProgramError: xyz must be 3 finite numbers [x, y, z], got [-0.05, nan, 0.275]"
+     },
+     {
+      "error": "ProgramError: move does not take ['extra']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: xyz must be 3 finite numbers [x, y, z], got [-0.05, 0.0]"
+     },
+     {
+      "ok": {
+       "control": "pick",
+       "note": "",
+       "pitch_deg": 10.0,
+       "xyz": [
+        -0.05,
+        0.0,
+        0.275
+       ]
+      }
+     },
+     {
+      "error": "ProgramError: pick does not take ['gripper']; allowed ['pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: roll_deg must be a number in [-180.0, 180.0], got 500"
+     },
+     {
+      "ok": {
+       "control": "place",
+       "note": "",
+       "xyz": [
+        -0.05,
+        0.0,
+        0.275
+       ]
+      }
+     },
+     {
+      "ok": {
+       "control": "push",
+       "note": "",
+       "xyz": [
+        -0.05,
+        0.0,
+        0.275
+       ],
+       "xyz_end": [
+        0.0,
+        0.0,
+        0.275
+       ]
+      }
+     },
+     {
+      "error": "ProgramError: push needs ['xyz_end']"
+     },
+     {
+      "ok": {
+       "control": "gripper",
+       "note": "",
+       "value": 1.0
+      }
+     },
+     {
+      "ok": {
+       "control": "gripper",
+       "note": "",
+       "value": -0.5
+      }
+     },
+     {
+      "error": "ProgramError: value must be a number in [-1, 1], got 2"
+     },
+     {
+      "error": "ProgramError: gripper needs ['value']"
+     },
+     {
+      "ok": {
+       "control": "hold",
+       "note": "",
+       "steps": 5
+      }
+     },
+     {
+      "error": "ProgramError: hold needs an int steps in [1, 100], got 0"
+     },
+     {
+      "error": "ProgramError: hold needs an int steps in [1, 100], got True"
+     },
+     {
+      "error": "ProgramError: hold needs an int steps in [1, 100], got 1000000"
+     },
+     {
+      "error": "ProgramError: hold needs an int steps in [1, 100], got 2.5"
+     },
+     {
+      "ok": {
+       "control": "policy",
+       "instruction": "pick up the cube",
+       "note": "",
+       "steps": 50
+      }
+     },
+     {
+      "error": "ProgramError: policy needs an instruction that is None or a string of 1 to 200 characters, got ''"
+     },
+     {
+      "error": "ProgramError: policy needs ['instruction']"
+     },
+     {
+      "error": "ProgramError: policy needs an instruction that is None or a string of 1 to 200 characters, got 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'"
+     },
+     {
+      "error": "ProgramError: policy needs an int steps in [1, 300], got 1000000"
+     },
+     {
+      "ok": {
+       "control": "done",
+       "note": ""
+      }
+     },
+     {
+      "error": "ProgramError: note must be a string of at most 300 characters"
+     },
+     {
+      "error": "ProgramError: note must be a string of at most 300 characters"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'pick', 'place', 'push', 'gripper', 'hold', 'policy', 'done'], got 'fly'"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'pick', 'place', 'push', 'gripper', 'hold', 'policy', 'done'], got None"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm', 'extra']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: pick does not take ['arm']; allowed ['pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: pick does not take ['arm', 'gripper']; allowed ['pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: place does not take ['arm']; allowed ['pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: place does not take ['arm']; allowed ['pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: push does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'xyz_end', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: push does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'xyz_end', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: gripper does not take ['arm']; allowed ['value']"
+     },
+     {
+      "error": "ProgramError: gripper does not take ['arm']; allowed ['value']"
+     },
+     {
+      "error": "ProgramError: gripper does not take ['arm']; allowed ['value']"
+     },
+     {
+      "error": "ProgramError: gripper does not take ['arm']; allowed ['value']"
+     },
+     {
+      "error": "ProgramError: hold does not take ['arm']; allowed ['steps']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'pick', 'place', 'push', 'gripper', 'hold', 'policy', 'done'], got 'move_both'"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'pick', 'place', 'push', 'gripper', 'hold', 'policy', 'done'], got 'move_both'"
+     }
+    ]
+   },
+   "unknown_robot": {
+    "error": "KeyError: 'no_such_robot'"
+   }
+  },
+  "robotwin": {
+   "centre": [
+    0.0,
+    -0.05,
+    0.95
+   ],
+   "controls": {
+    "aloha_agilex": [
+     "move",
+     "pick",
+     "place",
+     "push",
+     "gripper",
+     "move_both",
+     "hold",
+     "policy",
+     "done"
+    ]
+   },
+   "not_a_dict": {
+    "error": "ProgramError: get_action returned str, expected a dict"
+   },
+   "robots": {
+    "aloha_agilex": [
+     {
+      "error": "ProgramError: move needs ['arm']"
+     },
+     {
+      "error": "ProgramError: move needs ['arm']"
+     },
+     {
+      "error": "ProgramError: move needs ['arm']"
+     },
+     {
+      "error": "ProgramError: move needs ['arm']"
+     },
+     {
+      "error": "ProgramError: move needs ['arm', 'xyz']"
+     },
+     {
+      "error": "ProgramError: move needs ['arm']"
+     },
+     {
+      "error": "ProgramError: move does not take ['extra']; allowed ['arm', 'gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move needs ['arm']"
+     },
+     {
+      "error": "ProgramError: pick needs ['arm']"
+     },
+     {
+      "error": "ProgramError: pick does not take ['gripper']; allowed ['arm', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: place needs ['arm']"
+     },
+     {
+      "error": "ProgramError: place needs ['arm']"
+     },
+     {
+      "error": "ProgramError: push needs ['arm']"
+     },
+     {
+      "error": "ProgramError: push needs ['arm', 'xyz_end']"
+     },
+     {
+      "error": "ProgramError: gripper needs ['arm']"
+     },
+     {
+      "error": "ProgramError: gripper needs ['arm']"
+     },
+     {
+      "error": "ProgramError: gripper needs ['arm']"
+     },
+     {
+      "error": "ProgramError: gripper needs ['arm', 'value']"
+     },
+     {
+      "ok": {
+       "control": "hold",
+       "note": "",
+       "steps": 5
+      }
+     },
+     {
+      "error": "ProgramError: hold needs an int steps in [1, 100], got 0"
+     },
+     {
+      "error": "ProgramError: hold needs an int steps in [1, 100], got True"
+     },
+     {
+      "error": "ProgramError: hold needs an int steps in [1, 100], got 1000000"
+     },
+     {
+      "error": "ProgramError: hold needs an int steps in [1, 100], got 2.5"
+     },
+     {
+      "ok": {
+       "control": "policy",
+       "instruction": "pick up the cube",
+       "note": "",
+       "steps": 50
+      }
+     },
+     {
+      "error": "ProgramError: policy needs an instruction string of 1 to 200 characters, got ''"
+     },
+     {
+      "error": "ProgramError: policy needs ['instruction']"
+     },
+     {
+      "error": "ProgramError: policy needs an instruction string of 1 to 200 characters, got 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'"
+     },
+     {
+      "error": "ProgramError: policy needs an int steps in [1, 300], got 1000000"
+     },
+     {
+      "ok": {
+       "control": "done",
+       "note": ""
+      }
+     },
+     {
+      "error": "ProgramError: note must be a string of at most 300 characters"
+     },
+     {
+      "error": "ProgramError: note must be a string of at most 300 characters"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'pick', 'place', 'push', 'gripper', 'move_both', 'hold', 'policy', 'done'], got 'fly'"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'pick', 'place', 'push', 'gripper', 'move_both', 'hold', 'policy', 'done'], got None"
+     },
+     {
+      "ok": {
+       "arm": "left",
+       "control": "move",
+       "note": "",
+       "xyz": [
+        0.0,
+        -0.05,
+        0.95
+       ]
+      }
+     },
+     {
+      "ok": {
+       "arm": "left",
+       "control": "move",
+       "gripper": -1.0,
+       "note": "",
+       "xyz": [
+        0.0,
+        -0.05,
+        0.95
+       ],
+       "yaw_deg": 30.0
+      }
+     },
+     {
+      "ok": {
+       "arm": "left",
+       "control": "move",
+       "note": "ok",
+       "pitch_deg": -10.0,
+       "roll_deg": 5.0,
+       "xyz": [
+        0.0,
+        -0.05,
+        0.95
+       ],
+       "yaw_deg": 30.5
+      }
+     },
+     {
+      "error": "ProgramError: xyz x=50.000 is outside [-0.75, 0.75]"
+     },
+     {
+      "error": "ProgramError: move needs ['xyz']"
+     },
+     {
+      "error": "ProgramError: xyz must be 3 finite numbers [x, y, z], got [0.0, nan, 0.95]"
+     },
+     {
+      "error": "ProgramError: move does not take ['extra']; allowed ['arm', 'gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: xyz must be 3 finite numbers [x, y, z], got [0.0, -0.05]"
+     },
+     {
+      "ok": {
+       "arm": "left",
+       "control": "pick",
+       "note": "",
+       "pitch_deg": 10.0,
+       "xyz": [
+        0.0,
+        -0.05,
+        0.95
+       ]
+      }
+     },
+     {
+      "error": "ProgramError: pick does not take ['gripper']; allowed ['arm', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: roll_deg must be a number in [-180.0, 180.0], got 500"
+     },
+     {
+      "ok": {
+       "arm": "left",
+       "control": "place",
+       "note": "",
+       "xyz": [
+        0.0,
+        -0.05,
+        0.95
+       ]
+      }
+     },
+     {
+      "ok": {
+       "arm": "left",
+       "control": "push",
+       "note": "",
+       "xyz": [
+        0.0,
+        -0.05,
+        0.95
+       ],
+       "xyz_end": [
+        0.05,
+        -0.05,
+        0.95
+       ]
+      }
+     },
+     {
+      "error": "ProgramError: push needs ['xyz_end']"
+     },
+     {
+      "ok": {
+       "arm": "left",
+       "control": "gripper",
+       "note": "",
+       "value": 1.0
+      }
+     },
+     {
+      "ok": {
+       "arm": "left",
+       "control": "gripper",
+       "note": "",
+       "value": -0.5
+      }
+     },
+     {
+      "error": "ProgramError: value must be a number in [-1, 1], got 2"
+     },
+     {
+      "error": "ProgramError: gripper needs ['value']"
+     },
+     {
+      "error": "ProgramError: hold does not take ['arm']; allowed ['steps']"
+     },
+     {
+      "error": "ProgramError: move needs arm 'left' or 'right', got 'middle'"
+     },
+     {
+      "ok": {
+       "control": "move_both",
+       "left": {
+        "xyz": [
+         0.0,
+         -0.05,
+         0.95
+        ]
+       },
+       "note": "",
+       "right": {
+        "xyz": [
+         0.05,
+         -0.05,
+         0.95
+        ]
+       }
+      }
+     },
+     {
+      "error": "ProgramError: move_both left xyz x=50.000 is outside [-0.75, 0.75]"
+     }
+    ]
+   },
+   "unknown_robot": {
+    "error": "KeyError: 'no_such_robot'"
+   }
+  },
+  "simpler": {
+   "centre": [
+    0.3,
+    0.0,
+    0.1
+   ],
+   "controls": {
+    "google_robot_static": [
+     "move",
+     "pick",
+     "place",
+     "push",
+     "gripper",
+     "hold",
+     "policy",
+     "done"
+    ],
+    "widowx": [
+     "move",
+     "pick",
+     "place",
+     "push",
+     "gripper",
+     "hold",
+     "policy",
+     "done"
+    ],
+    "widowx_sink_camera_setup": [
+     "move",
+     "pick",
+     "place",
+     "push",
+     "gripper",
+     "hold",
+     "policy",
+     "done"
+    ]
+   },
+   "not_a_dict": {
+    "error": "ProgramError: get_action returned str, expected a dict"
+   },
+   "robots": {
+    "google_robot_static": [
+     {
+      "ok": {
+       "control": "move",
+       "note": "",
+       "xyz": [
+        0.6,
+        0.0,
+        0.85
+       ]
+      }
+     },
+     {
+      "ok": {
+       "control": "move",
+       "gripper": -1.0,
+       "note": "",
+       "xyz": [
+        0.6,
+        0.0,
+        0.85
+       ],
+       "yaw_deg": 30.0
+      }
+     },
+     {
+      "ok": {
+       "control": "move",
+       "note": "ok",
+       "pitch_deg": -10.0,
+       "roll_deg": 5.0,
+       "xyz": [
+        0.6,
+        0.0,
+        0.85
+       ],
+       "yaw_deg": 30.5
+      }
+     },
+     {
+      "error": "ProgramError: xyz x=50.600 is outside [0.25, 0.95]"
+     },
+     {
+      "error": "ProgramError: move needs ['xyz']"
+     },
+     {
+      "error": "ProgramError: xyz must be 3 finite numbers [x, y, z], got [0.6, nan, 0.85]"
+     },
+     {
+      "error": "ProgramError: move does not take ['extra']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: xyz must be 3 finite numbers [x, y, z], got [0.6, 0.0]"
+     },
+     {
+      "ok": {
+       "control": "pick",
+       "note": "",
+       "pitch_deg": 10.0,
+       "xyz": [
+        0.6,
+        0.0,
+        0.85
+       ]
+      }
+     },
+     {
+      "error": "ProgramError: pick does not take ['gripper']; allowed ['pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: roll_deg must be a number in [-180.0, 180.0], got 500"
+     },
+     {
+      "ok": {
+       "control": "place",
+       "note": "",
+       "xyz": [
+        0.6,
+        0.0,
+        0.85
+       ]
+      }
+     },
+     {
+      "ok": {
+       "control": "push",
+       "note": "",
+       "xyz": [
+        0.6,
+        0.0,
+        0.85
+       ],
+       "xyz_end": [
+        0.65,
+        0.0,
+        0.85
+       ]
+      }
+     },
+     {
+      "error": "ProgramError: push needs ['xyz_end']"
+     },
+     {
+      "ok": {
+       "control": "gripper",
+       "note": "",
+       "value": 1.0
+      }
+     },
+     {
+      "ok": {
+       "control": "gripper",
+       "note": "",
+       "value": -0.5
+      }
+     },
+     {
+      "error": "ProgramError: value must be a number in [-1, 1], got 2"
+     },
+     {
+      "error": "ProgramError: gripper needs ['value']"
+     },
+     {
+      "ok": {
+       "control": "hold",
+       "note": "",
+       "steps": 5
+      }
+     },
+     {
+      "error": "ProgramError: hold needs an int steps in [1, 100], got 0"
+     },
+     {
+      "error": "ProgramError: hold needs an int steps in [1, 100], got True"
+     },
+     {
+      "error": "ProgramError: hold needs an int steps in [1, 100], got 1000000"
+     },
+     {
+      "error": "ProgramError: hold needs an int steps in [1, 100], got 2.5"
+     },
+     {
+      "ok": {
+       "control": "policy",
+       "instruction": "pick up the cube",
+       "note": "",
+       "steps": 50
+      }
+     },
+     {
+      "error": "ProgramError: policy needs an instruction string of 1 to 200 characters, got ''"
+     },
+     {
+      "error": "ProgramError: policy needs ['instruction']"
+     },
+     {
+      "error": "ProgramError: policy needs an instruction string of 1 to 200 characters, got 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'"
+     },
+     {
+      "error": "ProgramError: policy needs an int steps in [1, 120], got 1000000"
+     },
+     {
+      "ok": {
+       "control": "done",
+       "note": ""
+      }
+     },
+     {
+      "error": "ProgramError: note must be a string of at most 300 characters"
+     },
+     {
+      "error": "ProgramError: note must be a string of at most 300 characters"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'pick', 'place', 'push', 'gripper', 'hold', 'policy', 'done'], got 'fly'"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'pick', 'place', 'push', 'gripper', 'hold', 'policy', 'done'], got None"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm', 'extra']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: pick does not take ['arm']; allowed ['pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: pick does not take ['arm', 'gripper']; allowed ['pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: place does not take ['arm']; allowed ['pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: place does not take ['arm']; allowed ['pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: push does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'xyz_end', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: push does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'xyz_end', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: gripper does not take ['arm']; allowed ['value']"
+     },
+     {
+      "error": "ProgramError: gripper does not take ['arm']; allowed ['value']"
+     },
+     {
+      "error": "ProgramError: gripper does not take ['arm']; allowed ['value']"
+     },
+     {
+      "error": "ProgramError: gripper does not take ['arm']; allowed ['value']"
+     },
+     {
+      "error": "ProgramError: hold does not take ['arm']; allowed ['steps']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'pick', 'place', 'push', 'gripper', 'hold', 'policy', 'done'], got 'move_both'"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'pick', 'place', 'push', 'gripper', 'hold', 'policy', 'done'], got 'move_both'"
+     }
+    ],
+    "widowx": [
+     {
+      "ok": {
+       "control": "move",
+       "note": "",
+       "xyz": [
+        0.3,
+        0.0,
+        0.1
+       ]
+      }
+     },
+     {
+      "ok": {
+       "control": "move",
+       "gripper": -1.0,
+       "note": "",
+       "xyz": [
+        0.3,
+        0.0,
+        0.1
+       ],
+       "yaw_deg": 30.0
+      }
+     },
+     {
+      "ok": {
+       "control": "move",
+       "note": "ok",
+       "pitch_deg": -10.0,
+       "roll_deg": 5.0,
+       "xyz": [
+        0.3,
+        0.0,
+        0.1
+       ],
+       "yaw_deg": 30.5
+      }
+     },
+     {
+      "error": "ProgramError: xyz x=50.300 is outside [0.05, 0.55]"
+     },
+     {
+      "error": "ProgramError: move needs ['xyz']"
+     },
+     {
+      "error": "ProgramError: xyz must be 3 finite numbers [x, y, z], got [0.3, nan, 0.1]"
+     },
+     {
+      "error": "ProgramError: move does not take ['extra']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: xyz must be 3 finite numbers [x, y, z], got [0.3, 0.0]"
+     },
+     {
+      "ok": {
+       "control": "pick",
+       "note": "",
+       "pitch_deg": 10.0,
+       "xyz": [
+        0.3,
+        0.0,
+        0.1
+       ]
+      }
+     },
+     {
+      "error": "ProgramError: pick does not take ['gripper']; allowed ['pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: roll_deg must be a number in [-180.0, 180.0], got 500"
+     },
+     {
+      "ok": {
+       "control": "place",
+       "note": "",
+       "xyz": [
+        0.3,
+        0.0,
+        0.1
+       ]
+      }
+     },
+     {
+      "ok": {
+       "control": "push",
+       "note": "",
+       "xyz": [
+        0.3,
+        0.0,
+        0.1
+       ],
+       "xyz_end": [
+        0.35,
+        0.0,
+        0.1
+       ]
+      }
+     },
+     {
+      "error": "ProgramError: push needs ['xyz_end']"
+     },
+     {
+      "ok": {
+       "control": "gripper",
+       "note": "",
+       "value": 1.0
+      }
+     },
+     {
+      "ok": {
+       "control": "gripper",
+       "note": "",
+       "value": -0.5
+      }
+     },
+     {
+      "error": "ProgramError: value must be a number in [-1, 1], got 2"
+     },
+     {
+      "error": "ProgramError: gripper needs ['value']"
+     },
+     {
+      "ok": {
+       "control": "hold",
+       "note": "",
+       "steps": 5
+      }
+     },
+     {
+      "error": "ProgramError: hold needs an int steps in [1, 100], got 0"
+     },
+     {
+      "error": "ProgramError: hold needs an int steps in [1, 100], got True"
+     },
+     {
+      "error": "ProgramError: hold needs an int steps in [1, 100], got 1000000"
+     },
+     {
+      "error": "ProgramError: hold needs an int steps in [1, 100], got 2.5"
+     },
+     {
+      "ok": {
+       "control": "policy",
+       "instruction": "pick up the cube",
+       "note": "",
+       "steps": 50
+      }
+     },
+     {
+      "error": "ProgramError: policy needs an instruction string of 1 to 200 characters, got ''"
+     },
+     {
+      "error": "ProgramError: policy needs ['instruction']"
+     },
+     {
+      "error": "ProgramError: policy needs an instruction string of 1 to 200 characters, got 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'"
+     },
+     {
+      "error": "ProgramError: policy needs an int steps in [1, 120], got 1000000"
+     },
+     {
+      "ok": {
+       "control": "done",
+       "note": ""
+      }
+     },
+     {
+      "error": "ProgramError: note must be a string of at most 300 characters"
+     },
+     {
+      "error": "ProgramError: note must be a string of at most 300 characters"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'pick', 'place', 'push', 'gripper', 'hold', 'policy', 'done'], got 'fly'"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'pick', 'place', 'push', 'gripper', 'hold', 'policy', 'done'], got None"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm', 'extra']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: pick does not take ['arm']; allowed ['pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: pick does not take ['arm', 'gripper']; allowed ['pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: place does not take ['arm']; allowed ['pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: place does not take ['arm']; allowed ['pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: push does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'xyz_end', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: push does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'xyz_end', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: gripper does not take ['arm']; allowed ['value']"
+     },
+     {
+      "error": "ProgramError: gripper does not take ['arm']; allowed ['value']"
+     },
+     {
+      "error": "ProgramError: gripper does not take ['arm']; allowed ['value']"
+     },
+     {
+      "error": "ProgramError: gripper does not take ['arm']; allowed ['value']"
+     },
+     {
+      "error": "ProgramError: hold does not take ['arm']; allowed ['steps']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'pick', 'place', 'push', 'gripper', 'hold', 'policy', 'done'], got 'move_both'"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'pick', 'place', 'push', 'gripper', 'hold', 'policy', 'done'], got 'move_both'"
+     }
+    ],
+    "widowx_sink_camera_setup": [
+     {
+      "ok": {
+       "control": "move",
+       "note": "",
+       "xyz": [
+        0.3,
+        0.0,
+        0.1
+       ]
+      }
+     },
+     {
+      "ok": {
+       "control": "move",
+       "gripper": -1.0,
+       "note": "",
+       "xyz": [
+        0.3,
+        0.0,
+        0.1
+       ],
+       "yaw_deg": 30.0
+      }
+     },
+     {
+      "ok": {
+       "control": "move",
+       "note": "ok",
+       "pitch_deg": -10.0,
+       "roll_deg": 5.0,
+       "xyz": [
+        0.3,
+        0.0,
+        0.1
+       ],
+       "yaw_deg": 30.5
+      }
+     },
+     {
+      "error": "ProgramError: xyz x=50.300 is outside [0.05, 0.55]"
+     },
+     {
+      "error": "ProgramError: move needs ['xyz']"
+     },
+     {
+      "error": "ProgramError: xyz must be 3 finite numbers [x, y, z], got [0.3, nan, 0.1]"
+     },
+     {
+      "error": "ProgramError: move does not take ['extra']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: xyz must be 3 finite numbers [x, y, z], got [0.3, 0.0]"
+     },
+     {
+      "ok": {
+       "control": "pick",
+       "note": "",
+       "pitch_deg": 10.0,
+       "xyz": [
+        0.3,
+        0.0,
+        0.1
+       ]
+      }
+     },
+     {
+      "error": "ProgramError: pick does not take ['gripper']; allowed ['pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: roll_deg must be a number in [-180.0, 180.0], got 500"
+     },
+     {
+      "ok": {
+       "control": "place",
+       "note": "",
+       "xyz": [
+        0.3,
+        0.0,
+        0.1
+       ]
+      }
+     },
+     {
+      "ok": {
+       "control": "push",
+       "note": "",
+       "xyz": [
+        0.3,
+        0.0,
+        0.1
+       ],
+       "xyz_end": [
+        0.35,
+        0.0,
+        0.1
+       ]
+      }
+     },
+     {
+      "error": "ProgramError: push needs ['xyz_end']"
+     },
+     {
+      "ok": {
+       "control": "gripper",
+       "note": "",
+       "value": 1.0
+      }
+     },
+     {
+      "ok": {
+       "control": "gripper",
+       "note": "",
+       "value": -0.5
+      }
+     },
+     {
+      "error": "ProgramError: value must be a number in [-1, 1], got 2"
+     },
+     {
+      "error": "ProgramError: gripper needs ['value']"
+     },
+     {
+      "ok": {
+       "control": "hold",
+       "note": "",
+       "steps": 5
+      }
+     },
+     {
+      "error": "ProgramError: hold needs an int steps in [1, 100], got 0"
+     },
+     {
+      "error": "ProgramError: hold needs an int steps in [1, 100], got True"
+     },
+     {
+      "error": "ProgramError: hold needs an int steps in [1, 100], got 1000000"
+     },
+     {
+      "error": "ProgramError: hold needs an int steps in [1, 100], got 2.5"
+     },
+     {
+      "ok": {
+       "control": "policy",
+       "instruction": "pick up the cube",
+       "note": "",
+       "steps": 50
+      }
+     },
+     {
+      "error": "ProgramError: policy needs an instruction string of 1 to 200 characters, got ''"
+     },
+     {
+      "error": "ProgramError: policy needs ['instruction']"
+     },
+     {
+      "error": "ProgramError: policy needs an instruction string of 1 to 200 characters, got 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'"
+     },
+     {
+      "error": "ProgramError: policy needs an int steps in [1, 120], got 1000000"
+     },
+     {
+      "ok": {
+       "control": "done",
+       "note": ""
+      }
+     },
+     {
+      "error": "ProgramError: note must be a string of at most 300 characters"
+     },
+     {
+      "error": "ProgramError: note must be a string of at most 300 characters"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'pick', 'place', 'push', 'gripper', 'hold', 'policy', 'done'], got 'fly'"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'pick', 'place', 'push', 'gripper', 'hold', 'policy', 'done'], got None"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm', 'extra']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: pick does not take ['arm']; allowed ['pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: pick does not take ['arm', 'gripper']; allowed ['pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: place does not take ['arm']; allowed ['pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: place does not take ['arm']; allowed ['pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: push does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'xyz_end', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: push does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'xyz_end', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: gripper does not take ['arm']; allowed ['value']"
+     },
+     {
+      "error": "ProgramError: gripper does not take ['arm']; allowed ['value']"
+     },
+     {
+      "error": "ProgramError: gripper does not take ['arm']; allowed ['value']"
+     },
+     {
+      "error": "ProgramError: gripper does not take ['arm']; allowed ['value']"
+     },
+     {
+      "error": "ProgramError: hold does not take ['arm']; allowed ['steps']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'pick', 'place', 'push', 'gripper', 'hold', 'policy', 'done'], got 'move_both'"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'pick', 'place', 'push', 'gripper', 'hold', 'policy', 'done'], got 'move_both'"
+     }
+    ]
+   },
+   "unknown_robot": {
+    "error": "KeyError: 'no_such_robot'"
+   }
+  },
+  "vlabench": {
+   "centre": [
+    0.0,
+    -0.05,
+    1.1
+   ],
+   "controls": {
+    "franka": [
+     "move",
+     "pick",
+     "place",
+     "push",
+     "gripper",
+     "hold",
+     "policy",
+     "done"
+    ]
+   },
+   "not_a_dict": {
+    "error": "ProgramError: get_action returned str, expected a dict"
+   },
+   "robots": {
+    "franka": [
+     {
+      "ok": {
+       "control": "move",
+       "note": "",
+       "xyz": [
+        0.0,
+        -0.05,
+        1.1
+       ]
+      }
+     },
+     {
+      "ok": {
+       "control": "move",
+       "gripper": -1.0,
+       "note": "",
+       "xyz": [
+        0.0,
+        -0.05,
+        1.1
+       ],
+       "yaw_deg": 30.0
+      }
+     },
+     {
+      "ok": {
+       "control": "move",
+       "note": "ok",
+       "pitch_deg": -10.0,
+       "roll_deg": 5.0,
+       "xyz": [
+        0.0,
+        -0.05,
+        1.1
+       ],
+       "yaw_deg": 30.5
+      }
+     },
+     {
+      "error": "ProgramError: xyz x=50.000 is outside [-0.7, 0.7]"
+     },
+     {
+      "error": "ProgramError: move needs ['xyz']"
+     },
+     {
+      "error": "ProgramError: xyz must be 3 finite numbers [x, y, z], got [0.0, nan, 1.1]"
+     },
+     {
+      "error": "ProgramError: move does not take ['extra']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: xyz must be 3 finite numbers [x, y, z], got [0.0, -0.05]"
+     },
+     {
+      "ok": {
+       "control": "pick",
+       "note": "",
+       "pitch_deg": 10.0,
+       "xyz": [
+        0.0,
+        -0.05,
+        1.1
+       ]
+      }
+     },
+     {
+      "error": "ProgramError: pick does not take ['gripper']; allowed ['pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: roll_deg must be a number in [-180.0, 180.0], got 500"
+     },
+     {
+      "ok": {
+       "control": "place",
+       "note": "",
+       "xyz": [
+        0.0,
+        -0.05,
+        1.1
+       ]
+      }
+     },
+     {
+      "ok": {
+       "control": "push",
+       "note": "",
+       "xyz": [
+        0.0,
+        -0.05,
+        1.1
+       ],
+       "xyz_end": [
+        0.05,
+        -0.05,
+        1.1
+       ]
+      }
+     },
+     {
+      "error": "ProgramError: push needs ['xyz_end']"
+     },
+     {
+      "ok": {
+       "control": "gripper",
+       "note": "",
+       "value": 1.0
+      }
+     },
+     {
+      "ok": {
+       "control": "gripper",
+       "note": "",
+       "value": -0.5
+      }
+     },
+     {
+      "error": "ProgramError: value must be a number in [-1, 1], got 2"
+     },
+     {
+      "error": "ProgramError: gripper needs ['value']"
+     },
+     {
+      "ok": {
+       "control": "hold",
+       "note": "",
+       "steps": 5
+      }
+     },
+     {
+      "error": "ProgramError: hold needs an int steps in [1, 100], got 0"
+     },
+     {
+      "error": "ProgramError: hold needs an int steps in [1, 100], got True"
+     },
+     {
+      "error": "ProgramError: hold needs an int steps in [1, 100], got 1000000"
+     },
+     {
+      "error": "ProgramError: hold needs an int steps in [1, 100], got 2.5"
+     },
+     {
+      "ok": {
+       "control": "policy",
+       "instruction": "pick up the cube",
+       "note": "",
+       "steps": 50
+      }
+     },
+     {
+      "error": "ProgramError: policy needs an instruction string of 1 to 400 characters, got ''"
+     },
+     {
+      "error": "ProgramError: policy needs ['instruction']"
+     },
+     {
+      "error": "ProgramError: policy needs an instruction string of 1 to 400 characters, got 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'"
+     },
+     {
+      "error": "ProgramError: policy needs an int steps in [1, 300], got 1000000"
+     },
+     {
+      "ok": {
+       "control": "done",
+       "note": ""
+      }
+     },
+     {
+      "error": "ProgramError: note must be a string of at most 300 characters"
+     },
+     {
+      "error": "ProgramError: note must be a string of at most 300 characters"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'pick', 'place', 'push', 'gripper', 'hold', 'policy', 'done'], got 'fly'"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'pick', 'place', 'push', 'gripper', 'hold', 'policy', 'done'], got None"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm', 'extra']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: pick does not take ['arm']; allowed ['pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: pick does not take ['arm', 'gripper']; allowed ['pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: place does not take ['arm']; allowed ['pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: place does not take ['arm']; allowed ['pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: push does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'xyz_end', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: push does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'xyz_end', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: gripper does not take ['arm']; allowed ['value']"
+     },
+     {
+      "error": "ProgramError: gripper does not take ['arm']; allowed ['value']"
+     },
+     {
+      "error": "ProgramError: gripper does not take ['arm']; allowed ['value']"
+     },
+     {
+      "error": "ProgramError: gripper does not take ['arm']; allowed ['value']"
+     },
+     {
+      "error": "ProgramError: hold does not take ['arm']; allowed ['steps']"
+     },
+     {
+      "error": "ProgramError: move does not take ['arm']; allowed ['gripper', 'pitch_deg', 'roll_deg', 'xyz', 'yaw_deg']"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'pick', 'place', 'push', 'gripper', 'hold', 'policy', 'done'], got 'move_both'"
+     },
+     {
+      "error": "ProgramError: control must be one of ['move', 'pick', 'place', 'push', 'gripper', 'hold', 'policy', 'done'], got 'move_both'"
+     }
+    ]
+   },
+   "unknown_robot": {
+    "error": "KeyError: 'no_such_robot'"
+   }
+  }
+ },
+ "image_helpers": {
+  "colours": [
+   "red",
+   "green",
+   "blue",
+   "yellow",
+   "white",
+   "black",
+   "gray",
+   "orange",
+   "purple",
+   "orange",
+   "pink",
+   "cyan"
+  ],
+  "erode": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   5,
+   5,
+   5,
+   5,
+   5,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "erode_1": 49,
+  "iou": 0.285714,
+  "iou_self": 1.0,
+  "relations": [
+   {
+    "object": 0,
+    "relation": "on_top_of",
+    "subject": 1
+   },
+   {
+    "distance_m": 0.0906,
+    "object": 1,
+    "relation": "nearest",
+    "subject": 0
+   },
+   {
+    "distance_m": 0.0906,
+    "object": 0,
+    "relation": "nearest",
+    "subject": 1
+   },
+   {
+    "distance_m": 0.3611,
+    "object": 0,
+    "relation": "nearest",
+    "subject": 2
+   }
+  ]
+ },
+ "mock_env": {
+  "0": {
+   "K": [
+    [
+     110.4,
+     0.0,
+     48.0
+    ],
+    [
+     0.0,
+     110.4,
+     48.0
+    ],
+    [
+     0.0,
+     0.0,
+     1.0
+    ]
+   ],
+   "T_w2c": [
+    [
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     -0.809942,
+     -0.58651,
+     -0.0
+    ],
+    [
+     -0.0,
+     0.58651,
+     -0.809942,
+     0.716101
+    ],
+    [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   ],
+   "cube": [
+    -0.094522,
+    0.020791,
+    0.02
+   ],
+   "depth_sum": 6853978,
+   "goal": [
+    0.11,
+    -0.02,
+    0.005
+   ],
+   "pick": [
+    {
+     "cube": [
+      -0.094522,
+      0.020791,
+      0.02
+     ],
+     "done": false,
+     "status": "reached",
+     "step": 1,
+     "success": false,
+     "tcp": [
+      -0.094522,
+      0.020791,
+      0.02
+     ]
+    },
+    {
+     "cube": [
+      -0.094522,
+      0.020791,
+      0.02
+     ],
+     "done": false,
+     "status": "reached",
+     "step": 2,
+     "success": false,
+     "tcp": [
+      -0.094522,
+      0.020791,
+      0.02
+     ]
+    },
+    {
+     "cube": [
+      0.11,
+      -0.02,
+      0.025
+     ],
+     "done": false,
+     "status": "reached",
+     "step": 3,
+     "success": false,
+     "tcp": [
+      0.11,
+      -0.02,
+      0.025
+     ]
+    },
+    {
+     "cube": [
+      0.11,
+      -0.02,
+      0.02
+     ],
+     "done": true,
+     "status": "reached",
+     "step": 4,
+     "success": true,
+     "tcp": [
+      0.11,
+      -0.02,
+      0.025
+     ]
+    }
+   ],
+   "policy_alone": {
+    "button_unmask_swap": {
+     "calls": 6,
+     "instruction": "Observe the red target cube at step 0, track its cover across the swap, and lift the cover hiding the cube.",
+     "last": {
+      "cube": [
+       0.094522,
+       -0.020791,
+       0.02
+      ],
+      "done": true,
+      "status": "reached",
+      "step": 24,
+      "success": false,
+      "tcp": [
+       -0.093665,
+       0.018302,
+       0.024481
+      ]
+     }
+    },
+    "pick_cube": {
+     "calls": 2,
+     "instruction": "Pick up the red cube and place it onto the green goal pad.",
+     "last": {
+      "cube": [
+       0.081906,
+       -0.021301,
+       0.02
+      ],
+      "done": true,
+      "status": "reached",
+      "step": 7,
+      "success": true,
+      "tcp": [
+       0.104183,
+       -0.022927,
+       0.015411
+      ]
+     }
+    },
+    "push_to_goal": {
+     "calls": 2,
+     "instruction": "Push the blue block onto the green goal pad.",
+     "last": {
+      "cube": [
+       0.081906,
+       -0.021301,
+       0.013921
+      ],
+      "done": true,
+      "status": "reached",
+      "step": 6,
+      "success": true,
+      "tcp": [
+       0.081906,
+       -0.021301,
+       0.013921
+      ]
+     }
+    }
+   },
+   "push": [
+    {
+     "cube": [
+      -0.094522,
+      0.020791,
+      0.02
+     ],
+     "done": false,
+     "status": "reached",
+     "step": 1,
+     "success": false,
+     "tcp": [
+      -0.094522,
+      0.020791,
+      0.03
+     ]
+    },
+    {
+     "cube": [
+      0.11,
+      -0.02,
+      0.02
+     ],
+     "done": true,
+     "status": "reached",
+     "step": 2,
+     "success": true,
+     "tcp": [
+      0.11,
+      -0.02,
+      0.03
+     ]
+    }
+   ],
+   "refused": [
+    {
+     "cube": [
+      -0.094522,
+      0.020791,
+      0.02
+     ],
+     "done": false,
+     "status": "unreachable",
+     "step": 1,
+     "success": false,
+     "tcp": [
+      0.0,
+      -0.06,
+      0.18
+     ]
+    },
+    {
+     "cube": [
+      -0.094522,
+      0.020791,
+      0.02
+     ],
+     "done": false,
+     "status": "reached",
+     "step": 4,
+     "success": false,
+     "tcp": [
+      0.0,
+      -0.06,
+      0.18
+     ]
+    },
+    {
+     "cube": [
+      -0.094522,
+      0.020791,
+      0.02
+     ],
+     "done": true,
+     "status": "done",
+     "step": 5,
+     "success": false,
+     "tcp": [
+      0.0,
+      -0.06,
+      0.18
+     ]
+    }
+   ],
+   "rgb_sum": 5747667,
+   "swap_tracked": [
+    {
+     "cube": [
+      0.094522,
+      -0.020791,
+      0.02
+     ],
+     "done": false,
+     "status": "reached",
+     "step": 1,
+     "success": false,
+     "tcp": [
+      0.0,
+      -0.06,
+      0.18
+     ]
+    },
+    {
+     "cube": [
+      0.094522,
+      -0.020791,
+      0.02
+     ],
+     "done": false,
+     "status": "reached",
+     "step": 2,
+     "success": false,
+     "tcp": [
+      0.094522,
+      -0.020791,
+      0.025
+     ]
+    },
+    {
+     "cube": [
+      0.094522,
+      -0.020791,
+      0.02
+     ],
+     "done": true,
+     "status": "reached",
+     "step": 3,
+     "success": true,
+     "tcp": [
+      0.094522,
+      -0.020791,
+      0.025
+     ]
+    }
+   ],
+   "swap_untracked": [
+    {
+     "cube": [
+      0.094522,
+      -0.020791,
+      0.02
+     ],
+     "done": false,
+     "status": "reached",
+     "step": 1,
+     "success": false,
+     "tcp": [
+      0.0,
+      -0.06,
+      0.18
+     ]
+    },
+    {
+     "cube": [
+      0.094522,
+      -0.020791,
+      0.02
+     ],
+     "done": false,
+     "status": "reached",
+     "step": 2,
+     "success": false,
+     "tcp": [
+      -0.094522,
+      0.020791,
+      0.025
+     ]
+    },
+    {
+     "cube": [
+      0.094522,
+      -0.020791,
+      0.02
+     ],
+     "done": false,
+     "status": "reached",
+     "step": 3,
+     "success": false,
+     "tcp": [
+      -0.094522,
+      0.020791,
+      0.025
+     ]
+    }
+   ]
+  },
+  "1": {
+   "K": [
+    [
+     110.4,
+     0.0,
+     48.0
+    ],
+    [
+     0.0,
+     110.4,
+     48.0
+    ],
+    [
+     0.0,
+     0.0,
+     1.0
+    ]
+   ],
+   "T_w2c": [
+    [
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     -0.809942,
+     -0.58651,
+     -0.0
+    ],
+    [
+     -0.0,
+     0.58651,
+     -0.809942,
+     0.716101
+    ],
+    [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   ],
+   "cube": [
+    0.100473,
+    0.048019,
+    0.02
+   ],
+   "depth_sum": 6853928,
+   "goal": [
+    -0.11,
+    -0.02,
+    0.005
+   ],
+   "pick": [
+    {
+     "cube": [
+      0.100473,
+      0.048019,
+      0.02
+     ],
+     "done": false,
+     "status": "reached",
+     "step": 1,
+     "success": false,
+     "tcp": [
+      0.100473,
+      0.048019,
+      0.02
+     ]
+    },
+    {
+     "cube": [
+      0.100473,
+      0.048019,
+      0.02
+     ],
+     "done": false,
+     "status": "reached",
+     "step": 2,
+     "success": false,
+     "tcp": [
+      0.100473,
+      0.048019,
+      0.02
+     ]
+    },
+    {
+     "cube": [
+      -0.11,
+      -0.02,
+      0.025
+     ],
+     "done": false,
+     "status": "reached",
+     "step": 3,
+     "success": false,
+     "tcp": [
+      -0.11,
+      -0.02,
+      0.025
+     ]
+    },
+    {
+     "cube": [
+      -0.11,
+      -0.02,
+      0.02
+     ],
+     "done": true,
+     "status": "reached",
+     "step": 4,
+     "success": true,
+     "tcp": [
+      -0.11,
+      -0.02,
+      0.025
+     ]
+    }
+   ],
+   "policy_alone": {
+    "button_unmask_swap": {
+     "calls": 6,
+     "instruction": "Observe the red target cube at step 0, track its cover across the swap, and lift the cover hiding the cube.",
+     "last": {
+      "cube": [
+       -0.100473,
+       -0.048019,
+       0.02
+      ],
+      "done": true,
+      "status": "reached",
+      "step": 24,
+      "success": false,
+      "tcp": [
+       0.104029,
+       0.045501,
+       0.023293
+      ]
+     }
+    },
+    "pick_cube": {
+     "calls": 4,
+     "instruction": "Pick up the red cube and place it onto the green goal pad.",
+     "last": {
+      "cube": [
+       -0.076571,
+       -0.02108,
+       0.02
+      ],
+      "done": true,
+      "status": "reached",
+      "step": 14,
+      "success": true,
+      "tcp": [
+       -0.103002,
+       -0.019738,
+       0.01
+      ]
+     }
+    },
+    "push_to_goal": {
+     "calls": 4,
+     "instruction": "Push the blue block onto the green goal pad.",
+     "last": {
+      "cube": [
+       -0.076571,
+       -0.02108,
+       0.015586
+      ],
+      "done": true,
+      "status": "reached",
+      "step": 13,
+      "success": true,
+      "tcp": [
+       -0.076571,
+       -0.02108,
+       0.015586
+      ]
+     }
+    }
+   },
+   "push": [
+    {
+     "cube": [
+      0.100473,
+      0.048019,
+      0.02
+     ],
+     "done": false,
+     "status": "reached",
+     "step": 1,
+     "success": false,
+     "tcp": [
+      0.100473,
+      0.048019,
+      0.03
+     ]
+    },
+    {
+     "cube": [
+      -0.11,
+      -0.02,
+      0.02
+     ],
+     "done": true,
+     "status": "reached",
+     "step": 2,
+     "success": true,
+     "tcp": [
+      -0.11,
+      -0.02,
+      0.03
+     ]
+    }
+   ],
+   "refused": [
+    {
+     "cube": [
+      0.100473,
+      0.048019,
+      0.02
+     ],
+     "done": false,
+     "status": "unreachable",
+     "step": 1,
+     "success": false,
+     "tcp": [
+      0.0,
+      -0.06,
+      0.18
+     ]
+    },
+    {
+     "cube": [
+      0.100473,
+      0.048019,
+      0.02
+     ],
+     "done": false,
+     "status": "reached",
+     "step": 4,
+     "success": false,
+     "tcp": [
+      0.0,
+      -0.06,
+      0.18
+     ]
+    },
+    {
+     "cube": [
+      0.100473,
+      0.048019,
+      0.02
+     ],
+     "done": true,
+     "status": "done",
+     "step": 5,
+     "success": false,
+     "tcp": [
+      0.0,
+      -0.06,
+      0.18
+     ]
+    }
+   ],
+   "rgb_sum": 5747340,
+   "swap_tracked": [
+    {
+     "cube": [
+      -0.100473,
+      -0.048019,
+      0.02
+     ],
+     "done": false,
+     "status": "reached",
+     "step": 1,
+     "success": false,
+     "tcp": [
+      0.0,
+      -0.06,
+      0.18
+     ]
+    },
+    {
+     "cube": [
+      -0.100473,
+      -0.048019,
+      0.02
+     ],
+     "done": false,
+     "status": "reached",
+     "step": 2,
+     "success": false,
+     "tcp": [
+      -0.100473,
+      -0.048019,
+      0.025
+     ]
+    },
+    {
+     "cube": [
+      -0.100473,
+      -0.048019,
+      0.02
+     ],
+     "done": true,
+     "status": "reached",
+     "step": 3,
+     "success": true,
+     "tcp": [
+      -0.100473,
+      -0.048019,
+      0.025
+     ]
+    }
+   ],
+   "swap_untracked": [
+    {
+     "cube": [
+      -0.100473,
+      -0.048019,
+      0.02
+     ],
+     "done": false,
+     "status": "reached",
+     "step": 1,
+     "success": false,
+     "tcp": [
+      0.0,
+      -0.06,
+      0.18
+     ]
+    },
+    {
+     "cube": [
+      -0.100473,
+      -0.048019,
+      0.02
+     ],
+     "done": false,
+     "status": "reached",
+     "step": 2,
+     "success": false,
+     "tcp": [
+      0.100473,
+      0.048019,
+      0.025
+     ]
+    },
+    {
+     "cube": [
+      -0.100473,
+      -0.048019,
+      0.02
+     ],
+     "done": false,
+     "status": "reached",
+     "step": 3,
+     "success": false,
+     "tcp": [
+      0.100473,
+      0.048019,
+      0.025
+     ]
+    }
+   ]
+  },
+  "7": {
+   "K": [
+    [
+     110.4,
+     0.0,
+     48.0
+    ],
+    [
+     0.0,
+     110.4,
+     48.0
+    ],
+    [
+     0.0,
+     0.0,
+     1.0
+    ]
+   ],
+   "T_w2c": [
+    [
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     -0.809942,
+     -0.58651,
+     -0.0
+    ],
+    [
+     -0.0,
+     0.58651,
+     -0.809942,
+     0.716101
+    ],
+    [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   ],
+   "cube": [
+    0.105004,
+    0.045889,
+    0.02
+   ],
+   "depth_sum": 6853958,
+   "goal": [
+    -0.11,
+    -0.02,
+    0.005
+   ],
+   "pick": [
+    {
+     "cube": [
+      0.105004,
+      0.045889,
+      0.02
+     ],
+     "done": false,
+     "status": "reached",
+     "step": 1,
+     "success": false,
+     "tcp": [
+      0.105004,
+      0.045889,
+      0.02
+     ]
+    },
+    {
+     "cube": [
+      0.105004,
+      0.045889,
+      0.02
+     ],
+     "done": false,
+     "status": "reached",
+     "step": 2,
+     "success": false,
+     "tcp": [
+      0.105004,
+      0.045889,
+      0.02
+     ]
+    },
+    {
+     "cube": [
+      -0.11,
+      -0.02,
+      0.025
+     ],
+     "done": false,
+     "status": "reached",
+     "step": 3,
+     "success": false,
+     "tcp": [
+      -0.11,
+      -0.02,
+      0.025
+     ]
+    },
+    {
+     "cube": [
+      -0.11,
+      -0.02,
+      0.02
+     ],
+     "done": true,
+     "status": "reached",
+     "step": 4,
+     "success": true,
+     "tcp": [
+      -0.11,
+      -0.02,
+      0.025
+     ]
+    }
+   ],
+   "policy_alone": {
+    "button_unmask_swap": {
+     "calls": 6,
+     "instruction": "Observe the red target cube at step 0, track its cover across the swap, and lift the cover hiding the cube.",
+     "last": {
+      "cube": [
+       -0.105004,
+       -0.045889,
+       0.02
+      ],
+      "done": true,
+      "status": "reached",
+      "step": 24,
+      "success": false,
+      "tcp": [
+       0.105584,
+       0.036258,
+       0.029442
+      ]
+     }
+    },
+    "pick_cube": {
+     "calls": 2,
+     "instruction": "Pick up the red cube and place it onto the green goal pad.",
+     "last": {
+      "cube": [
+       -0.078538,
+       -0.016117,
+       0.02
+      ],
+      "done": true,
+      "status": "reached",
+      "step": 7,
+      "success": true,
+      "tcp": [
+       -0.100841,
+       -0.01903,
+       0.011778
+      ]
+     }
+    },
+    "push_to_goal": {
+     "calls": 2,
+     "instruction": "Push the blue block onto the green goal pad.",
+     "last": {
+      "cube": [
+       -0.078538,
+       -0.016117,
+       0.01
+      ],
+      "done": true,
+      "status": "reached",
+      "step": 6,
+      "success": true,
+      "tcp": [
+       -0.078538,
+       -0.016117,
+       0.01
+      ]
+     }
+    }
+   },
+   "push": [
+    {
+     "cube": [
+      0.105004,
+      0.045889,
+      0.02
+     ],
+     "done": false,
+     "status": "reached",
+     "step": 1,
+     "success": false,
+     "tcp": [
+      0.105004,
+      0.045889,
+      0.03
+     ]
+    },
+    {
+     "cube": [
+      -0.11,
+      -0.02,
+      0.02
+     ],
+     "done": true,
+     "status": "reached",
+     "step": 2,
+     "success": true,
+     "tcp": [
+      -0.11,
+      -0.02,
+      0.03
+     ]
+    }
+   ],
+   "refused": [
+    {
+     "cube": [
+      0.105004,
+      0.045889,
+      0.02
+     ],
+     "done": false,
+     "status": "unreachable",
+     "step": 1,
+     "success": false,
+     "tcp": [
+      0.0,
+      -0.06,
+      0.18
+     ]
+    },
+    {
+     "cube": [
+      0.105004,
+      0.045889,
+      0.02
+     ],
+     "done": false,
+     "status": "reached",
+     "step": 4,
+     "success": false,
+     "tcp": [
+      0.0,
+      -0.06,
+      0.18
+     ]
+    },
+    {
+     "cube": [
+      0.105004,
+      0.045889,
+      0.02
+     ],
+     "done": true,
+     "status": "done",
+     "step": 5,
+     "success": false,
+     "tcp": [
+      0.0,
+      -0.06,
+      0.18
+     ]
+    }
+   ],
+   "rgb_sum": 5747667,
+   "swap_tracked": [
+    {
+     "cube": [
+      -0.105004,
+      -0.045889,
+      0.02
+     ],
+     "done": false,
+     "status": "reached",
+     "step": 1,
+     "success": false,
+     "tcp": [
+      0.0,
+      -0.06,
+      0.18
+     ]
+    },
+    {
+     "cube": [
+      -0.105004,
+      -0.045889,
+      0.02
+     ],
+     "done": false,
+     "status": "reached",
+     "step": 2,
+     "success": false,
+     "tcp": [
+      -0.105004,
+      -0.045889,
+      0.025
+     ]
+    },
+    {
+     "cube": [
+      -0.105004,
+      -0.045889,
+      0.02
+     ],
+     "done": true,
+     "status": "reached",
+     "step": 3,
+     "success": true,
+     "tcp": [
+      -0.105004,
+      -0.045889,
+      0.025
+     ]
+    }
+   ],
+   "swap_untracked": [
+    {
+     "cube": [
+      -0.105004,
+      -0.045889,
+      0.02
+     ],
+     "done": false,
+     "status": "reached",
+     "step": 1,
+     "success": false,
+     "tcp": [
+      0.0,
+      -0.06,
+      0.18
+     ]
+    },
+    {
+     "cube": [
+      -0.105004,
+      -0.045889,
+      0.02
+     ],
+     "done": false,
+     "status": "reached",
+     "step": 2,
+     "success": false,
+     "tcp": [
+      0.105004,
+      0.045889,
+      0.025
+     ]
+    },
+    {
+     "cube": [
+      -0.105004,
+      -0.045889,
+      0.02
+     ],
+     "done": false,
+     "status": "reached",
+     "step": 3,
+     "success": false,
+     "tcp": [
+      0.105004,
+      0.045889,
+      0.025
+     ]
+    }
+   ]
+  }
+ },
+ "scene_graphs": {
+  "libero": {
+   "graph": {
+    "objects": [
+     {
+      "box": [
+       30,
+       30,
+       44,
+       44
+      ],
+      "color": "red",
+      "extent": [
+       0.0695,
+       0.0695,
+       0.0
+      ],
+      "id": 0,
+      "label": "red block",
+      "major_m": 0.0695,
+      "minor_m": 0.0695,
+      "pixels": 100,
+      "score": 0.9,
+      "xyz": [
+       0.34,
+       0.085,
+       0.1
+      ],
+      "yaw_deg": 0.0,
+      "z_top": 0.1
+     },
+     {
+      "box": [
+       60,
+       52,
+       68,
+       80
+      ],
+      "color": "green",
+      "extent": [
+       0.168,
+       0.024,
+       0.0
+      ],
+      "id": 1,
+      "label": "green bar",
+      "major_m": 0.168,
+      "minor_m": 0.024,
+      "pixels": 96,
+      "score": 0.61,
+      "xyz": [
+       0.569,
+       -0.128,
+       0.07
+      ],
+      "yaw_deg": 0.0,
+      "z_top": 0.07
+     }
+    ],
+    "relations": [
+     {
+      "distance_m": 0.3142,
+      "object": 1,
+      "relation": "nearest",
+      "subject": 0
+     },
+     {
+      "distance_m": 0.3142,
+      "object": 0,
+      "relation": "nearest",
+      "subject": 1
+     }
+    ]
+   },
+   "with_points": {
+    "objects": [
+     {
+      "box": [
+       30,
+       30,
+       44,
+       44
+      ],
+      "color": "red",
+      "extent": [
+       0.0695,
+       0.0695,
+       0.0
+      ],
+      "id": 0,
+      "label": "red block",
+      "major_m": 0.0695,
+      "minor_m": 0.0695,
+      "pixels": 100,
+      "points": [
+       [
+        0.3052,
+        0.1198,
+        0.1
+       ],
+       [
+        0.3439,
+        0.1043,
+        0.1
+       ],
+       [
+        0.3052,
+        0.0811,
+        0.1
+       ],
+       [
+        0.3361,
+        0.0657,
+        0.1
+       ],
+       [
+        0.3748,
+        0.0502,
+        0.1
+       ]
+      ],
+      "score": 0.9,
+      "xyz": [
+       0.34,
+       0.085,
+       0.1
+      ],
+      "yaw_deg": 0.0,
+      "z_top": 0.1
+     }
+    ],
+    "relations": []
+   }
+  },
+  "maniskill": {
+   "graph": {
+    "objects": [
+     {
+      "box": [
+       30,
+       30,
+       44,
+       44
+      ],
+      "color": "red",
+      "extent": [
+       0.0695,
+       0.0695,
+       0.0
+      ],
+      "id": 0,
+      "label": "red block",
+      "major_m": 0.0695,
+      "minor_m": 0.0695,
+      "pixels": 100,
+      "score": 0.9,
+      "xyz": [
+       -0.135,
+       0.085,
+       0.145
+      ],
+      "yaw_deg": 0.0,
+      "z_top": 0.145
+     },
+     {
+      "box": [
+       60,
+       52,
+       68,
+       80
+      ],
+      "color": "green",
+      "extent": [
+       0.168,
+       0.024,
+       0.0
+      ],
+      "id": 1,
+      "label": "green bar",
+      "major_m": 0.168,
+      "minor_m": 0.024,
+      "pixels": 96,
+      "score": 0.61,
+      "xyz": [
+       0.094,
+       -0.128,
+       0.115
+      ],
+      "yaw_deg": 0.0,
+      "z_top": 0.115
+     }
+    ],
+    "relations": [
+     {
+      "distance_m": 0.3142,
+      "object": 1,
+      "relation": "nearest",
+      "subject": 0
+     },
+     {
+      "distance_m": 0.3142,
+      "object": 0,
+      "relation": "nearest",
+      "subject": 1
+     }
+    ]
+   },
+   "with_points": {
+    "objects": [
+     {
+      "box": [
+       30,
+       30,
+       44,
+       44
+      ],
+      "color": "red",
+      "extent": [
+       0.0695,
+       0.0695,
+       0.0
+      ],
+      "id": 0,
+      "label": "red block",
+      "major_m": 0.0695,
+      "minor_m": 0.0695,
+      "pixels": 100,
+      "points": [
+       [
+        -0.1698,
+        0.1198,
+        0.145
+       ],
+       [
+        -0.1311,
+        0.1043,
+        0.145
+       ],
+       [
+        -0.1698,
+        0.0811,
+        0.145
+       ],
+       [
+        -0.1389,
+        0.0657,
+        0.145
+       ],
+       [
+        -0.1002,
+        0.0502,
+        0.145
+       ]
+      ],
+      "score": 0.9,
+      "xyz": [
+       -0.135,
+       0.085,
+       0.145
+      ],
+      "yaw_deg": 0.0,
+      "z_top": 0.145
+     }
+    ],
+    "relations": []
+   }
+  },
+  "robocasa": {
+   "graph": {
+    "objects": [
+     {
+      "box": [
+       30,
+       30,
+       44,
+       44
+      ],
+      "color": "red",
+      "extent": [
+       0.0695,
+       0.0695,
+       0.0
+      ],
+      "id": 0,
+      "label": "red block",
+      "major_m": 0.0695,
+      "minor_m": 0.0695,
+      "pixels": 100,
+      "score": 0.9,
+      "xyz": [
+       0.365,
+       0.085,
+       0.2
+      ],
+      "yaw_deg": 0.0,
+      "z_top": 0.2
+     },
+     {
+      "box": [
+       60,
+       52,
+       68,
+       80
+      ],
+      "color": "green",
+      "extent": [
+       0.168,
+       0.024,
+       0.0
+      ],
+      "id": 1,
+      "label": "green bar",
+      "major_m": 0.168,
+      "minor_m": 0.024,
+      "pixels": 96,
+      "score": 0.61,
+      "xyz": [
+       0.594,
+       -0.128,
+       0.17
+      ],
+      "yaw_deg": 0.0,
+      "z_top": 0.17
+     },
+     {
+      "box": [
+       0,
+       0,
+       96,
+       96
+      ],
+      "color": "orange",
+      "extent": [
+       0.6791,
+       0.6791,
+       0.0
+      ],
+      "id": 2,
+      "label": "table",
+      "major_m": 0.7272,
+      "minor_m": 0.7261,
+      "pixels": 8460,
+      "score": 0.4,
+      "xyz": [
+       0.4541,
+       -0.0041,
+       0.15
+      ],
+      "yaw_deg": 46.34,
+      "z_top": 0.15
+     }
+    ],
+    "relations": [
+     {
+      "object": 2,
+      "relation": "on_top_of",
+      "subject": 0
+     },
+     {
+      "object": 2,
+      "relation": "on_top_of",
+      "subject": 1
+     },
+     {
+      "distance_m": 0.1356,
+      "object": 2,
+      "relation": "nearest",
+      "subject": 0
+     },
+     {
+      "distance_m": 0.1879,
+      "object": 2,
+      "relation": "nearest",
+      "subject": 1
+     },
+     {
+      "distance_m": 0.1356,
+      "object": 0,
+      "relation": "nearest",
+      "subject": 2
+     }
+    ]
+   },
+   "with_points": {
+    "objects": [
+     {
+      "box": [
+       30,
+       30,
+       44,
+       44
+      ],
+      "color": "red",
+      "extent": [
+       0.0695,
+       0.0695,
+       0.0
+      ],
+      "id": 0,
+      "label": "red block",
+      "major_m": 0.0695,
+      "minor_m": 0.0695,
+      "pixels": 100,
+      "points": [
+       [
+        0.3302,
+        0.1198,
+        0.2
+       ],
+       [
+        0.3689,
+        0.1043,
+        0.2
+       ],
+       [
+        0.3302,
+        0.0811,
+        0.2
+       ],
+       [
+        0.3611,
+        0.0657,
+        0.2
+       ],
+       [
+        0.3998,
+        0.0502,
+        0.2
+       ]
+      ],
+      "score": 0.9,
+      "xyz": [
+       0.365,
+       0.085,
+       0.2
+      ],
+      "yaw_deg": 0.0,
+      "z_top": 0.2
+     }
+    ],
+    "relations": []
+   }
+  },
+  "robomme": {
+   "graph": {
+    "objects": [
+     {
+      "box": [
+       30,
+       30,
+       44,
+       44
+      ],
+      "color": "red",
+      "extent": [
+       0.0695,
+       0.0695,
+       0.0
+      ],
+      "id": 0,
+      "label": "red block",
+      "major_m": 0.0695,
+      "minor_m": 0.0695,
+      "pixels": 100,
+      "score": 0.9,
+      "xyz": [
+       -0.135,
+       0.085,
+       0.145
+      ],
+      "yaw_deg": 0.0,
+      "z_top": 0.145
+     },
+     {
+      "box": [
+       60,
+       52,
+       68,
+       80
+      ],
+      "color": "green",
+      "extent": [
+       0.168,
+       0.024,
+       0.0
+      ],
+      "id": 1,
+      "label": "green bar",
+      "major_m": 0.168,
+      "minor_m": 0.024,
+      "pixels": 96,
+      "score": 0.61,
+      "xyz": [
+       0.094,
+       -0.128,
+       0.115
+      ],
+      "yaw_deg": 0.0,
+      "z_top": 0.115
+     }
+    ],
+    "relations": [
+     {
+      "distance_m": 0.3142,
+      "object": 1,
+      "relation": "nearest",
+      "subject": 0
+     },
+     {
+      "distance_m": 0.3142,
+      "object": 0,
+      "relation": "nearest",
+      "subject": 1
+     }
+    ]
+   },
+   "with_points": {
+    "objects": [
+     {
+      "box": [
+       30,
+       30,
+       44,
+       44
+      ],
+      "color": "red",
+      "extent": [
+       0.0695,
+       0.0695,
+       0.0
+      ],
+      "id": 0,
+      "label": "red block",
+      "major_m": 0.0695,
+      "minor_m": 0.0695,
+      "pixels": 100,
+      "points": [
+       [
+        -0.1698,
+        0.1198,
+        0.145
+       ],
+       [
+        -0.1311,
+        0.1043,
+        0.145
+       ],
+       [
+        -0.1698,
+        0.0811,
+        0.145
+       ],
+       [
+        -0.1389,
+        0.0657,
+        0.145
+       ],
+       [
+        -0.1002,
+        0.0502,
+        0.145
+       ]
+      ],
+      "score": 0.9,
+      "xyz": [
+       -0.135,
+       0.085,
+       0.145
+      ],
+      "yaw_deg": 0.0,
+      "z_top": 0.145
+     }
+    ],
+    "relations": []
+   }
+  },
+  "robotwin": {
+   "graph": {
+    "objects": [
+     {
+      "box": [
+       30,
+       30,
+       44,
+       44
+      ],
+      "color": "red",
+      "extent": [
+       0.0695,
+       0.0695,
+       0.0
+      ],
+      "id": 0,
+      "label": "red block",
+      "major_m": 0.0695,
+      "minor_m": 0.0695,
+      "pixels": 100,
+      "score": 0.9,
+      "xyz": [
+       -0.085,
+       0.035,
+       0.77
+      ],
+      "yaw_deg": 0.0,
+      "z_top": 0.77
+     },
+     {
+      "box": [
+       60,
+       52,
+       68,
+       80
+      ],
+      "color": "green",
+      "extent": [
+       0.168,
+       0.024,
+       0.0
+      ],
+      "id": 1,
+      "label": "green bar",
+      "major_m": 0.168,
+      "minor_m": 0.024,
+      "pixels": 96,
+      "score": 0.61,
+      "xyz": [
+       0.144,
+       -0.178,
+       0.74
+      ],
+      "yaw_deg": 0.0,
+      "z_top": 0.74
+     }
+    ],
+    "relations": [
+     {
+      "distance_m": 0.3142,
+      "object": 1,
+      "relation": "nearest",
+      "subject": 0
+     },
+     {
+      "distance_m": 0.3142,
+      "object": 0,
+      "relation": "nearest",
+      "subject": 1
+     }
+    ]
+   },
+   "with_points": {
+    "objects": [
+     {
+      "box": [
+       30,
+       30,
+       44,
+       44
+      ],
+      "color": "red",
+      "extent": [
+       0.0695,
+       0.0695,
+       0.0
+      ],
+      "id": 0,
+      "label": "red block",
+      "major_m": 0.0695,
+      "minor_m": 0.0695,
+      "pixels": 100,
+      "points": [
+       [
+        -0.1198,
+        0.0698,
+        0.77
+       ],
+       [
+        -0.0811,
+        0.0543,
+        0.77
+       ],
+       [
+        -0.1198,
+        0.0311,
+        0.77
+       ],
+       [
+        -0.0889,
+        0.0157,
+        0.77
+       ],
+       [
+        -0.0502,
+        0.0002,
+        0.77
+       ]
+      ],
+      "score": 0.9,
+      "xyz": [
+       -0.085,
+       0.035,
+       0.77
+      ],
+      "yaw_deg": 0.0,
+      "z_top": 0.77
+     }
+    ],
+    "relations": []
+   }
+  },
+  "simpler": {
+   "graph": {
+    "objects": [
+     {
+      "box": [
+       30,
+       30,
+       44,
+       44
+      ],
+      "color": "red",
+      "extent": [
+       0.0695,
+       0.0695,
+       0.0
+      ],
+      "id": 0,
+      "label": "red block",
+      "major_m": 0.0695,
+      "minor_m": 0.0695,
+      "pixels": 100,
+      "score": 0.9,
+      "xyz": [
+       0.215,
+       0.085,
+       0.0
+      ],
+      "yaw_deg": 0.0,
+      "z_top": 0.0
+     },
+     {
+      "box": [
+       60,
+       52,
+       68,
+       80
+      ],
+      "color": "green",
+      "extent": [
+       0.168,
+       0.024,
+       0.0
+      ],
+      "id": 1,
+      "label": "green bar",
+      "major_m": 0.168,
+      "minor_m": 0.024,
+      "pixels": 96,
+      "score": 0.61,
+      "xyz": [
+       0.444,
+       -0.128,
+       -0.03
+      ],
+      "yaw_deg": 0.0,
+      "z_top": -0.03
+     }
+    ],
+    "relations": [
+     {
+      "distance_m": 0.3142,
+      "object": 1,
+      "relation": "nearest",
+      "subject": 0
+     },
+     {
+      "distance_m": 0.3142,
+      "object": 0,
+      "relation": "nearest",
+      "subject": 1
+     }
+    ]
+   },
+   "with_points": {
+    "objects": [
+     {
+      "box": [
+       30,
+       30,
+       44,
+       44
+      ],
+      "color": "red",
+      "extent": [
+       0.0695,
+       0.0695,
+       0.0
+      ],
+      "id": 0,
+      "label": "red block",
+      "major_m": 0.0695,
+      "minor_m": 0.0695,
+      "pixels": 100,
+      "points": [
+       [
+        0.1802,
+        0.1198,
+        0.0
+       ],
+       [
+        0.2189,
+        0.1043,
+        0.0
+       ],
+       [
+        0.1802,
+        0.0811,
+        0.0
+       ],
+       [
+        0.2111,
+        0.0657,
+        0.0
+       ],
+       [
+        0.2498,
+        0.0502,
+        0.0
+       ]
+      ],
+      "score": 0.9,
+      "xyz": [
+       0.215,
+       0.085,
+       0.0
+      ],
+      "yaw_deg": 0.0,
+      "z_top": 0.0
+     }
+    ],
+    "relations": []
+   }
+  },
+  "vlabench": {
+   "graph": {
+    "objects": [
+     {
+      "box": [
+       30,
+       30,
+       44,
+       44
+      ],
+      "color": "red",
+      "extent": [
+       0.0695,
+       0.0695,
+       0.0
+      ],
+      "id": 0,
+      "label": "red block",
+      "major_m": 0.0695,
+      "minor_m": 0.0695,
+      "pixels": 100,
+      "score": 0.9,
+      "xyz": [
+       -0.085,
+       0.035,
+       0.85
+      ],
+      "yaw_deg": 0.0,
+      "z_top": 0.85
+     },
+     {
+      "box": [
+       60,
+       52,
+       68,
+       80
+      ],
+      "color": "green",
+      "extent": [
+       0.168,
+       0.024,
+       0.0
+      ],
+      "id": 1,
+      "label": "green bar",
+      "major_m": 0.168,
+      "minor_m": 0.024,
+      "pixels": 96,
+      "score": 0.61,
+      "xyz": [
+       0.144,
+       -0.178,
+       0.82
+      ],
+      "yaw_deg": 0.0,
+      "z_top": 0.82
+     }
+    ],
+    "relations": [
+     {
+      "distance_m": 0.3142,
+      "object": 1,
+      "relation": "nearest",
+      "subject": 0
+     },
+     {
+      "distance_m": 0.3142,
+      "object": 0,
+      "relation": "nearest",
+      "subject": 1
+     }
+    ]
+   },
+   "with_points": {
+    "objects": [
+     {
+      "box": [
+       30,
+       30,
+       44,
+       44
+      ],
+      "color": "red",
+      "extent": [
+       0.0695,
+       0.0695,
+       0.0
+      ],
+      "id": 0,
+      "label": "red block",
+      "major_m": 0.0695,
+      "minor_m": 0.0695,
+      "pixels": 100,
+      "points": [
+       [
+        -0.1198,
+        0.0698,
+        0.85
+       ],
+       [
+        -0.0811,
+        0.0543,
+        0.85
+       ],
+       [
+        -0.1198,
+        0.0311,
+        0.85
+       ],
+       [
+        -0.0889,
+        0.0157,
+        0.85
+       ],
+       [
+        -0.0502,
+        0.0002,
+        0.85
+       ]
+      ],
+      "score": 0.9,
+      "xyz": [
+       -0.085,
+       0.035,
+       0.85
+      ],
+      "yaw_deg": 0.0,
+      "z_top": 0.85
+     }
+    ],
+    "relations": []
+   }
+  }
+ }
+}

@@ -12,30 +12,27 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""E8 RoboCasa365 task table (design section 5; standard library only).
+"""RoboCasa365 task table (standard library only).
 
-Order: the 4 atomic then the 4 composite tasks of the design, split "target". horizon: the env steps of the task's
-registry entry (robocasa/utils/dataset_registry.py), our budget. type: "atomic" or "composite".
+Order: four atomic then four composite tasks, split "target". horizon: the env steps of the task's registry entry
+(robocasa/utils/dataset_registry.py), the budget. type: "atomic" or "composite".
 
-instruction: the task's RoboCasa language instruction (ep_meta["lang"]) when it is the same on every episode (checked
-on the task's SEEDS env seeds, reach screen 2026-10-08), verbatim. instruction_varies: True when the lang
-names the episode's object (PickPlaceCounterToCabinet: "Pick the {object} from the counter and place it in the
-cabinet."), side (OpenDrawer: "Open the {left|right} drawer.") or burner (TurnOffStove: "Turn off the {location} burner
-of the stove."); env.Episode.instruction returns the per-episode lang, and instruction is then a generic description
-that holds for every episode (our wording). PrepareCoffee's lang has an {obj_name} slot, but it is "mug" on every
-screened seed, so the task counts as constant.
+instruction: the task's RoboCasa language instruction (ep_meta["lang"]) when it is the same on every episode,
+verbatim. instruction_varies: True when the lang names the episode's object (PickPlaceCounterToCabinet: "Pick the
+{object} from the counter and place it in the cabinet."), side (OpenDrawer: "Open the {left|right} drawer.") or burner
+(TurnOffStove: "Turn off the {location} burner of the stove."); env.Episode.instruction returns the per-episode lang,
+and instruction is then a generic description that holds for every episode. PrepareCoffee's lang has an {obj_name}
+slot, but it is "mug" on every screened seed, so the task counts as constant.
 
-Seeds. The harness indexes episodes by TEST_SEEDS = 0..19 and DEV_SEEDS = 1000..1004; env.Episode(env, task, s) builds
+Seeds. Episodes are indexed by TEST_SEEDS = 0..19 and TRAIN_SEEDS = 1000..1004; env.Episode(env, task, s) builds
 the RoboCasa scene with the env seed SEED_MAP[task][s]: test index s is the s-th reachable env seed counting from 0
-(of 0-39), dev index 1000+i the i-th counting from 1000 (of 1000-1009). An env seed is reachable when its initial
+(of 0-39), train index 1000+i the i-th counting from 1000 (of 1000-1009). An env seed is reachable when its initial
 layout has every task object and task fixture within reach.REACH_M = 0.855 m (xy) of robot0_link0 (the measure of
-sim/reach.py; D4 fixes the base). Screened by tracks/rc/test_track.py reach on 2026-10-08 (all 40 test + 10 dev env
-seeds of each task, merged into runs/e8_rc_test/reach_full.json); SEED_MAP is tracks/rc/seed_table.py's output on that
-file, frozen here as literals, and test_track.py asserts the two agree. The languages above were checked on exactly
-the 25 env seeds of each task.
+reach.py; the mobile base stays fixed). SEED_MAP is the result of screening all 40 test and 10 train env seeds of
+each task with that measure, frozen here as literals.
 """
 
-DEV_SEEDS = (1000, 1001, 1002, 1003, 1004)
+TRAIN_SEEDS = DEV_SEEDS = (1000, 1001, 1002, 1003, 1004)
 TEST_SEEDS = tuple(range(20))
 
 TASKS = {

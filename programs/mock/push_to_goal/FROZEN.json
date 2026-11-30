@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "benchmark": "mock",
+  "task": "push_to_goal",
+  "programs": {
+    "reference.py": {
+      "form": "freeform",
+      "tier": "offline",
+      "author": "hand-written reference",
+      "train_seeds": [
+        1000,
+        1001,
+        1002,
+        1003,
+        1004,
+        1005,
+        1006,
+        1007,
+        1008,
+        1009
+      ],
+      "scores": {
+        "final": {
+          "successes": 10,
+          "n": 10,
+          "progress": 1.0
+        }
+      },
+      "frozen_at": "2026-11-25T22:31:05-0800",
+      "sha256": "1b33c98f2833208f9e311afb4680af05158deceef148a7a46f9eafa9277db70c"
+    }
+  }
+}

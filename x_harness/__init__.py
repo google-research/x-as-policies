@@ -11,158 +11,47 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-
-"""X-Harness: Modular Agent Policy Harness for Recursive Robot Self-Improvement.
-
-Paper formulation: H = (X, T, E, G) wrapping frozen Base Policy pi across Benchmarks B.
-
-Quick import for researchers::
+"""X-Harness: policy code between a vision-language model and a robot's base policy.
 
     import x_harness as xh
 
-    # 1. Inspect all registered plug-and-play components
-    print(xh.list_benchmarks())
-    print(xh.list_representations())
+    benchmark = xh.make_benchmark("mock")                       # a CPU benchmark that needs nothing but numpy
+    report = xh.evaluate(benchmark, open("program.py").read(), "pick_cube", benchmark.seeds("train"))
 
-    # 2. Run a closed-loop 3D tabletop episode in 2 lines (zero simulator install)
-    pipe = xh.HarnessPipeline(benchmark="mock", policy="mock_reaching")
-    summary = pipe.run_episodes(task="pick_cube", seeds=[0, 1, 2])
+The six parts:
+  x_harness.program      the program contract, the audited host, the six code forms
+  x_harness.tools        vision, the tool registry, perception client and server, geometry, skill cards
+  x_harness.policies     the base-policy interface, the paper's checkpoint catalog, transports
+  x_harness.harness      the episode loop and tiers, rescue, evolution, the model clients
+  x_harness.benchmarks   the benchmark interface, the mock benchmark, the simulator adapters
+  x_harness.core         errors, the train / test split guard, paired statistics
+
+Only numpy is needed to import this package and to run the mock benchmark, the tests' core and the examples.
 """
-from x_harness.core import (
-    AGENT_REGISTRY,
-    BENCHMARK_REGISTRY,
-    OPTIMIZER_REGISTRY,
-    POLICY_REGISTRY,
-    REPRESENTATION_REGISTRY,
-    ROUTER_REGISTRY,
-     BaseAgent,
-    BaseBenchmark,
-    BaseOptimizer,
-    BasePolicy,
-    BaseRepresentation,
-    BaseRouter,
-    BenchmarkSpec,
-    CallablePolicy,
-    CameraFrame,
-    CandidateBundle,
-    CompiledProgramAgent,
-    EpisodeRecord,
-    EvalSummary,
-    EvolutionaryHarnessOptimizer,
-    FixedModeRouter,
-    HTTPPolicyClient,
-    HarnessPipeline,
-    MockReachingPolicy,
-    MockTabletopEnv,
-    NativePolicyAgent,
-    Observation,
-    OnlineVLMAgent,
-    PartialProgressScorer,
-    PrimitiveAction,
-    PyTorchPolicyAdapter,
-    Registry,
-    RoutingDecision,
-    SandboxVerifier,
-    SkillDistiller,
-    StepOutcome,
-    ToolBox,
-    ToolSpec,
-    WebSocketPolicyClient,
-    XAdaptiveRouter,
-    check_benchmark_env,
-    get_benchmark_spec,
-    get_registered_tool_names,
-    get_registered_tools,
-    list_agents,
-    list_benchmarks,
-    list_optimizers,
-    list_policies,
-    list_representations,
-    list_routers,
-    make_agent,
-    make_benchmark,
-    make_optimizer,
-    make_policy,
-    make_representation,
-    make_router,
-    register_agent,
-    register_benchmark,
-    register_optimizer,
-    register_policy,
-    register_representation,
-    register_router,
-    register_tool,
-    run_episodes,
-    serve_policy_http,
-)
+__version__ = "0.3.0"
 
-__version__ = "0.2.0"
+from x_harness.benchmarks import (Benchmark, BenchmarkSpec, Episode, check_requirements, get_spec, list_specs,
+                                  make_benchmark, register_benchmark)
+from x_harness.core.errors import InfrastructureError, ProgramError, SplitViolation, ToolInputError
+from x_harness.core.split_guard import SplitGuard
+from x_harness.harness.evolution import EvolutionLoop, SelectionGate, load_frozen
+from x_harness.harness.rescue import Rescue, Thresholds, Watchdog
+from x_harness.harness.runner import evaluate, recommend_tier, run_episode, run_full_online
+from x_harness.harness.vlm import CachedVLM, ReplyCache, ScriptedVLM, make_vlm
+from x_harness.policies import (POLICY_CATALOG, CallablePolicy, HTTPPolicy, MockPolicy, PolicySpec, list_policies,
+                                make_policy)
+from x_harness.program.contract import CONTRACT_TEXT
+from x_harness.program.host import AuditError, ProgramHost, audit_source
+from x_harness.tools import ColorPerception, ToolBox, Vision, register_tool
+from x_harness.tools.skill_cards import SkillCardLibrary
+from x_harness.tools.tool_bank import BankedHost, ToolBank
 
 __all__ = [
-    "__version__",
-    "Registry",
-    "CameraFrame",
-    "Observation",
-    "PrimitiveAction",
-    "StepOutcome",
-    "EpisodeRecord",
-    "CandidateBundle",
-    "EvalSummary",
-    "RoutingDecision",
-    "POLICY_REGISTRY",
-    "BasePolicy",
-    "CallablePolicy",
-    "PyTorchPolicyAdapter",
-    "HTTPPolicyClient",
-    "WebSocketPolicyClient",
-    "MockReachingPolicy",
-    "register_policy",
-    "make_policy",
-    "list_policies",
-    "serve_policy_http",
-    "ToolSpec",
-    "ToolBox",
-    "register_tool",
-    "get_registered_tools",
-    "get_registered_tool_names",
-    "REPRESENTATION_REGISTRY",
-    "AGENT_REGISTRY",
-    "BaseAgent",
-    "NativePolicyAgent",
-    "CompiledProgramAgent",
-    "OnlineVLMAgent",
-    "BaseRepresentation",
-    "register_representation",
-    "make_representation",
-    "list_representations",
-    "register_agent",
-    "make_agent",
-    "list_agents",
-    "OPTIMIZER_REGISTRY",
-    "SandboxVerifier",
-    "PartialProgressScorer",
-    "SkillDistiller",
-    "BaseOptimizer",
-    "EvolutionaryHarnessOptimizer",
-    "register_optimizer",
-    "make_optimizer",
-    "list_optimizers",
-    "ROUTER_REGISTRY",
-    "BaseRouter",
-    "XAdaptiveRouter",
-    "FixedModeRouter",
-    "register_router",
-    "make_router",
-    "list_routers",
-    "BENCHMARK_REGISTRY",
-    "BenchmarkSpec",
-    "BaseBenchmark",
-    "MockTabletopEnv",
-    "register_benchmark",
-    "make_benchmark",
-    "list_benchmarks",
-    "get_benchmark_spec",
-    "check_benchmark_env",
-    "HarnessPipeline",
-    "run_episodes",
+    "AuditError", "BankedHost", "Benchmark", "BenchmarkSpec", "CONTRACT_TEXT", "CachedVLM", "CallablePolicy",
+    "ColorPerception", "Episode", "EvolutionLoop", "HTTPPolicy", "InfrastructureError", "MockPolicy",
+    "POLICY_CATALOG", "PolicySpec", "ProgramError", "ProgramHost", "ReplyCache", "Rescue", "ScriptedVLM",
+    "SelectionGate", "SkillCardLibrary", "SplitGuard", "SplitViolation", "Thresholds", "ToolBank", "ToolBox",
+    "ToolInputError", "Vision", "Watchdog", "audit_source", "check_requirements", "evaluate", "get_spec",
+    "list_policies", "list_specs", "load_frozen", "make_benchmark", "make_policy", "make_vlm", "recommend_tier",
+    "register_benchmark", "register_tool", "run_episode", "run_full_online",
 ]

@@ -12,14 +12,12 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""RoboCasa365 facts: every robot-, scene- and simulator-specific sentence of the request, system and online texts
-(design section 2), written from tracks/rc/sim/{contract,env,primitives,perception}.py. The generic texts are E7-A's
-(scripts/e8/e8agent/texts.py, scripts/e8/e8online/texts.py); these sentences follow E7-A's wording where the code does
-the same thing and state the rc code where it differs (OSC segments instead of mplib paths, no table clamp, the VLA).
+"""RoboCasa365 facts: every robot-, scene- and simulator-specific sentence that a model is told before it writes policy
+code, written from this package's contract, env, primitives and perception modules.
 
-Numbers quoted from the code are in CODE_NUMBERS, which check_track.py compares with the modules; camera and shoulder
-positions (measured 2026-10-08 on seeds 0, 3, 1001, 1002: the same on all) are checked by check_frames on every
-request's frames. Standard library only at import (the online texts and the analyses import it on the login node).
+Numbers quoted from the code are in CODE_NUMBERS, so a test can compare them with the modules; camera and shoulder
+positions were measured in the simulator (the same on every seed looked at) and are checked by check_frames on a set
+of frames. Standard library only at import.
 """
 import math
 
@@ -31,7 +29,7 @@ MACRO = {"MACRO_HOVER": 0.10, "PICK_CLOSE_STEPS": 20, "PICK_LIFT": 0.12, "PLACE_
 VLA = "pi0.5 fine-tuned for RoboCasa (lerobot/pi05_robocasa)"
 VLA_EXEC_STEPS = 25
 MIN_Z, MAX_MAJOR_M = 0.05, 1.00
-# module -> {name: the value these texts state}; check_track.py check_contract imports sim.<module> and compares
+# module -> {name: the value these texts state}
 CODE_NUMBERS = {"primitives": {"MACRO": MACRO, "VLA_EXEC_STEPS": VLA_EXEC_STEPS},
                 "perception": {"MIN_Z": MIN_Z, "MAX_MAJOR_M": MAX_MAJOR_M}}
 SHOULDER_XYZ = (0.0, 0.0, 0.70)        # robot0_link0 in the action frame (env.meta()["shoulder_xyz"])
@@ -220,7 +218,7 @@ HYBRID_WHEN = {
 
 
 def stalled(at, outcome, kind, max_disp, max_grip):
-    """Hybrid's stall test of one counted action (E7-A's): the TCP within max_disp m of where it was at the action's
+    """The stall test of one counted action: the TCP within max_disp m of where it was at the action's
     start (at: obs["tcp"] then) and the finger distance within max_grip m of its start value."""
     if math.dist(at["xyz"], outcome["tcp_xyz"]) > max_disp:
         return False

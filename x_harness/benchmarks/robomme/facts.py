@@ -12,30 +12,25 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""RoboMME facts: every robot-, scene- and simulator-specific sentence of the request, system and online texts
-(design section 2), written from tracks/mm/sim/{contract,env,primitives,perception}.py. The generic texts are E7-A's
-as E10 ported them (scripts/e11/e8agent/texts.py, with E11's RoboMME edits there). RoboMME is ManiSkill3 with the
-E7-A primitives and perception imported unchanged (scripts/e7/ms3), so the motion, bounds, outcome and online sentences
-are the E7-A facts (scripts/e8/tracks/ms/sim/facts.py, verbatim where the code is the same); the policy sentences
-follow E10's lb facts (scripts/e10/tracks/lb/sim/facts.py) and the upstream request of E2-E5
-(scripts/synthesize_trackers.py REQUEST) for the VLA E1 ran; the episode-end, demonstration-video and check-run
-sentences state RoboMME's own termination and reset (env.py).
+"""RoboMME facts: every robot-, scene- and simulator-specific sentence that a model is told before it writes policy code,
+written from this package's contract, env, primitives and perception modules. RoboMME is ManiSkill3 with the same
+primitives and perception, so the motion, bounds and outcome sentences are ManiSkill3's; the policy,
+episode-end, demonstration-video and check-run sentences state RoboMME's own policy, termination and reset (env.py).
 
-Numbers quoted from the code are in CODE_NUMBERS, which check_track.py compares with the modules. The front camera is
+Numbers quoted from the code are in CODE_NUMBERS, so a test can compare them with the modules. The front camera is
 RoboMME's (robomme_env/*.py _default_sensor_configs: look_at from FRONT_EYE to FRONT_TARGET, 256 x 256, 90 degree FOV,
 the same in all 14 tasks), the robot base and table RoboMME's _load_agent / TableSceneBuilder; check_frames checks the
-cameras and the base on every request's frames. Standard library only at import (the online texts and the analyses
-import it on the login node).
+cameras and the base on a set of frames. Standard library only at import.
 """
 import math
 
 MACRO = {"MACRO_HOVER": 0.10, "PICK_MIN_Z": 0.018, "PICK_CLOSE_STEPS": 10, "PICK_LIFT": 0.12, "PLACE_HOVER": 0.12,
          "PLACE_RELEASE": 0.04, "GRIPPER_STEPS": 6, "PUSH_LIFT": 0.10, "TABLE_MARGIN": 0.005, "GRASP_MIN": 0.005,
          "GRASP_MAX": 0.05}
-VLA = "a pi0.5 model fine-tuned on this benchmark's training demonstrations"
+VLA = "an MME-VLA sub-goal model fine-tuned on this benchmark's training demonstrations"
 VLA_EXEC_STEPS = 16
 TABLE_X, TABLE_Y, MIN_Z, MAX_MAJOR_M = 0.45, 0.50, -0.005, 0.40
-# module -> {name: the value these texts state}; check_track.py check_contract imports sim.<module> and compares
+# module -> {name: the value these texts state}
 CODE_NUMBERS = {"primitives": {"MACRO": MACRO, "VLA_EXEC_STEPS": VLA_EXEC_STEPS},
                 "perception": {"TABLE_X": TABLE_X, "TABLE_Y": TABLE_Y, "MIN_Z": MIN_Z, "MAX_MAJOR_M": MAX_MAJOR_M}}
 BASE_XYZ = [-0.615, 0.0, 0.0]
@@ -141,13 +136,12 @@ OUTCOME_TEXT = ('- "action": the action as it was run, after the checks (numbers
                 'fingers after the action); after pick also "grasp_verified", after place "gripper_opening_before_m", '
                 'after policy "vla_calls" (the times the policy predicted a chunk).')
 
-# RoboMME's own episode end and reset (env.py), stated in E11's edits of the generic texts (e8agent/texts.py)
+# RoboMME's own episode end and reset (env.py)
 EPISODE_FAIL = ("at the first env step at which the benchmark's own failure check fires (it checks the task's steps "
                 "in order and fails the episode on a wrong move, such as picking up a wrong object or container or "
                 "pressing a button that is wrong or out of turn; such an episode counts as a failure)")
 CHECKS_OFF = "The success and failure checks are off in these runs"
-# The training demonstrations (sim/demos.py request_parts), in the words of E2-E5's request (scripts/synthesize_trackers.py
-# REQUEST) with this request's frame, units and images
+# The training demonstrations, with this package's frame, units and images
 DEMOS = """Training demonstrations. The upstream subgoal planner's instructions for this task, written for a vision-language model that answers in JSON with points as <y, x> normalized to 0-1000 (the policy's subgoals take <row, col> pixels on the 256 x 256 "front" image instead):
 <<<
 {prompt}
@@ -211,7 +205,12 @@ def outcome(meta):
 
 
 def demo_obs(meta):
-    return DEMO_OBS[bool(meta["video_demo"])]
+    if "video_demo" in meta:
+        flag = bool(meta["video_demo"])
+    else:
+        from .tasks import TASKS
+        flag = bool(TASKS.get(meta.get("task"), {}).get("video_demo", False))
+    return DEMO_OBS[flag]
 
 
 def demos(parts):
@@ -243,7 +242,7 @@ def check_frames(meta, cams):
     assert math.dist(meta["base_xyz"], BASE_XYZ) < 0.005, meta["base_xyz"]
 
 
-# ---- online (E7-A's, with E10's policy exclusion) -----------------------------------------------------------------
+# ---- online -------------------------------------------------------------------------------------------------------
 MOTIONS = ("move", "pick", "place", "push")  # the controls that plan a path (contract.MOTIONS; a test checks it)
 ONLINE = {"subject": "a robot arm", "sim": "RoboMME (ManiSkill3)", "state": "its tool center point state"}
 REFUSED_STATUSES = ("unreachable", "empty_gripper")
@@ -256,7 +255,7 @@ HYBRID_WHEN = {
 
 
 def stalled(at, outcome, kind, max_disp, max_grip):
-    """Hybrid's stall test of one counted action (E7-A's): the TCP within max_disp m of where it was at the action's
+    """The stall test of one counted action: the TCP within max_disp m of where it was at the action's
     start (at: obs["tcp"] then) and the finger distance within max_grip m of its start value."""
     if math.dist(at["xyz"], outcome["tcp_xyz"]) > max_disp:
         return False

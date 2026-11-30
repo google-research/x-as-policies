@@ -12,18 +12,4 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Keep routine verification offline. Historical live experiments require opt-in."""
-from pathlib import Path
-import pytest
-
-def pytest_addoption(parser):
-    parser.addoption("--run-live", action="store_true", default=False,
-                     help="Run integration tests that may use a GPU and external model APIs")
-
-def pytest_collection_modifyitems(config, items):
-    live_files = {"test_vlm_judge.py", "test_vision_diagnostics_integration.py"}
-    for item in items:
-        if Path(str(item.fspath)).name in live_files:
-            item.add_marker(pytest.mark.live)
-        if "live" in item.keywords and not config.getoption("--run-live"):
-            item.add_marker(pytest.mark.skip(reason="Live simulator/API experiment; use --run-live explicitly"))
+"""Every test runs offline on a CPU: no simulator, no GPU, no model endpoint."""

@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Client of scripts/simpler/vla_server.py and the checkpoints' gripper conventions (NumPy only).
+"""Client of the SimplerEnv policy server and the checkpoints' gripper conventions (NumPy only).
 
 The server returns chunks of 4 actions [xyz, axis-angle, raw gripper g]; the client maps g as the checkpoints' own
 evaluation adapters do and runs the first EXEC_STEPS actions of each chunk:
@@ -75,9 +75,9 @@ class VLAClient:
 
     def __init__(self, url=None, error_cls=VLAError):
         self.error_cls = error_cls
-        self.url = (url or (os.environ.get("XHARNESS_POLICY_URL") or os.environ.get("E8_VLA_URL")) or "").rstrip("/")
+        self.url = (url or os.environ.get("XHARNESS_POLICY_URL") or "").rstrip("/")
         if not self.url:
-            raise error_cls("XHARNESS_POLICY_URL is not set: the VLA server (scripts/simpler/vla_server.sh) is not running")
+            raise error_cls("XHARNESS_POLICY_URL is not set: no policy server address (docs/policies_and_tools.md)")
         self.calls, self.seconds = 0, 0.0
 
     def health(self):

@@ -12,15 +12,13 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""RoboTwin 2.0 facts: every robot-, scene- and simulator-specific sentence of the request, system and online texts
-(design section 2), written from tracks/rt/sim/{contract,env,primitives,perception}.py. The generic texts are E7-A's
-(scripts/e8/e8agent/texts.py, scripts/e8/e8online/texts.py); these sentences follow the rc facts' wording where the
-code does the same thing and state the rt code where it differs (two arms named in every arm action, move_both,
-CuRobo paths, one env step = one RoboTwin take_action call).
+"""RoboTwin 2.0 facts: every robot-, scene- and simulator-specific sentence that a model is told before it writes policy
+code, written from this package's contract, env, primitives and perception modules (two arms named in every arm
+action, move_both, CuRobo paths, one env step = one RoboTwin take_action call).
 
-Numbers quoted from the code are in CODE_NUMBERS, which check_track.py compares with the modules; camera and arm base
-positions (measured 2026-10-08 on dev seed 900000 of stack_blocks_three, evaluation run) are checked by check_frames on
-every request's frames. Standard library only at import (the online texts and the analyses import it on the login node).
+Numbers quoted from the code are in CODE_NUMBERS, so a test can compare them with the modules; camera and arm base
+positions were measured in the simulator and are checked by check_frames on a set of frames. Standard library only at
+import.
 """
 import math
 
@@ -31,7 +29,7 @@ VLA_EXEC_STEPS = 50
 FRAME_DT = 15 / 250.0
 HOLD_STEP_S = 0.2  # RoboTwin take_action: an arm whose joint targets do not change runs 50 physics steps of 1/250 s
 TABLE_X, TABLE_Y, MIN_Z, MAX_MAJOR_M = 0.60, (-0.45, 0.40), 0.62, 0.45
-# module -> {name: the value these texts state}; check_track.py check_contract imports sim.<module> and compares
+# module -> {name: the value these texts state}
 CODE_NUMBERS = {"primitives": {"MACRO": MACRO, "VLA_EXEC_STEPS": VLA_EXEC_STEPS, "FRAME_DT": FRAME_DT},
                 "perception": {"TABLE_X": TABLE_X, "TABLE_Y": TABLE_Y, "MIN_Z": MIN_Z, "MAX_MAJOR_M": MAX_MAJOR_M,
                                "MIN_VALID_FRAC": 0.5}}
@@ -170,9 +168,10 @@ def scene(meta):
     cx, cy, cz = HEAD_CAMERA_XYZ
     tilt = math.degrees(math.atan2(-HEAD_CAMERA_AXIS[2], math.hypot(HEAD_CAMERA_AXIS[0], HEAD_CAMERA_AXIS[1])))
     motion = MOTION.format(dt=FRAME_DT, hz=1.0 / FRAME_DT, hold_s=HOLD_STEP_S, pos_tol=MACRO["POS_TOL"])
-    return SCENE.format(robot=ROBOT, table_z=float(meta["table_top_z"]), wall_y=WALL_Y, lx=lx, ly=ly, lz=lz, rx=rx,
-                        ry=ry, rz=rz, cameras=CAMERAS.format(fovy=FOVY_DEG, cx=cx, cy=cy, cz=cz, tilt=tilt), tcp=TCP,
-                        motion=motion)
+    default_z = 0.64 if meta.get("task") == "place_dual_shoes" else 0.74
+    return SCENE.format(robot=ROBOT, table_z=float(meta.get("table_top_z", default_z)), wall_y=WALL_Y, lx=lx, ly=ly,
+                        lz=lz, rx=rx, ry=ry, rz=rz,
+                        cameras=CAMERAS.format(fovy=FOVY_DEG, cx=cx, cy=cy, cz=cz, tilt=tilt), tcp=TCP, motion=motion)
 
 
 def _numbers():
@@ -246,7 +245,7 @@ HYBRID_WHEN = {
 
 
 def stalled(at, outcome, kind, max_disp, max_grip):
-    """Hybrid's stall test of one counted action, for both arms: each TCP within max_disp m of where it was at the
+    """The stall test of one counted action, for both arms: each TCP within max_disp m of where it was at the
     action's start (at: obs["tcp"] then) and each finger distance within max_grip m of its start value."""
     for arm in ("left", "right"):
         now = outcome["tcp"][arm]

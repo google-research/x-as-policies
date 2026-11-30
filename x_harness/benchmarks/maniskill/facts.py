@@ -12,12 +12,10 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Test track: the E7-A facts (scripts/e7/ms3agent/texts.py and scripts/e7/ms3online/texts.py, arms.py; the tables
-copied verbatim), stated through the E8 facts interface so that scripts/e8/e8agent/texts.py and scripts/e8/e8online
-rebuild the frozen E7-A texts byte for byte.
+"""ManiSkill3 facts: every robot-, scene- and simulator-specific sentence that a model is told before it writes policy
+code, written from this package's contract, env, primitives and perception modules.
 
-Standard library only at import (the online texts and the analyses import it on the login node): the contract is
-imported inside the functions that need its numbers.
+Standard library only at import: the contract is imported inside the functions that need its numbers.
 """
 import math
 
@@ -181,7 +179,6 @@ def tcp_keys(meta):
 
 
 def outcome(meta):
-    # In E7-A these lines were part of REQUEST, filled by its one format pass: the doubled braces resolve the same way.
     return OUTCOME_TEXT.format(table_margin=MACRO["TABLE_MARGIN"], **OUTCOME[kind_of(meta["robot"])])
 
 
@@ -191,7 +188,7 @@ def frame_views(meta):
 
 
 def check_frames(meta, cams):
-    """What the request states about every camera (E7-A synthesize.frame_views)."""
+    """What the request states about every camera."""
     for cam in cams:
         assert cam["rgb"].shape == (256, 256, 3) and str(cam["rgb"].dtype) == "uint8", cam["rgb"].shape
         assert cam["depth"].shape == (256, 256) and str(cam["depth"].dtype) == "int16", cam["depth"].shape
@@ -201,11 +198,11 @@ def check_frames(meta, cams):
     assert meta["base_xyz"] == [-0.615, 0.0, 0.0], meta["base_xyz"]  # as the request states
 
 
-# ---- online (E7-A scripts/e7/ms3online/texts.py and arms.py) ------------------------------------------------------
+# ---- online -------------------------------------------------------------------------------------------------------
 MOTIONS = ("move", "pick", "place", "push")  # the controls that plan a path (contract.MOTIONS; a test checks it)
 ONLINE = {"subject": "a robot arm", "sim": "ManiSkill3", "state": "its tool center point state"}
 REFUSED_STATUSES = ("unreachable", "empty_gripper")
-# Hybrid's triggers before the generic empty-vision one; {max_disp} and {max_grip} are filled by the arm.
+# The stall triggers of a rescue; {max_disp} and {max_grip} are filled by the caller.
 HYBRID_WHEN = {
     "gripper": ('after an action that ended with status "unreachable" or "empty_gripper"; after two counted actions in a '
                 'row (move, pick, place and push count; gripper and hold do not), each of which ended with the TCP '
@@ -218,7 +215,7 @@ HYBRID_WHEN = {
 
 
 def stalled(at, outcome, kind, max_disp, max_grip):
-    """Hybrid's stall test of one counted action: it ended with the TCP within max_disp m of where it was at the
+    """The stall test of one counted action: it ended with the TCP within max_disp m of where it was at the
     action's start (at: obs["tcp"] then) and, for a gripper robot, the finger distance within max_grip m of its start
     value."""
     if math.dist(at["xyz"], outcome["tcp_xyz"]) > max_disp:

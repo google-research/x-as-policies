@@ -1,0 +1,337 @@
+{
+  "paper": {
+    "title": "Toward Agentic Robotics: A Large-Scale Study of Harness Design for Robot-Use Agents",
+    "status": "technical report (preprint)"
+  },
+  "about": "Table 1 and Table 2 of the paper, transcribed by hand from its source. This file is the single source of the numbers the README prints: scripts/render_tables.py renders the README tables from it, and tests/test_release_hygiene.py fails when the two differ. Success values are test success in percent. null means the paper reports no value in that cell.",
+  "scale": {
+    "rollouts": "470,000+",
+    "settings": "4,000+",
+    "benchmarks": 8,
+    "tasks": 267,
+    "cloud_vlms": 6,
+    "local_vlms": 2,
+    "policy_checkpoints": 15
+  },
+  "table1": {
+    "caption": "Summary of the seven studies as a conditional design guide. Effect: alternative -> our choice in success (%) or wait-adjusted step rate (Hz); T4: template gain, Flash/Sonnet/Opus; T6: rounds 0/4/8; T7: Offline -> rescue. * Significant.",
+    "rows": [
+      {
+        "id": "T1",
+        "group": "Starting from VLMs",
+        "problem": "VLM poses fail on the robot",
+        "alternatives": "Poses; unmarked sub-goals",
+        "choice": "Sub-goals; 3D-target code if depth is accurate",
+        "effect": "17.3 -> 51.9 (Flash)"
+      },
+      {
+        "id": "T2",
+        "group": "Starting from VLMs",
+        "problem": "VLMs misread the scene",
+        "alternatives": "Two frames; estimated depth",
+        "choice": "Full video, task note, tool outputs first, RGB-D",
+        "effect": "30.3 -> 51.9; depth +16.4*"
+      },
+      {
+        "id": "T3",
+        "group": "Starting from VLMs",
+        "problem": "VLM calls stall the robot",
+        "alternatives": "In-loop calls; per-episode code",
+        "choice": "Closed-loop policy code, no in-loop VLM call",
+        "effect": "0.5-10 -> 16.7-25 Hz"
+      },
+      {
+        "id": "T4",
+        "group": "Starting from VLMs",
+        "problem": "Weak VLMs' code often fails",
+        "alternatives": "Five symbolic templates",
+        "choice": "Templates for weak VLMs; free-form for strong",
+        "effect": "+7.6 / -5.9 / -3.0"
+      },
+      {
+        "id": "T5",
+        "group": "Starting from VLAs",
+        "problem": "VLAs fail on shifted tasks",
+        "alternatives": "VLA alone; harness always",
+        "choice": "Delegate to strong VLAs; add logic on shifts",
+        "effect": "23.6 -> 97.5 (Opus)"
+      },
+      {
+        "id": "T6",
+        "group": "Starting from VLAs",
+        "problem": "Initial policy code often fails",
+        "alternatives": "No evolution; ungated",
+        "choice": "With training episodes: 4-8 gated rounds",
+        "effect": "50.3 -> 88.9 -> 91.7*"
+      },
+      {
+        "id": "T7",
+        "group": "Starting from VLAs",
+        "problem": "Residual failures after evolution",
+        "alternatives": "Offline; takeovers; Full-online",
+        "choice": "Semi-online: multi-turn rescue only on triggers",
+        "effect": "65.6 -> 77.3 (pool)"
+      }
+    ],
+    "takeaways": {
+      "T1": "VLMs understand what to do, not how to move: even frontier models fail when predicting 3D poses directly. Instead, VLMs should delegate motion to VLAs via language sub-goals, especially by marking a 2D target point on the image. Under domain shifts, calling the VLA still helps weaker VLMs, whereas frontier models can write code that queries 3D perception tools to drive primitives.",
+      "T2": "Many apparent control failures stem from missing context or perception, not VLM reasoning. Give VLMs full video history, task notes, and vision-tool outputs before coding; run-time detectors alone add little. Moreover, VLA calls buffer depth noise, whereas primitives-only code needs accurate depth.",
+      "T3": "Routine action feedback belongs in closed-loop policy code, not in step-by-step VLM reasoning that stalls the robot. Such policy code checks live feedback to issue next actions immediately, calling VLMs only when a guard detects failures.",
+      "T4": "Policy-code form should match VLM capability rather than fixing one format: structured templates guide weaker coders, whereas free-form Python lets stronger VLMs express flexible perception and control logic without rigid constraints.",
+      "T5": "Effective harnesses act as capability-aware routers, not fixed wrappers. On trained skills, evolved code delegates directly to the VLA to keep peak accuracy. On memory, reasoning, or shifted tasks, it guides the VLA with sub-goals and logic, or switches to 3D primitives.",
+      "T6": "Initial policy code misses physical edge cases even for frontier VLMs. Evolving code from trial feedback over a few rounds substantially lifts weak and strong models alike. Revisions require regression checks, and evolving a shared tool bank matches policy-code evolution.",
+      "T7": "Semi-online execution (running evolved code autonomously and calling the VLM only on failure signals) best balances speed and success. Offline code handles routine retries at native speed, while multi-turn rescue adds adaptive recovery without Full-online's latency or one-shot overwrites."
+    }
+  },
+  "table2": {
+    "caption": "The takeaways compose: one reference recipe on eight benchmarks. Test success (%) of VLAs alone and in X-Harness. Official: leaderboard; Rerun: same VLA, our protocol. Top: Offline code after eight evolution rounds; Gain: Opus minus Rerun (unrounded). Bottom: the run-time tiers; pool: added tools, one training-selected candidate per task; Gain: best tier minus Official. Bold: best.",
+    "top_title": "Single-VLM reference recipe across all eight benchmarks (267 tasks)",
+    "top": [
+      {
+        "benchmark": "RoboMME (16)",
+        "tests": "memory",
+        "vla": "MME-VLA",
+        "vla_mark": "†",
+        "official": 44.5,
+        "official_mark": null,
+        "official_shared_with_previous": false,
+        "rerun": 50.0,
+        "flash": 64.7,
+        "sonnet": 77.8,
+        "opus": 89.7,
+        "gain": 39.7,
+        "best": "opus"
+      },
+      {
+        "benchmark": "LIBERO-PRO (40 x 4 shifts)",
+        "tests": "four shifts, pooled",
+        "vla": "pi0.5",
+        "vla_mark": null,
+        "official": null,
+        "official_mark": null,
+        "official_shared_with_previous": false,
+        "rerun": 58.6,
+        "flash": 82.2,
+        "sonnet": 89.3,
+        "opus": 95.4,
+        "gain": 36.8,
+        "best": "opus"
+      },
+      {
+        "benchmark": "LIBERO, standard (40)",
+        "tests": "in-distribution",
+        "vla": "pi0.5",
+        "vla_mark": null,
+        "official": null,
+        "official_mark": null,
+        "official_shared_with_previous": false,
+        "rerun": 97.2,
+        "flash": 96.6,
+        "sonnet": 97.5,
+        "opus": 96.1,
+        "gain": -1.1,
+        "best": "sonnet"
+      },
+      {
+        "benchmark": "RoboTwin 2.0 (50)",
+        "tests": "two arms",
+        "vla": "pi0.5",
+        "vla_mark": null,
+        "official": 70.7,
+        "official_mark": null,
+        "official_shared_with_previous": false,
+        "rerun": 76.6,
+        "flash": 75.9,
+        "sonnet": 83.4,
+        "opus": 88.6,
+        "gain": 12.0,
+        "best": "opus"
+      },
+      {
+        "benchmark": "RoboCasa365, fixed base (37)",
+        "tests": "kitchen tasks",
+        "vla": "pi0.5",
+        "vla_mark": null,
+        "official": 16.9,
+        "official_mark": "‡",
+        "official_shared_with_previous": false,
+        "rerun": 29.1,
+        "flash": 31.1,
+        "sonnet": 33.4,
+        "opus": 37.6,
+        "gain": 8.5,
+        "best": "opus"
+      },
+      {
+        "benchmark": "RoboCasa365, mobile base (13)",
+        "tests": "kitchen, mobile base",
+        "vla": "pi0.5",
+        "vla_mark": null,
+        "official": 16.9,
+        "official_mark": "‡",
+        "official_shared_with_previous": true,
+        "rerun": 6.2,
+        "flash": 8.8,
+        "sonnet": 20.0,
+        "opus": 28.8,
+        "gain": 22.7,
+        "best": "opus"
+      },
+      {
+        "benchmark": "RoboDojo (42)",
+        "tests": "five skill axes",
+        "vla": "pi0.5",
+        "vla_mark": null,
+        "official": 6.9,
+        "official_mark": null,
+        "official_shared_with_previous": false,
+        "rerun": 9.6,
+        "flash": 17.1,
+        "sonnet": 18.8,
+        "opus": 28.1,
+        "gain": 18.5,
+        "best": "opus"
+      },
+      {
+        "benchmark": "RoboDojo (42)",
+        "tests": "five skill axes",
+        "vla": "DM0.5",
+        "vla_mark": null,
+        "official": 19.3,
+        "official_mark": null,
+        "official_shared_with_previous": false,
+        "rerun": 19.6,
+        "flash": 21.1,
+        "sonnet": 21.6,
+        "opus": 31.1,
+        "gain": 11.4,
+        "best": "opus"
+      },
+      {
+        "benchmark": "VLABench (49)",
+        "tests": "language, common sense",
+        "vla": "pi0.5",
+        "vla_mark": null,
+        "official": null,
+        "official_mark": null,
+        "official_shared_with_previous": false,
+        "rerun": 25.5,
+        "flash": 36.3,
+        "sonnet": 52.1,
+        "opus": 68.3,
+        "gain": 42.8,
+        "best": "opus"
+      },
+      {
+        "benchmark": "SimplerEnv (6)",
+        "tests": "two robot types",
+        "vla": "pi0",
+        "vla_mark": null,
+        "official": null,
+        "official_mark": null,
+        "official_shared_with_previous": false,
+        "rerun": 57.5,
+        "flash": 83.3,
+        "sonnet": 93.3,
+        "opus": 82.5,
+        "gain": 25.0,
+        "best": "sonnet"
+      },
+      {
+        "benchmark": "ManiSkill3 (14)",
+        "tests": "contact skills",
+        "vla": "none",
+        "vla_mark": "§",
+        "official": null,
+        "official_mark": null,
+        "official_shared_with_previous": false,
+        "rerun": null,
+        "flash": 69.6,
+        "sonnet": 81.8,
+        "opus": 89.3,
+        "gain": null,
+        "best": "opus"
+      }
+    ],
+    "bottom_title": "Scaling with stronger base policies and a three-VLM pool (Opus, GPT-6 Astra, Argon)",
+    "bottom": [
+      {
+        "setting": "RoboCasa365 (50), Argon",
+        "tests": "kitchen, both bases",
+        "vla": "Awomo-0.5I",
+        "vla_mark": "¶",
+        "official": 64.4,
+        "rerun": null,
+        "offline": 65.0,
+        "semi_online": 65.7,
+        "semi_online_mark": null,
+        "full_online": 75.2,
+        "gain": 10.8,
+        "best": "full_online"
+      },
+      {
+        "setting": "RoboCasa365 (50), pool",
+        "tests": "kitchen, both bases",
+        "vla": "Awomo-0.5I",
+        "vla_mark": "¶",
+        "official": 64.4,
+        "rerun": null,
+        "offline": 65.6,
+        "semi_online": 77.3,
+        "semi_online_mark": "‖",
+        "full_online": null,
+        "gain": 12.9,
+        "best": "semi_online"
+      },
+      {
+        "setting": "RoboDojo (42), Argon",
+        "tests": "five skill axes",
+        "vla": "Awomo-0.5I",
+        "vla_mark": "¶",
+        "official": 29.6,
+        "rerun": null,
+        "offline": 40.0,
+        "semi_online": 43.9,
+        "semi_online_mark": null,
+        "full_online": 49.2,
+        "gain": 19.6,
+        "best": "full_online"
+      },
+      {
+        "setting": "RoboDojo (42), pool",
+        "tests": "five skill axes",
+        "vla": "Awomo-0.5I",
+        "vla_mark": "¶",
+        "official": 29.6,
+        "rerun": null,
+        "offline": 45.1,
+        "semi_online": 51.4,
+        "semi_online_mark": null,
+        "full_online": 53.2,
+        "gain": 23.6,
+        "best": "full_online"
+      },
+      {
+        "setting": "RoboDojo (42), pool",
+        "tests": "five skill axes",
+        "vla": "WALL-OSS-1.0-lite",
+        "vla_mark": "¶",
+        "official": 35.0,
+        "rerun": null,
+        "offline": 57.0,
+        "semi_online": 62.2,
+        "semi_online_mark": "‖",
+        "full_online": null,
+        "gain": 27.2,
+        "best": "semi_online"
+      }
+    ],
+    "footnotes": {
+      "†": "Harness calls the sub-goal MME-VLA variant (supplement); Official, Rerun: strongest memory variant.",
+      "‡": "All 50 tasks (Rerun: 23.1; full-body interface: 26.7 alone, 36.0 Opus Offline).",
+      "§": "Primitives only.",
+      "¶": "Official leaderboard reference for matching weights (Awomo-0.5I / WALL-OSS-1.0-lite).",
+      "‖": "Multi-turn rescue stage (replaces Full-online); other rows use one-shot takeovers. WALL-OSS-1.0-lite reports five-axis macro mean (57.0, 62.4 pooled); Awomo-0.5I reports pooled success."
+    }
+  }
+}

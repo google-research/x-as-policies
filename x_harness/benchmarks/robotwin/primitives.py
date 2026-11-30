@@ -12,9 +12,9 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""E8 RoboTwin 2.0 motion primitives and the VLA control (the action half of the tool layer).
+"""RoboTwin 2.0 motion primitives and the policy control (the action half of the tool layer).
 
-The rc primitives (tracks/rc/sim/primitives.py, a port of E7-A's) for the two-arm aloha-agilex. Every action is a list
+Primitives for the two-arm aloha-agilex. Every action is a list
 of segments; each step of a segment is one 14-D qpos row [left arm 6, left gripper, right arm 6, right gripper] sent
 as one RoboTwin take_action(row, "qpos") call (env.Episode.step_env):
   - "plan": a TCP pose (or one per arm, move_both) in the action frame (RoboTwin's world frame, env.py). RoboTwin's
@@ -31,7 +31,7 @@ as one RoboTwin take_action(row, "qpos") call (env.Episode.step_env):
   - "grip": the arm's joints held, its gripper target set for n steps (+1 open, -1 closed; RoboTwin's gripper value
     is (g + 1) / 2 in [0, 1], 1 open). take_action moves the gripper linearly to the target within the step.
   - "hold": both arms' joint targets and gripper commands kept for n steps.
-  - "policy": the VLA (VLAClient, served by tracks/rt/vla_server.sh) for n steps: each row is one action of the
+  - "policy": the base policy (VLAClient, an HTTP server such as vla_server.py) for n steps: each row is one action of the
     VLA's 50-action chunk (absolute qpos, both arms), every chunk run in full (VLA_EXEC_STEPS = the checkpoint's
     n_action_steps) before the VLA is queried again.
 One step = one take_action call. In RoboTwin a call runs a TOPP-timed move of each arm to its row target and returns
@@ -43,7 +43,7 @@ tips). Its frame (x approach, y finger-closing, z = x cross y) is turned into ou
 finger-closing, x = y cross z. The plan target is the end-link pose: p_ee = p_tcp - 0.12 * approach, same rotation
 (RoboTwin's gripper_bias 0.12 makes _trans_from_gripper_to_endlink the identity on it).
 
-Orientation (E7-A semantics, the same reference for both arms): yaw_deg / pitch_deg / roll_deg relative to the
+Orientation (the same reference for both arms): yaw_deg / pitch_deg / roll_deg relative to the
 top-down reference TCP R_ref = Rz(90 deg) * R_td, R_td = 180 deg about x: the approach points straight down, the
 fingers close along world x and the TCP's x axis (the gripper's "front") points along world +y, away from the robot.
 R = Rz(yaw) * R_ref * Ry(pitch) * Rx(roll): pitch turns about the finger-closing axis (pitch +90 points the approach
@@ -169,14 +169,14 @@ def is_grasping(opening):
 
 
 class VLAClient:
-    """Client of tracks/rt/vla_server.py at E8_VLA_URL: POST /act {"images", "state", "task"} -> {"actions"}."""
+    """Client of the policy server (vla_server.py) at XHARNESS_POLICY_URL: POST /act {"images", "state", "task"} -> {"actions"}."""
 
     def __init__(self, url=None):
-        from avo_vla.harness.contracts import InfrastructureError
+        from x_harness.core.errors import InfrastructureError
         self.InfrastructureError = InfrastructureError
-        self.url = (url or (os.environ.get("XHARNESS_POLICY_URL") or os.environ.get("E8_VLA_URL")) or "").rstrip("/")
+        self.url = (url or os.environ.get("XHARNESS_POLICY_URL") or "").rstrip("/")
         if not self.url:
-            raise InfrastructureError("XHARNESS_POLICY_URL is not set: the VLA server (tracks/rt/vla_server.sh) is not running")
+            raise InfrastructureError("XHARNESS_POLICY_URL is not set: no policy server address (docs/policies_and_tools.md)")
         self.calls, self.seconds = 0, 0.0
 
     def act(self, images, state, task):
@@ -317,7 +317,7 @@ class PrimitiveRun:
             state = {"left": n}
         elif kind == "policy":
             if self.ep.vla is None:
-                self.ep.vla = VLAClient()
+                self.ep.vla = VLAClient(getattr(self.ep, "policy_url", None))
             entry = {"kind": "policy", "instruction": seg[1], "status": "Success", "steps": 0, "vla_calls": 0}
             state = {"left": seg[2], "queue": []}
         else:

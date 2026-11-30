@@ -12,16 +12,13 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""VLABench facts: every robot-, scene- and simulator-specific sentence of the request, system and online texts,
-written from scripts/e13_vb/sim/{contract,env,primitives,perception}.py. Copy of scripts/e8/tracks/rc/sim/facts.py
-(E8 rc) with the VLABench robot, scene, cameras and controller; the generic texts (scripts/e8/e8agent/texts.py,
-scripts/e8/e8online/texts.py) are unchanged.
+"""VLABench facts: every robot-, scene- and simulator-specific sentence that a model is told before it writes policy
+code, written from this package's contract, env, primitives and perception modules.
 
-Numbers quoted from the code are in CODE_NUMBERS, which check_track.py compares with the modules. The shoulder is
+Numbers quoted from the code are in CODE_NUMBERS, so a test can compare them with the modules. The shoulder is
 fixed (VLABench's Franka base); the "front" camera's pose and field of view depend on the task, so the texts quote
-them from the episode's meta (env.Episode.meta()["camera_poses"]) and check_frames checks them on every request's
-frames. VLA names the policy behind the X-Harness arms' "policy" control (pi0.5; the pi0 arm runs no texts).
-Standard library only at import.
+them from the episode's meta (env.Episode.meta()["camera_poses"]) and check_frames checks them on a set of frames.
+VLA names the policy behind the "policy" control (pi0.5). Standard library only at import.
 """
 import math
 
@@ -33,7 +30,7 @@ MACRO = {"MACRO_HOVER": 0.10, "PICK_CLOSE_STEPS": 5, "PICK_LIFT": 0.12, "PLACE_H
 VLA = "pi0.5 fine-tuned on VLABench's primitive tasks (VLABench/pi05-primitive-10task)"
 VLA_EXEC_STEPS = 5
 MIN_Z, MAX_MAJOR_M = 0.70, 0.50
-# module -> {name: the value these texts state}; check_track.py check_contract imports sim.<module> and compares
+# module -> {name: the value these texts state}
 CODE_NUMBERS = {"primitives": {"MACRO": MACRO, "VLA_EXEC_STEPS": VLA_EXEC_STEPS},
                 "perception": {"MIN_Z": MIN_Z, "MAX_MAJOR_M": MAX_MAJOR_M}}
 SHOULDER_XYZ = (0.0, -0.40, 0.78)      # the Franka's link0 (env.meta()["shoulder_xyz"])
@@ -61,6 +58,9 @@ SCENE = ("{robot} The world frame is in metres and fixed: its origin is on the f
 CAMERAS = ('Two cameras, 256 x 256 pixels each: "front" is fixed in the scene at x = {cx:g}, y = {cy:g}, z = {cz:g} and '
            'looks at the table ({fovy:g} degree vertical field of view); "hand" rides on the robot\'s wrist and moves '
            'with it ({hfovy:g} degree field of view).')
+CAMERAS_GENERIC = ('Two cameras, 256 x 256 pixels each: "front" is fixed in the scene and looks at the table (exact '
+                   'pose and field of view are in obs["cameras"]["front"]["K"] and "T_w2c"); "hand" rides on the '
+                   'robot\'s wrist and moves with it ({hfovy:g} degree field of view).')
 ANGLE_DEF = ("R = Rz(yaw) * R_td * Ry(pitch) * Rx(roll), where R_td points the gripper straight down with the "
              "fingers closing along world y at yaw 0, so that pitch turns about the TCP's finger-closing axis and "
              "roll about its other horizontal axis")
@@ -150,14 +150,17 @@ def _front(meta):
 
 def scene(meta):
     sx, sy, sz = SHOULDER_XYZ
-    (cx, cy, cz), fovy = _front(meta)
     m = MACRO
     motion = MOTION.format(max_m=m["MAX_STEP_M"], max_rad=m["MAX_STEP_RAD"], pos_tol=m["POS_TOL"],
                            ori_tol=m["ORI_TOL_DEG"], base=m["SEG_BASE_STEPS"], per_m=m["SEG_STEPS_PER_M"],
                            per_rad=m["SEG_STEPS_PER_RAD"], stall_m=m["STALL_MIN_PROGRESS"], stall_n=m["STALL_STEPS"],
                            stall_deg=m["STALL_MIN_PROGRESS_DEG"], contact=m["CONTACT_TOL"])
-    cameras = CAMERAS.format(cx=round(cx, 2), cy=round(cy, 2), cz=round(cz, 2), fovy=round(fovy, 1),
-                             hfovy=HAND_FOVY_DEG)
+    if "camera_poses" in meta and "front" in meta["camera_poses"]:
+        (cx, cy, cz), fovy = _front(meta)
+        cameras = CAMERAS.format(cx=round(cx, 2), cy=round(cy, 2), cz=round(cz, 2), fovy=round(fovy, 1),
+                                 hfovy=HAND_FOVY_DEG)
+    else:
+        cameras = CAMERAS_GENERIC.format(hfovy=HAND_FOVY_DEG)
     return SCENE.format(robot=ROBOT, sx=sx, sy=sy, sz=sz, cameras=cameras, tcp=TCP, motion=motion)
 
 
@@ -229,7 +232,7 @@ HYBRID_WHEN = {
 
 
 def stalled(at, outcome, kind, max_disp, max_grip):
-    """Hybrid's stall test of one counted action (E7-A's): the TCP within max_disp m of where it was at the action's
+    """The stall test of one counted action: the TCP within max_disp m of where it was at the action's
     start (at: obs["tcp"] then) and the finger distance within max_grip m of its start value."""
     if math.dist(at["xyz"], outcome["tcp_xyz"]) > max_disp:
         return False

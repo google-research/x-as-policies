@@ -12,16 +12,15 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""E7-A ManiSkill3 task table (task choice: protocol 2026-10-06 17:20).
+"""ManiSkill3 task table.
 
-instruction: what every arm is told. ManiSkill has no language instructions, so these are written from each env's
-docstring and success check (our choice, fixed before any arm runs).
-phrases: the detection queries of the tool smoke's perception check (our choice).
-actors: phrase -> env attribute of the sim actor it names; only the tool smoke's scoring and the oracle-pose
-scripts read it, never an arm.
+instruction: what every program is told. ManiSkill has no language instructions, so these are written from each env's
+docstring and success check (fixed before any run).
+actors: phrase -> env attribute of the sim actor it names; only perception smoke tests and oracle-pose scripts read
+it, never policy code.
 """
 
-DEV_SEEDS = (1000, 1001, 1002, 1003, 1004)
+TRAIN_SEEDS = DEV_SEEDS = (1000, 1001, 1002, 1003, 1004)
 TEST_SEEDS = tuple(range(20))
 
 TASKS = {

@@ -12,10 +12,10 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""E8 RoboCasa365 motion primitives and the VLA control (the action half of the tool layer).
+"""RoboCasa365 motion primitives and the policy control (the action half of the tool layer).
 
-Port of scripts/e7/ms3/primitives.py (E7-A). Each action is a list of segments run one env step at a time, each
-step computed from the state the robot has then (closed loop):
+Each action is a list of segments run one env step at a time, each step computed from the state the robot has then
+(closed loop):
   - "osc": a TCP pose in the action frame (env.py). Every step sends the arm's OSC_POSE controller the remaining
     position error (capped at MACRO["MAX_STEP_M"]) and the remaining rotation as an axis-angle (capped at
     MACRO["MAX_STEP_RAD"]), expressed in the controller's input frame (robot0_right_center). No planner and no
@@ -24,17 +24,17 @@ step computed from the state the robot has then (closed loop):
     It is UNREACHABLE when it is not reached within its step cap, SEG_BASE_STEPS + SEG_STEPS_PER_M * distance +
     SEG_STEPS_PER_RAD * angle, or when it stalls first: over the last STALL_STEPS steps neither the position error
     has shrunk by STALL_MIN_PROGRESS m nor the orientation error by STALL_MIN_PROGRESS_DEG (a rotation in place,
-    e.g. turning a held knob, makes progress). A contact segment (the descent of pick and place, push's descent and stroke)
-    also counts as reached ("contact") when it stalls within CONTACT_TOL m of its goal: the fingers met the object
-    or surface they were sent to.
+    e.g. turning a held knob, makes progress). A contact segment (the descent of pick and place, push's descent and
+    stroke) also counts as reached ("contact") when it stalls within CONTACT_TOL m of its goal: the fingers met the
+    object or surface they were sent to.
   - "grip": hold the arm and send one gripper command for n steps (+1 open, -1 closed; robosuite's sign is the
     opposite and is converted here).
   - "hold": zero arm action for n steps, the gripper command kept.
-  - "policy": the VLA (VLAClient, served by tracks/rc/vla_server.sh) in closed loop for n env steps.
+  - "policy": the base policy (VLAClient, an HTTP server such as vla_server.py) in closed loop for n env steps.
 Rows are the 12-D PandaOmron actions: arm OSC delta [0:6] (scaled to [-1, 1] by the controller's 0.05 m / 0.5 rad),
-gripper [6], base [7:10] = 0, torso [10] = 0, base_mode [11] = -1 (D4; env.step_env enforces the last three).
+gripper [6], base [7:10] = 0, torso [10] = 0, base_mode [11] = -1 (env.step_env enforces the last three).
 
-Orientation: as E7-A, yaw_deg / pitch_deg / roll_deg relative to the top-down TCP, R = Rz(yaw) * R_td * Ry(pitch) *
+Orientation: yaw_deg / pitch_deg / roll_deg relative to the top-down TCP, R = Rz(yaw) * R_td * Ry(pitch) *
 Rx(roll), with R_td = 180 deg about the action frame's x (approach straight down, fingers closing along y at yaw 0),
 pitch about the TCP's finger-closing axis and roll about its other horizontal axis; pitch +-90 points the gripper
 horizontally (drawer handles, knobs on a vertical face). The TCP is robosuite's grip site
@@ -42,8 +42,8 @@ horizontally (drawer handles, knobs on a vertical face). The TCP is robosuite's 
 finger-closing axis, so the TCP frame is the site frame turned by SITE_TO_TCP. All three angles None keeps the
 current orientation.
 
-Macro numbers (MACRO) are our choices for kitchen objects; E7-A's table-height clamp is gone (kitchen surfaces are
-at several heights).
+Macro numbers (MACRO) are choices of this package for kitchen objects; there is no table-height clamp (kitchen
+surfaces are at several heights).
 """
 import json
 import math
@@ -135,14 +135,14 @@ def _axis_quat(axis, deg):
 
 
 def tcp_quat(yaw_deg=0.0, pitch_deg=0.0, roll_deg=0.0):
-    """wxyz of R = Rz(yaw) * R_td * Ry(pitch) * Rx(roll) (E7-A)."""
+    """wxyz of R = Rz(yaw) * R_td * Ry(pitch) * Rx(roll)."""
     q = quat_mul(_axis_quat("z", yaw_deg), TOP_DOWN_WXYZ)
     q = quat_mul(q, _axis_quat("y", pitch_deg))
     return quat_mul(q, _axis_quat("x", roll_deg))
 
 
 def tcp_angles(q):
-    """(yaw_deg, pitch_deg, roll_deg) with tcp_quat(*angles) == q (up to sign) (E7-A)."""
+    """(yaw_deg, pitch_deg, roll_deg) with tcp_quat(*angles) == q (up to sign)."""
     a = quat_to_mat(q) @ quat_to_mat(TOP_DOWN_WXYZ).T
     pitch = math.degrees(math.asin(max(-1.0, min(1.0, a[2, 0]))))
     if math.hypot(a[0, 0], a[1, 0]) < 1e-6:  # pitch +-90 (horizontal approach): yaw and roll coincide; roll = 0
@@ -179,14 +179,14 @@ def is_grasping(opening):
 
 
 class VLAClient:
-    """Client of tracks/rc/vla_server.py at E8_VLA_URL: POST /act {"images", "state", "task"} -> {"actions"}."""
+    """Client of the policy server (vla_server.py) at XHARNESS_POLICY_URL: POST /act {"images", "state", "task"} -> {"actions"}."""
 
     def __init__(self, url=None):
-        from avo_vla.harness.contracts import InfrastructureError
+        from x_harness.core.errors import InfrastructureError
         self.InfrastructureError = InfrastructureError
-        self.url = (url or (os.environ.get("XHARNESS_POLICY_URL") or os.environ.get("E8_VLA_URL")) or "").rstrip("/")
+        self.url = (url or os.environ.get("XHARNESS_POLICY_URL") or "").rstrip("/")
         if not self.url:
-            raise InfrastructureError("XHARNESS_POLICY_URL is not set: the VLA server (tracks/rc/vla_server.sh) is not running")
+            raise InfrastructureError("XHARNESS_POLICY_URL is not set: no policy server address (docs/policies_and_tools.md)")
         self.calls, self.seconds = 0, 0.0
 
     def act(self, images, state, task):
@@ -303,7 +303,7 @@ class PrimitiveRun:
             state = {"left": seg[2]}
         elif kind == "policy":
             if self.ep.vla is None:
-                self.ep.vla = VLAClient()
+                self.ep.vla = VLAClient(getattr(self.ep, "policy_url", None))
             entry = {"kind": "policy", "instruction": seg[1], "status": "Success", "steps": 0, "vla_calls": 0}
             state = {"left": seg[2], "queue": []}
         else:

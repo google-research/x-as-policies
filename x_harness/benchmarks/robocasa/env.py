@@ -12,22 +12,21 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""E8 RoboCasa365 episode runner: env, cameras, executing validated actions, success, video.
+"""RoboCasa365 episode runner: env, cameras, executing validated actions, success, video.
 
-Port of scripts/e7/ms3/env.py (E7-A) with the E8 track interface (design section 2). One RCEnv per task
-(make_env); every Episode builds a fresh robosuite env for its seed, so a seed gives the same scene whatever ran
-before it in the process. D5: robocasa/models/fixtures/counter.py dedupes the candidate counter tops with
-list(set(...)) over XML elements, an order that follows memory addresses; importing this module replaces that `set`
-(in counter.py's namespace only) by an order-preserving dedupe before any env is built. The robocasa source stays
-unmodified.
+One RCEnv per task (make_env); every Episode builds a fresh robosuite env for its seed, so a seed gives the same
+scene whatever ran before it in the process. Determinism fix: robocasa/models/fixtures/counter.py dedupes the
+candidate counter tops with list(set(...)) over XML elements, an order that follows memory addresses; importing this
+module replaces that `set` (in counter.py's namespace only) by an order-preserving dedupe before any env is built.
+The robocasa source stays unmodified.
 
 Robot: PandaOmron, HYBRID_MOBILE_BASE composite controller, arm OSC_POSE (delta, in the frame of the site
 robot0_right_center, which has the mobile base's orientation); base and torso actions zero and base_mode -1 on every
-step (D4). 20 Hz control. Split "target" (layout/style pairs 1..10). Budget = the task's registry horizon.
-Success = the env's _check_success() after each env step; the episode ends at the first success, at "done", or when
-the budget is used up.
+step (the base stays fixed). 20 Hz control. Split "target" (layout/style pairs 1..10). Budget = the task's registry
+horizon. Success = the env's _check_success() after each env step; the episode ends at the first success, at "done",
+or when the budget is used up.
 
-Seeds: Episode takes a LOGICAL seed (tasks.TEST_SEEDS / DEV_SEEDS) and builds the env with the env seed
+Seeds: Episode takes a LOGICAL seed (tasks.TEST_SEEDS / TRAIN_SEEDS) and builds the env with the env seed
 SEED_MAP[task][seed] (tasks.py, per-seed reach rule); any other seed is a KeyError. After reset the
 layout's reach is measured again (reach.measure, privileged, not shown to programs): Episode.reach_max_m is its
 largest shoulder-to-target xy distance, and a layout beyond reach.REACH_M raises InfrastructureError (resets are
@@ -40,9 +39,9 @@ centre of the body mobilebase0_base, x forward from the robot (the base's x axis
 Cameras: "base" = robot0_agentview_left (fovy 60 deg), "hand" = robot0_eye_in_hand (fovy 75 deg), 256 x 256, rendered
 on demand (use_camera_obs off, so env steps do not render). MuJoCo renders bottom-up; images are flipped upright.
 Depth is int16 mm, 0 on unknown pixels (beyond MAX_DEPTH_M, the far plane, or out of int16 range) and on the
-robot's own pixels (our choice, as E7-A: robosuite segmentation restricted to the geoms of robot0_*, gripper0_* and
-mobilebase0_* bodies; no object information). K is the pinhole matrix of the camera; T_w2c is the 3x4 OpenCV
-world-to-camera transform with the action frame as "world". robot0_agentview_right is rendered only for the VLA.
+robot's own pixels (robosuite segmentation restricted to the geoms of robot0_*, gripper0_* and mobilebase0_* bodies;
+no object information). K is the pinhole matrix of the camera; T_w2c is the 3x4 OpenCV world-to-camera transform
+with the action frame as "world". robot0_agentview_right is rendered only for the policy.
 """
 import contextlib
 import random
@@ -62,7 +61,7 @@ from .tasks import SEED_MAP, TASKS
 
 
 def _ordered_unique(items):
-    """D5: counter.py's `list(set(valid_geoms))` becomes list(dict.fromkeys(valid_geoms)), first-seen order."""
+    """counter.py's `list(set(valid_geoms))` becomes list(dict.fromkeys(valid_geoms)), first-seen order."""
     return dict.fromkeys(items)
 
 
@@ -94,7 +93,7 @@ class RCEnv:
     """make_env's object: the task, hide_success, and the robosuite env of the current Episode.
 
     With hide_success=True the success check never ends an episode; true_success_step is the first env step (of
-    the current episode) at which the real check passed, for our records only (E7-A ms3agent/runtime.hide_success).
+    the current episode) at which the real check passed, for the caller's records only.
     """
 
     def __init__(self, task, hide_success=False):
@@ -140,7 +139,7 @@ def _yaw_frame(pos, mat):
 
 class Episode:
     def __init__(self, env, task, seed, video=False, raw_seed=False):
-        """raw_seed=True (tests only: the reach screen, candidate probes): seed is the env seed itself, no mapping
+        """raw_seed=True (tests only: the reach screen): seed is the env seed itself, no mapping
         and no reach guard."""
         assert isinstance(env, RCEnv) and env.task == task, (task, getattr(env, "task", None))
         self.env, self.task, self.seed = env, task, int(seed)
@@ -165,7 +164,7 @@ class Episode:
         self.reach = RCH.measure(self)
         self.reach_max_m = self.reach["max_dist"]
         if not raw_seed and (self.reach_max_m is None or self.reach_max_m > RCH.REACH_M):
-            from avo_vla.harness.contracts import InfrastructureError
+            from x_harness.core.errors import InfrastructureError
             raise InfrastructureError(
                 f"{task} logical seed {self.seed} (env seed {self.env_seed}): layout out of reach, "
                 f"{self.reach['far']} at {self.reach_max_m} m > {RCH.REACH_M} m (reset not deterministic?)")

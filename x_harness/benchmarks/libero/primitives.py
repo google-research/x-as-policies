@@ -12,9 +12,9 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""E10 LIBERO motion primitives and the VLA control (the action half of the tool layer).
+"""LIBERO motion primitives and the policy control (the action half of the tool layer).
 
-Port of scripts/e8/tracks/rc/sim/primitives.py (E8 RoboCasa365), the same segments, closed loop and MACRO numbers:
+Each action is a list of segments run one env step at a time, each step computed from the state the robot has then:
   - "osc": a TCP pose in the action frame (env.py). Every step sends the arm's OSC_POSE controller the remaining
     position error (capped at MACRO["MAX_STEP_M"]) and the remaining rotation as an axis-angle (capped at
     MACRO["MAX_STEP_RAD"]), expressed in the controller's input frame (robosuite 1.4.1 OSC_POSE: the world frame,
@@ -26,17 +26,17 @@ Port of scripts/e8/tracks/rc/sim/primitives.py (E8 RoboCasa365), the same segmen
   - "grip": hold the arm and send one gripper command for n steps (+1 open, -1 closed; robosuite's sign is the
     opposite and is converted here).
   - "hold": zero arm action for n steps, the gripper command kept.
-  - "policy": the VLA (VLAClient, pi05_libero served by tracks/lb/vla_server.sh) in closed loop for n env steps.
+  - "policy": the base policy (VLAClient: pi0.5 fine-tuned for LIBERO behind an openpi server) in closed loop for n
+    env steps.
 Rows are the 7-D LIBERO actions: arm OSC delta [0:6] (scaled to [-1, 1] by the controller's 0.05 m / 0.5 rad), gripper
-[6]. The VLA's rows are its predicted actions as they are (E7-B).
+[6]. The policy's rows are its predicted actions as they are.
 
-Orientation: as E8, yaw_deg / pitch_deg / roll_deg relative to the top-down TCP, R = Rz(yaw) * R_td * Ry(pitch) *
-Rx(roll), R_td = 180 deg about the action frame's x. The TCP is robosuite's grip site (gripper0_grip_site, between the
-finger tips), whose z axis is the approach direction and x axis the finger-closing axis; TCP frame = site frame @
-SITE_TO_TCP (the Panda gripper of robosuite 1.4.1 has rc's site axes: at the LIBERO start pose the site's z points
-down and its x along world y, geometry probe 2026-10-09).
+Orientation: yaw_deg / pitch_deg / roll_deg relative to the top-down TCP, R = Rz(yaw) * R_td * Ry(pitch) * Rx(roll),
+R_td = 180 deg about the action frame's x. The TCP is robosuite's grip site (gripper0_grip_site, between the finger
+tips), whose z axis is the approach direction and x axis the finger-closing axis; TCP frame = site frame @
+SITE_TO_TCP (at the LIBERO start pose the site's z points down and its x along world y).
 
-VLA (E7-B, upstream openpi examples/libero/main.py): every VLA_EXEC_STEPS env steps the client sends the agentview and
+Policy (as upstream openpi examples/libero/main.py): every VLA_EXEC_STEPS env steps the client sends the agentview and
 wrist images (rotated 180 degrees, resized with padding to 224, uint8), the state eef_pos + axis-angle(eef_quat) +
 gripper_qpos and the instruction, and runs the first VLA_EXEC_STEPS actions of the predicted chunk. The protocol is
 openpi_client's (msgpack over a websocket), with timeouts on connecting and on every reply.
@@ -45,7 +45,6 @@ import math
 import os
 import socket
 import time
-import urllib.parse
 
 import numpy as np
 
@@ -72,7 +71,7 @@ MACRO = {
     "MAX_STEP_RAD": 0.5,        # per-step rotation command cap (= the controller's output_max)
 }
 GRASP_MIN, GRASP_MAX = MACRO["GRASP_MIN"], MACRO["GRASP_MAX"]
-OSC_POS_SCALE, OSC_ROT_SCALE = 0.05, 0.5  # robosuite osc_pose.json output_max for input 1 (probe: the env's controller)
+OSC_POS_SCALE, OSC_ROT_SCALE = 0.05, 0.5  # robosuite osc_pose.json output_max for input 1
 ARM_DIMS, GRIPPER_DIM = slice(0, 6), 6
 ACTION_DIM = 7
 CONTACT_CONTROLS = ("pick", "place", "push")
@@ -81,7 +80,7 @@ CONTACT_CONTROLS = ("pick", "place", "push")
 SITE_TO_TCP = np.array([[0.0, -1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]])
 TOP_DOWN_WXYZ = (0.0, 1.0, 0.0, 0.0)
 
-VLA_EXEC_STEPS = 5         # E7-B / upstream replan_steps: actions of each chunk run before the VLA is queried again
+VLA_EXEC_STEPS = 5         # upstream replan_steps: actions of each chunk run before the VLA is queried again
 VLA_TIMEOUT_S = 60.0
 VLA_CONNECT_TIMEOUT_S = 30.0
 
@@ -127,14 +126,14 @@ def _axis_quat(axis, deg):
 
 
 def tcp_quat(yaw_deg=0.0, pitch_deg=0.0, roll_deg=0.0):
-    """wxyz of R = Rz(yaw) * R_td * Ry(pitch) * Rx(roll) (E7-A)."""
+    """wxyz of R = Rz(yaw) * R_td * Ry(pitch) * Rx(roll)."""
     q = quat_mul(_axis_quat("z", yaw_deg), TOP_DOWN_WXYZ)
     q = quat_mul(q, _axis_quat("y", pitch_deg))
     return quat_mul(q, _axis_quat("x", roll_deg))
 
 
 def tcp_angles(q):
-    """(yaw_deg, pitch_deg, roll_deg) with tcp_quat(*angles) == q (up to sign) (E7-A)."""
+    """(yaw_deg, pitch_deg, roll_deg) with tcp_quat(*angles) == q (up to sign)."""
     a = quat_to_mat(q) @ quat_to_mat(TOP_DOWN_WXYZ).T
     pitch = math.degrees(math.asin(max(-1.0, min(1.0, a[2, 0]))))
     if math.hypot(a[0, 0], a[1, 0]) < 1e-6:  # pitch +-90 (horizontal approach): yaw and roll coincide; roll = 0
@@ -161,7 +160,7 @@ def rotvec(R):
 
 
 def quat2axisangle(quat):
-    """xyzw quaternion -> axis-angle (upstream openpi examples/libero/main.py, as E7-B)."""
+    """xyzw quaternion -> axis-angle (upstream openpi examples/libero/main.py)."""
     quat = np.array(quat, dtype=np.float64)
     quat[3] = min(max(quat[3], -1.0), 1.0)
     den = np.sqrt(1.0 - quat[3] * quat[3])
@@ -181,25 +180,28 @@ def is_grasping(opening):
 
 
 class VLAClient:
-    """openpi websocket client of the pi05_libero server at E8_VLA_URL (ws://host:port): the server sends its metadata
+    """openpi websocket client of the policy server at XHARNESS_POLICY_URL (ws://host:port): the server sends its metadata
     on connect; each request is a msgpack observation dict, each reply {"actions": (N, 7), ...}."""
 
     def __init__(self, url=None):
-        from avo_vla.harness.contracts import InfrastructureError
+        from x_harness.core.errors import InfrastructureError
+        from x_harness.policies.transports import ws_url_target
         self.InfrastructureError = InfrastructureError
-        self.url = (url or (os.environ.get("XHARNESS_POLICY_URL") or os.environ.get("E8_VLA_URL")) or "").rstrip("/")
+        self.url = (url or os.environ.get("XHARNESS_POLICY_URL") or "").rstrip("/")
         if not self.url:
-            raise InfrastructureError("XHARNESS_POLICY_URL is not set: the VLA server (tracks/lb/vla_server.sh) is not running")
-        parsed = urllib.parse.urlparse(self.url)
+            raise InfrastructureError("XHARNESS_POLICY_URL is not set: no policy server address (docs/policies_and_tools.md)")
+        ws_url, host, port = ws_url_target(self.url)
+        self._ws = None
         try:
-            socket.create_connection((parsed.hostname, parsed.port), VLA_CONNECT_TIMEOUT_S).close()
+            socket.create_connection((host, port), VLA_CONNECT_TIMEOUT_S).close()
             import websockets.sync.client
             from openpi_client import msgpack_numpy
             self._unpack, self._packer = msgpack_numpy.unpackb, msgpack_numpy.Packer()
-            self._ws = websockets.sync.client.connect(self.url, compression=None, max_size=None,
+            self._ws = websockets.sync.client.connect(ws_url, compression=None, max_size=None,
                                                       open_timeout=VLA_CONNECT_TIMEOUT_S, close_timeout=10)
             self.metadata = self._unpack(self._ws.recv(timeout=VLA_TIMEOUT_S))
         except Exception as exc:  # noqa: BLE001  (connection refused, timeout, handshake)
+            self.close()
             raise InfrastructureError(f"VLA server {self.url}: cannot connect: {type(exc).__name__}: {exc}") from exc
         self.calls, self.seconds = 0, 0.0
 
@@ -314,7 +316,7 @@ class PrimitiveRun:
             state = {"left": seg[2]}
         elif kind == "policy":
             if self.ep.vla is None:
-                self.ep.vla = VLAClient()
+                self.ep.vla = VLAClient(getattr(self.ep, "policy_url", None))
             entry = {"kind": "policy", "instruction": seg[1], "status": "Success", "steps": 0, "vla_calls": 0}
             state = {"left": seg[2], "queue": []}
         else:
