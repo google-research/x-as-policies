@@ -2,9 +2,9 @@
 window.XH_DATA = {
   featuredVideos: [
     { id: "ttt", cat: "robodojo", title: "Play Tic-Tac-Toe", bench: "RoboDojo", seed: "Matched Layout #20 · 5×", tag: "Gated evolution", isPair: true, leftLbl: "WALL-OSS-1.0-lite · Fail", rightLbl: "X-Harness · 19/20 Pass", src: "assets/videos/pairs/play_tic_tac_toe.mp4", poster: "assets/posters/robodojo_play_tic_tac_toe.jpg" },
+    { id: "pour", cat: "robodojo", title: "Pour By Language", bench: "RoboDojo", seed: "Matched Layout #20 · 4×", tag: "Shift routing", isPair: true, leftLbl: "WALL-OSS-1.0-lite · Fail", rightLbl: "X-Harness · 20/20 Pass", src: "assets/videos/pairs/pour_by_language.mp4", poster: "assets/posters/robodojo_pour_by_language.jpg" },
     { id: "charger", cat: "robodojo", title: "Plug In Charger", bench: "RoboDojo", seed: "Matched Layout #20 · 2×", tag: "Watchdog rescue", isPair: true, leftLbl: "WALL-OSS-1.0-lite · Fail", rightLbl: "X-Harness · 17/20 Pass", src: "assets/videos/pairs/plug_in_charger.mp4", poster: "assets/posters/robodojo_plug_in_charger.jpg" },
     { id: "dish", cat: "robocasa", title: "Load Dishwasher", bench: "RoboCasa365", seed: "Matched Seed #5 · 10×", tag: "Shift routing", isPair: true, leftLbl: "Awomo-0.5I Alone · Fail", rightLbl: "X-Harness · 15/20 Pass", src: "assets/videos/pairs/LoadDishwasher.mp4", poster: "assets/posters/robocasa_load_dishwasher.jpg" },
-    { id: "micro", cat: "robocasa", title: "Steam In Microwave", bench: "RoboCasa365", seed: "Matched Seed #0 · 12×", tag: "Gated evolution", isPair: true, leftLbl: "Awomo-0.5I Alone · Fail", rightLbl: "X-Harness · 20/20 Pass", src: "assets/videos/pairs/SteamInMicrowave.mp4", poster: "assets/posters/robocasa_steam_in_microwave.jpg" },
   ],
 
   presets: {
