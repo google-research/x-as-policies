@@ -221,8 +221,8 @@
     }
     heroLoadedOnce = true;
     if (heroStage) {
-      heroStage.classList.remove("ar-dojo", "ar-casa", "ar-yam");
-      heroStage.classList.add(clip.cat === "robocasa" ? "ar-casa" : clip.cat === "real_yam" ? "ar-yam" : "ar-dojo");
+      heroStage.classList.remove("ar-dojo", "ar-casa");
+      heroStage.classList.add(clip.cat === "robocasa" ? "ar-casa" : "ar-dojo");
     }
     heroVideo.poster = clip.poster;
     heroVideo.src = clip.src;
@@ -645,9 +645,8 @@ ${rescueBlock}`;
   const videoGrid = $("#video-grid");
   function renderVideos(cat) {
     const list = cat === "all" ? D.videos : D.videos.filter((v) => v.cat === cat);
-    videoGrid.classList.toggle("is-yam", cat === "real_yam");
     videoGrid.innerHTML = list.map((v, i) => {
-      const arCls = v.cat === "robocasa" ? "ar-casa" : v.cat === "robodojo" ? "ar-dojo" : "ar-yam";
+      const arCls = v.cat === "robocasa" ? "ar-casa" : "ar-dojo";
       return `
       <article class="vid-item" data-idx="${i}" style="--stagger:${Math.min(i, 5)}">
         <div class="vid-box" role="button" tabindex="0" aria-label="Play or pause ${v.title}">

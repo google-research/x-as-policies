@@ -6,7 +6,7 @@
   <title>Toward Agentic Robotics: A Large-Scale Study of Harness Design for Robot-Use Agents — X-Harness</title>
   <meta name="description" content="Official project page for Toward Agentic Robotics: A Large-Scale Study of Harness Design for Robot-Use Agents (arXiv:2611.34778). Interactive visual study of 6 composable harness layers, 7 empirical design takeaways, and the NumPy-only X-Harness codebase." />
   <meta property="og:title" content="Toward Agentic Robotics: A Large-Scale Study of Harness Design for Robot-Use Agents" />
-  <meta property="og:description" content="Interactive visual study of 6 harness layers, 7 empirical design takeaways, real robot rollouts, and the NumPy-only X-Harness codebase." />
+  <meta property="og:description" content="Interactive visual study of 6 harness layers, 7 empirical design takeaways, matched-seed robot rollouts, and the NumPy-only X-Harness codebase." />
   <meta property="og:type" content="website" />
   <link rel="icon" type="image/svg+xml" href="assets/logos/x-harness-mark.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -537,19 +537,18 @@
     </div>
   </section>
 
-  <!-- ACT 5 (Pure Gallery White): MATCHED-SEED ROLLOUTS & REAL HARDWARE -->
+  <!-- ACT 5 (Pure Gallery White): MATCHED-SEED SIMULATION ROLLOUTS -->
   <section class="section band-white" id="videos">
     <div class="container">
       <div class="sec-head reveal">
         <div class="sec-title-stack">
           <h2>Matched-seed rollouts.</h2>
-          <p class="sec-lead">Base policy failure vs. X-Harness success on the exact same seed, plus real bimanual hardware.</p>
+          <p class="sec-lead">Base policy failure vs. X-Harness success on the exact same seed across RoboDojo and RoboCasa365.</p>
         </div>
         <div class="seg" id="video-filter" role="tablist" aria-label="Filter robot videos">
-          <button class="seg-btn active" data-cat="all" type="button">All 12</button>
-          <button class="seg-btn" data-cat="robocasa" type="button">RoboCasa</button>
+          <button class="seg-btn active" data-cat="all" type="button">All 10</button>
           <button class="seg-btn" data-cat="robodojo" type="button">RoboDojo</button>
-          <button class="seg-btn" data-cat="real_yam" type="button">Real YAM</button>
+          <button class="seg-btn" data-cat="robocasa" type="button">RoboCasa</button>
         </div>
       </div>
       <div class="video-grid reveal" id="video-grid"></div>
