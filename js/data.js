@@ -1,38 +1,46 @@
 // Verified study data synced directly with results/paper_tables.json and x_harness 0.3.0
 window.XH_DATA = {
   featuredVideos: [
-    { id: "dish", title: "Load Dishwasher", bench: "RoboCasa365", tag: "T5 · Shift Routing", src: "assets/videos/pairs/LoadDishwasher.mp4", poster: "assets/posters/robocasa_load_dishwasher.jpg" },
-    { id: "ttt", title: "Play Tic-Tac-Toe", bench: "RoboDojo", tag: "T6 · Gated Evolution", src: "assets/videos/pairs/play_tic_tac_toe.mp4", poster: "assets/posters/robodojo_play_tic_tac_toe.jpg" },
-    { id: "charger", title: "Plug In Charger", bench: "RoboDojo", tag: "T7 · Watchdog Rescue", src: "assets/videos/pairs/plug_in_charger.mp4", poster: "assets/posters/robodojo_plug_in_charger.jpg" },
-    { id: "yam3", title: "3-Blink Bean Scoop", bench: "Real YAM", tag: "Real Hardware · Live", src: "assets/videos/real_yam/bean_scooping_3blink.mp4", poster: "assets/posters/yam_bean_scooping_3_blinks.jpg" },
+    { id: "ttt", cat: "robodojo", title: "Play Tic-Tac-Toe", bench: "RoboDojo", seed: "Matched Layout #20 · 5×", tag: "Gated evolution", isPair: true, leftLbl: "WALL-OSS-1.0-lite · Fail", rightLbl: "X-Harness · 19/20 Pass", src: "assets/videos/pairs/play_tic_tac_toe.mp4", poster: "assets/posters/robodojo_play_tic_tac_toe.jpg" },
+    { id: "charger", cat: "robodojo", title: "Plug In Charger", bench: "RoboDojo", seed: "Matched Layout #20 · 2×", tag: "Watchdog rescue", isPair: true, leftLbl: "WALL-OSS-1.0-lite · Fail", rightLbl: "X-Harness · 17/20 Pass", src: "assets/videos/pairs/plug_in_charger.mp4", poster: "assets/posters/robodojo_plug_in_charger.jpg" },
+    { id: "dish", cat: "robocasa", title: "Load Dishwasher", bench: "RoboCasa365", seed: "Matched Seed #5 · 10×", tag: "Shift routing", isPair: true, leftLbl: "Awomo-0.5I Alone · Fail", rightLbl: "X-Harness · 15/20 Pass", src: "assets/videos/pairs/LoadDishwasher.mp4", poster: "assets/posters/robocasa_load_dishwasher.jpg" },
+    { id: "yam3", cat: "real_yam", title: "3-Blink Bean Scoop", bench: "Real YAM", seed: "Adapted π0.5 · 2×", tag: "Real hardware", isPair: false, leftLbl: "Real Bimanual YAM · 3 Blinks", rightLbl: "Pass", src: "assets/videos/real_yam/bean_scooping_3blink.mp4", poster: "assets/posters/yam_bean_scooping_3_blinks.jpg" },
   ],
 
   presets: {
     shifted_vla: {
-      badge: "Active: L1-L6 · VLA + Shift Logic",
+      badge: "L1 to L6 active: VLA + shift logic",
       activeNodes: ["L1", "L2", "L3", "L4", "L5", "L6"],
       hotConduits: ["c-l1-l2", "c-l2-l3", "c-l3-l4", "c-l4-l3", "c-l4-l5", "c-l5-l2", "c-l3-l6", "c-l6-l4"],
+      recipe: { action: "2D sub-goals -> VLA", form: "Free-form Python", evolve: "Gated (4 to 8 rds)", runtime: "25 Hz + Rescue" },
+      cfg: { base: "shift", vlm: "frontier", tier: "semi" },
+    },
+    in_dist_vla: {
+      badge: "L3 to L4 active: direct VLA passthrough (97.2%)",
+      activeNodes: ["L3", "L4"],
+      hotConduits: ["c-l3-l4", "c-l4-l3"],
+      recipe: { action: "Direct VLA wrapper", form: "Minimal passthrough", evolve: "Policy-alone start", runtime: "Native Hz · 0 calls" },
+      cfg: { base: "id", vlm: "frontier", tier: "offline" },
     },
     primitives_only: {
-      badge: "Active: L1-L5 · 3D Primitives (No VLA)",
+      badge: "L1 to L5 active: 3D primitives without VLA (89.3%)",
       activeNodes: ["L1", "L2", "L3", "L4", "L5"],
       hotConduits: ["c-l1-l2", "c-l2-l3", "c-l3-l4", "c-l4-l3", "c-l4-l5", "c-l5-l2"],
+      recipe: { action: "3D OBB -> primitives", form: "Free-form Python", evolve: "Gated (4 to 8 rds)", runtime: "Offline · 0 calls" },
+      cfg: { base: "novla", vlm: "frontier", tier: "offline" },
     },
     weak_vlm: {
-      badge: "Active: L2 Structured Form + L5 Gate",
+      badge: "L1 to L5 active: structured template (+7.6 pp) + gate",
       activeNodes: ["L1", "L2", "L3", "L4", "L5"],
       hotConduits: ["c-l1-l2", "c-l2-l3", "c-l3-l4", "c-l4-l3", "c-l4-l5", "c-l5-l2"],
-    },
-    real_yam: {
-      badge: "Active: RGB Vision + 7 Hardware Gates",
-      activeNodes: ["L1", "L2", "L3", "L4", "L6"],
-      hotConduits: ["c-l1-l2", "c-l2-l3", "c-l3-l4", "c-l4-l3", "c-l3-l6", "c-l6-l4"],
+      recipe: { action: "2D sub-goals -> VLA", form: "Template (BT / Coro)", evolve: "Gated (<=2 reg)", runtime: "Offline · 0 calls" },
+      cfg: { base: "shift", vlm: "light", tier: "offline" },
     },
   },
 
   layers: {
     L1: {
-      id: "L1", tone: "blue", title: "Perception & 3D Tools",
+      id: "L1", tone: "blue", title: "Perception and 3D tools",
       line: "Budgeted detection, video tracking, depth, and pure-NumPy geometry.",
       slot: "@register_tool", file: "x_harness/tools/{vision,toolbox}.py",
       takeaways: ["T2"],
@@ -44,8 +52,8 @@ def highest_point(camera):
 # analyze_demo_video, depth, object_obb_3d`
     },
     L2: {
-      id: "L2", tone: "blue", title: "Policy Code, 6 Forms & ToolBank",
-      line: "One 3-method contract across Free-form, Coro, Rules, BT, PDDL, ReKep.",
+      id: "L2", tone: "blue", title: "Policy code, six forms, and ToolBank",
+      line: "One three-method contract across free-form Python, coroutines, rules, behavior trees, PDDL, and ReKep.",
       slot: "Program / ToolBank", file: "x_harness/program/forms.py",
       takeaways: ["T1", "T4"],
       code: `class Program:
@@ -56,8 +64,8 @@ def highest_point(camera):
     def update_step(self, outcome, obs, vision): ...`
     },
     L3: {
-      id: "L3", tone: "blue", title: "Audited Host & Episode Loop",
-      line: "Static AST audit, deadlines, and ProgramError vs. InfrastructureError.",
+      id: "L3", tone: "blue", title: "Audited host and episode loop",
+      line: "Static AST audit, call deadlines, and strict separation of ProgramError from InfrastructureError.",
       slot: "ProgramHost", file: "x_harness/{program/host,harness/runner}.py",
       takeaways: ["T3"],
       code: `host = xh.ProgramHost(source, form="freeform")
@@ -66,8 +74,8 @@ res = xh.run_episode(host, episode, vision)
 # InfrastructureError -> propagates, never scored`
     },
     L4: {
-      id: "L4", tone: "blue", title: "Base Policies & Unified Benchmarks",
-      line: "One Episode interface, seed-locked SplitGuard, 7 Real YAM safety gates.",
+      id: "L4", tone: "blue", title: "Base policies and unified benchmarks",
+      line: "One Episode interface, seed-locked SplitGuard, and seven Real YAM safety gates.",
       slot: "make_benchmark", file: "x_harness/{policies,benchmarks}/",
       takeaways: ["T1", "T5"],
       code: `bench = xh.make_benchmark("libero", policy="ws://gpu:8000")
@@ -75,8 +83,8 @@ ep = bench.make_episode("libero_10_t1", seed=1000)
 out = ep.execute({"control": "pick", "xyz": [0.1, 0.0, 0.04]})`
     },
     L5: {
-      id: "L5", tone: "teal", title: "Pre-Test Evolution & Selection Gate",
-      line: "4-part regression gate on training seeds only; freezes SHA-pinned code.",
+      id: "L5", tone: "teal", title: "Pre-test evolution and selection gate",
+      line: "Four-part regression gate on training seeds only, freezing SHA-pinned policy code.",
       slot: "SelectionGate", file: "x_harness/harness/evolution.py",
       takeaways: ["T6"],
       code: `loop = xh.EvolutionLoop(
@@ -86,8 +94,8 @@ out = ep.execute({"control": "pick", "xyz": [0.1, 0.0, 0.04]})`
 ).run()`
     },
     L6: {
-      id: "L6", tone: "amber", title: "Watchdog & Bounded Rescue",
-      line: "Task-neutral physical triggers invoke multi-turn VLM rescue + handback.",
+      id: "L6", tone: "amber", title: "Watchdog and bounded rescue",
+      line: "Task-neutral physical triggers invoke multi-turn VLM rescue with clean handback.",
       slot: "Watchdog / Rescue", file: "x_harness/harness/rescue.py",
       takeaways: ["T7"],
       code: `rescue = xh.Rescue(vlm, mode="full_watchdog",
@@ -99,95 +107,94 @@ res = xh.run_episode(host, ep, vision, rescue=rescue)`
 
   takeaways: [
     {
-      id: "T1", short: "Action", track: "Track A · From VLMs",
-      title: "2D Marked Sub-goals Beat Direct 3D Poses",
+      id: "T1", short: "Action", track: "Starting from VLMs",
+      title: "Marked 2D sub-goals beat direct 3D poses",
       metric: "17.3% → 51.9%", big: "+34.6 pp",
       brief: "2D target pins let VLAs execute motion reliably.",
-      thesis: "Delegate motion to VLAs via target-marked sub-goals, or 3D perception tools when depth is accurate.",
+      thesis: "Delegate motion to VLAs via target-marked sub-goals, or query 3D perception tools when depth is accurate.",
       file: "x_harness/program/contract.py", fig: "assets/figures/fig_action.png",
-      figCap: "Study 1: Direct 3D poses vs. target-marked sub-goals & 3D perception"
+      figCap: "Study 1: Direct 3D poses vs. target-marked sub-goals and 3D perception"
     },
     {
-      id: "T2", short: "Context", track: "Track A · From VLMs",
-      title: "Full Video & Accurate Depth Before Coding",
-      metric: "30.3% → 51.9% · +16.4*",
-      big: "+21.6 pp",
-      brief: "Continuous video & sensor depth eliminate blind guesses.",
+      id: "T2", short: "Context", track: "Starting from VLMs",
+      title: "Give full video and accurate depth before coding",
+      metric: "30.3% → 51.9% · +16.4*", big: "+21.6 pp",
+      brief: "Continuous video and sensor depth eliminate blind guesses.",
       thesis: "Pass full demonstration video, task notes, and RGB-D tool outputs before writing policy code.",
       file: "x_harness/harness/context.py", fig: "assets/figures/fig_context.png",
-      figCap: "Study 2: Pre-coding context & depth accuracy ablations"
+      figCap: "Study 2: Pre-coding context and depth accuracy ablations"
     },
     {
-      id: "T3", short: "Speed", track: "Track A · From VLMs",
-      title: "Closed-Loop Policy Code Eliminates VLM Stalls",
-      metric: "0.5–10 → 16.7–25 Hz", big: "25 Hz",
-      brief: "CPU feedback loops run native Hz with zero VLM wait.",
+      id: "T3", short: "Speed", track: "Starting from VLMs",
+      title: "Closed-loop policy code removes VLM stalls",
+      metric: "1.2 → 25 Hz", big: "25 Hz",
+      brief: "CPU feedback loops run at native Hz with zero VLM wait.",
       thesis: "Run feedback loops in CPU policy code at native Hz; never block every step on a VLM call.",
       file: "x_harness/harness/runner.py", fig: "assets/figures/fig_online.png",
-      figCap: "Study 3: Wait-adjusted control rate — in-loop VLM vs. closed-loop code"
+      figCap: "Study 3: Wait-adjusted control rate for in-loop VLM vs. closed-loop code"
     },
     {
-      id: "T4", short: "Forms", track: "Track A · From VLMs",
-      title: "Match Code Structure to VLM Strength",
-      metric: "+7.6 / -5.9 / -3.0", big: "6 Forms",
+      id: "T4", short: "Forms", track: "Starting from VLMs",
+      title: "Match code structure to VLM capability",
+      metric: "+7.6 / -5.9 / -3.0", big: "6 forms",
       brief: "Templates lift lighter VLMs; frontier VLMs peak free-form.",
       thesis: "Symbolic templates lift weaker VLMs (+7.6 pp), while strong VLMs peak in free-form Python.",
       file: "x_harness/program/forms.py", fig: "assets/figures/fig_forms.png",
       figCap: "Study 4: Structured code forms vs. free-form Python across VLM scales"
     },
     {
-      id: "T5", short: "Routing", track: "Track B · From VLAs",
-      title: "Route Trained Skills Direct; Add Logic on Shifts",
+      id: "T5", short: "Routing", track: "Starting from VLAs",
+      title: "Route trained skills direct; branch on shifts",
       metric: "23.6% → 97.5%", big: "97.5%",
-      brief: "Direct VLA on trained skills; branch code on shifts.",
-      thesis: "Keep peak VLA accuracy on trained skills; branch into code + 3D primitives on memory or shifts.",
+      brief: "Direct VLA on trained skills; branch into code on shifts.",
+      thesis: "Keep peak VLA accuracy on trained skills; branch into code and 3D primitives on memory or shifts.",
       file: "x_harness/harness/runner.py", fig: "assets/figures/fig_where.png",
       figCap: "Study 5: Capability-aware routing across in-distribution and shifted tasks"
     },
     {
-      id: "T6", short: "Evolution", track: "Track B · From VLAs",
-      title: "4–8 Gated Rounds Beat Zero-Shot & Ungated",
+      id: "T6", short: "Evolution", track: "Starting from VLAs",
+      title: "Gated evolution beats zero-shot drafts",
       metric: "50.3% → 88.9% → 91.7*", big: "91.7%",
-      brief: "4-part regression gate prevents drift across train seeds.",
-      thesis: "Regression gating (<=2 breaks) + near-miss merge unlocks monotonic gains on training seeds.",
+      brief: "Four-part regression gate prevents drift across training seeds.",
+      thesis: "Regression gating (<=2 breaks) plus near-miss merge unlocks monotonic gains on training seeds.",
       file: "x_harness/harness/evolution.py", fig: "assets/figures/fig_improve.png",
       figCap: "Study 6: Gated evolution rounds, ungated ablation, and ToolBank parity"
     },
     {
-      id: "T7", short: "Rescue", track: "Track B · From VLAs",
-      title: "Semi-Online Watchdog Rescue",
+      id: "T7", short: "Rescue", track: "Starting from VLAs",
+      title: "Trigger multi-turn rescue only on physical faults",
       metric: "65.6% → 77.3% (pool)", big: "+11.7 pp",
       brief: "Watchdog triggers bounded VLM rescue only on faults.",
       thesis: "Run evolved code offline at native speed; trigger bounded multi-turn VLM rescue only on physical faults.",
       file: "x_harness/harness/rescue.py", fig: "assets/figures/fig_runtime.png",
-      figCap: "Study 7: Offline vs. Semi-online triggered rescue vs. Full-online"
+      figCap: "Study 7: Offline vs. semi-online triggered rescue vs. full-online"
     },
   ],
 
   sockets: [
     {
-      id: "tool", title: "+ New Tool", path: "@register_tool",
+      id: "tool", title: "Add tool", path: "@register_tool",
       icon: "M6 18L18 6M8 6h10v10",
       code: `import x_harness as xh
 
 @xh.register_tool(category="geometry")
 def grasp_yaw(camera, mask):
-    """Principal grasp angle (deg) from mask + depth."""
+    """Principal grasp angle (deg) from mask and depth."""
     obb = xh.tools.toolbox.object_obb_3d(camera, mask)
     return obb["grasp_yaw_deg"] if obb["ok"] else None`
     },
     {
-      id: "policy", title: "+ New Policy", path: "predict(obs, instr)",
+      id: "policy", title: "Add policy", path: "predict(obs, instr)",
       icon: "M4 12h16M12 4v16",
       code: `def my_policy(obs, instruction):
     return [dx, dy, dz, gripper_open]  # (D,) or (N, D)
 
-# In-process OR serve over HTTP (/act, /reset, /health):
+# In-process or serve over HTTP (/act, /reset, /health):
 bench = xh.make_benchmark("mock", policy=my_policy)
 # CLI: xharness serve-policy --policy mock --port 8000`
     },
     {
-      id: "bench", title: "+ New Benchmark", path: "_template/",
+      id: "bench", title: "Add benchmark", path: "_template/",
       icon: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
       code: `# cp -r x_harness/benchmarks/_template x_harness/benchmarks/my_robot
 class MyEpisode(xh.Episode):
@@ -197,14 +204,14 @@ class MyEpisode(xh.Episode):
         return self._step_sim(clean)`
     },
     {
-      id: "form", title: "+ Code Form", path: "program/forms.py",
+      id: "form", title: "Add code form", path: "program/forms.py",
       icon: "M4 7h16M4 12h10M4 17h13",
-      code: `# 6 built-in forms: freeform, coro, rules, bt, pddl, rekep
+      code: `# Six built-in forms: freeform, coro, rules, bt, pddl, rekep
 host = xh.ProgramHost(source, form="bt")
 # Extend: add interpreter class + GUIDE[name] in forms.py`
     },
     {
-      id: "rescue", title: "+ Rescue Trigger", path: "harness/rescue.py",
+      id: "rescue", title: "Add rescue trigger", path: "harness/rescue.py",
       icon: "M12 3L2 20h20L12 3zM12 10v4M12 17h.01",
       code: `class ForceWatchdog(xh.Watchdog):
     def observe(self, outcome, obs, step_lim=None):
@@ -214,33 +221,82 @@ host = xh.ProgramHost(source, form="bt")
     },
   ],
 
-  gates: [
-    { num: 1, name: "Dry-Run", sub: "0 motion" },
-    { num: 2, name: "Confirm", sub: "OPEN/START" },
-    { num: 3, name: "Localhost", sub: "127.0.0.1" },
-    { num: 4, name: "Pin Hash", sub: "ckpt+norm" },
-    { num: 5, name: "Chunk", sub: "<=1.0 rad" },
-    { num: 6, name: "30 Hz", sub: "hold trap" },
-    { num: 7, name: "Mask", sub: "exit 2" },
-  ],
+  recipeBases: {
+    id: {
+      label: "In-dist VLA",
+      action: "Direct VLA passthrough (keep peak trained accuracy)",
+      actionTk: "T5",
+      evidence: "LIBERO Std 97.2% · zero code overhead",
+      hasPolicy: true,
+      inDist: true,
+      needsLogic: false,
+      evolveSummary: "Policy-alone wrapper baseline (0 rounds needed)",
+    },
+    shift: {
+      label: "VLA + shift / memory",
+      action: "Stateful policy code sending 2D-marked sub-goals to VLA",
+      actionTk: "T1",
+      evidence: "LIBERO-PRO 58.6% -> 95.4% · RoboMME 50.0% -> 89.7%",
+      hasPolicy: true,
+      inDist: false,
+      needsLogic: true,
+      evolveSummary: "4 to 8 gated rounds on train seeds (max 2 regressions)",
+    },
+    novla: {
+      label: "No VLA (3D depth)",
+      action: "RGB-D perception tools (3D OBB) driving motion primitives",
+      actionTk: "T2",
+      evidence: "ManiSkill3 89.3% with zero base policy (accurate depth)",
+      hasPolicy: false,
+      inDist: false,
+      needsLogic: true,
+      evolveSummary: "4 to 8 gated rounds + ToolBank on train seeds",
+    },
+  },
+  recipeVlms: {
+    frontier: {
+      form: "freeform",
+      formLabel: "Free-form Python (avoids -3.0 to -5.9 pp template tax)",
+      modelHint: "claude-opus",
+      effort: "high",
+    },
+    light: {
+      form: "bt",
+      formLabel: "Structured template: bt / rules / coro (+7.6 pp lift)",
+      modelHint: "gemini-flash",
+      effort: "medium",
+    },
+  },
+  recipeTiers: {
+    offline: {
+      label: "Offline frozen code · 16.7 to 25 Hz · 0 test-time VLM calls",
+      short: "Offline (0 calls)",
+      evidenceDelta: "Native control rate · zero API wait",
+    },
+    semi: {
+      label: "Semi-online Watchdog rescue · native Hz + <=24 rescue turns on faults",
+      short: "Semi-online rescue",
+      evidenceDelta: "RoboCasa pool 65.6% -> 77.3% (+11.7 pp)",
+    },
+  },
 
   videos: [
-    { cat: "robocasa", title: "Load Dishwasher", bench: "RoboCasa365", policy: "Awomo-0.5I", speed: "10×", tag: "T5 · Shift", src: "assets/videos/pairs/LoadDishwasher.mp4", poster: "assets/posters/robocasa_load_dishwasher.jpg" },
-    { cat: "robocasa", title: "Steam In Microwave", bench: "RoboCasa365", policy: "Awomo-0.5I", speed: "12×", tag: "T6 · Evolve", src: "assets/videos/pairs/SteamInMicrowave.mp4", poster: "assets/posters/robocasa_steam_in_microwave.jpg" },
-    { cat: "robocasa", title: "Store Leftovers", bench: "RoboCasa365", policy: "Awomo-0.5I", speed: "12×", tag: "T7 · Rescue", src: "assets/videos/pairs/StoreLeftoversInBowl.mp4", poster: "assets/posters/robocasa_store_leftovers_in_bowl.jpg" },
-    { cat: "robocasa", title: "Wash Fruit Colander", bench: "RoboCasa365", policy: "Awomo-0.5I", speed: "12×", tag: "T5 · Sub-goal", src: "assets/videos/pairs/WashFruitColander.mp4", poster: "assets/posters/robocasa_wash_fruit_colander.jpg" },
-    { cat: "robodojo", title: "Play Tic-Tac-Toe", bench: "RoboDojo", policy: "WALL-OSS-1.0-lite", speed: "5×", tag: "T5 · Logic", src: "assets/videos/pairs/play_tic_tac_toe.mp4", poster: "assets/posters/robodojo_play_tic_tac_toe.jpg" },
-    { cat: "robodojo", title: "Plug In Charger", bench: "RoboDojo", policy: "WALL-OSS-1.0-lite", speed: "2×", tag: "T7 · Rescue", src: "assets/videos/pairs/plug_in_charger.mp4", poster: "assets/posters/robodojo_plug_in_charger.jpg" },
-    { cat: "robodojo", title: "Align Blocks", bench: "RoboDojo", policy: "WALL-OSS-1.0-lite", speed: "1×", tag: "T6 · Evolve", src: "assets/videos/pairs/align_blocks.mp4", poster: "assets/posters/robodojo_align_blocks.jpg" },
-    { cat: "robodojo", title: "Play Xylophone", bench: "RoboDojo", policy: "WALL-OSS-1.0-lite", speed: "3×", tag: "T1 · 3D Code", src: "assets/videos/pairs/play_Xylophone.mp4", poster: "assets/posters/robodojo_play_xylophone.jpg" },
-    { cat: "robodojo", title: "Pour By Language", bench: "RoboDojo", policy: "WALL-OSS-1.0-lite", speed: "4×", tag: "T5 · Shift", src: "assets/videos/pairs/pour_by_language.mp4", poster: "assets/posters/robodojo_pour_by_language.jpg" },
-    { cat: "robodojo", title: "Push-T", bench: "RoboDojo", policy: "WALL-OSS-1.0-lite", speed: "3×", tag: "T3 · Closed Loop", src: "assets/videos/pairs/push_T.mp4", poster: "assets/posters/robodojo_push_t.jpg" },
-    { cat: "real_yam", title: "Bean Scoop (1 Blink)", bench: "Real YAM", policy: "Adapted pi0.5", speed: "Live", tag: "Real Hardware", src: "assets/videos/real_yam/bean_scooping_1blink.mp4", poster: "assets/posters/yam_bean_scooping_1_blink.jpg" },
-    { cat: "real_yam", title: "Bean Scoop (3 Blinks)", bench: "Real YAM", policy: "Adapted pi0.5", speed: "Live", tag: "Real Hardware", src: "assets/videos/real_yam/bean_scooping_3blink.mp4", poster: "assets/posters/yam_bean_scooping_3_blinks.jpg" },
+    { cat: "robocasa", title: "Load Dishwasher", bench: "RoboCasa365", policy: "Awomo-0.5I", speed: "10×", seed: "Seed #5", tag: "Shift routing", isPair: true, leftShort: "Base · Fail", rightShort: "X-Harness · 15/20", leftLbl: "Awomo-0.5I Alone · Fail", rightLbl: "X-Harness · 15/20 Pass", src: "assets/videos/pairs/LoadDishwasher.mp4", poster: "assets/posters/robocasa_load_dishwasher.jpg" },
+    { cat: "robocasa", title: "Steam In Microwave", bench: "RoboCasa365", policy: "Awomo-0.5I", speed: "12×", seed: "Seed #0", tag: "Gated evolution", isPair: true, leftShort: "Base · Fail", rightShort: "X-Harness · 20/20", leftLbl: "Awomo-0.5I Alone · Fail", rightLbl: "X-Harness · 20/20 Pass", src: "assets/videos/pairs/SteamInMicrowave.mp4", poster: "assets/posters/robocasa_steam_in_microwave.jpg" },
+    { cat: "robocasa", title: "Store Leftovers", bench: "RoboCasa365", policy: "Awomo-0.5I", speed: "12×", seed: "Seed #7", tag: "Watchdog rescue", isPair: true, leftShort: "Base · Fail", rightShort: "X-Harness · 12/20", leftLbl: "Awomo-0.5I Alone · Fail", rightLbl: "X-Harness · 12/20 Pass", src: "assets/videos/pairs/StoreLeftoversInBowl.mp4", poster: "assets/posters/robocasa_store_leftovers_in_bowl.jpg" },
+    { cat: "robocasa", title: "Wash Fruit Colander", bench: "RoboCasa365", policy: "Awomo-0.5I", speed: "12×", seed: "Seed #3", tag: "Sub-goal control", isPair: true, leftShort: "Base · Fail", rightShort: "X-Harness · 14/20", leftLbl: "Awomo-0.5I Alone · Fail", rightLbl: "X-Harness · 14/20 Pass", src: "assets/videos/pairs/WashFruitColander.mp4", poster: "assets/posters/robocasa_wash_fruit_colander.jpg" },
+    { cat: "robodojo", title: "Play Tic-Tac-Toe", bench: "RoboDojo", policy: "WALL-OSS-1.0-lite", speed: "5×", seed: "Layout #20", tag: "Symbolic logic", isPair: true, leftShort: "Base · Fail", rightShort: "X-Harness · 19/20", leftLbl: "WALL-OSS-1.0-lite · Fail", rightLbl: "X-Harness · 19/20 Pass", src: "assets/videos/pairs/play_tic_tac_toe.mp4", poster: "assets/posters/robodojo_play_tic_tac_toe.jpg" },
+    { cat: "robodojo", title: "Plug In Charger", bench: "RoboDojo", policy: "WALL-OSS-1.0-lite", speed: "2×", seed: "Layout #20", tag: "Watchdog rescue", isPair: true, leftShort: "Base · Fail", rightShort: "X-Harness · 17/20", leftLbl: "WALL-OSS-1.0-lite · Fail", rightLbl: "X-Harness · 17/20 Pass", src: "assets/videos/pairs/plug_in_charger.mp4", poster: "assets/posters/robodojo_plug_in_charger.jpg" },
+    { cat: "robodojo", title: "Align Blocks", bench: "RoboDojo", policy: "WALL-OSS-1.0-lite", speed: "1×", seed: "Layout #20", tag: "Gated evolution", isPair: true, leftShort: "Base · Fail", rightShort: "X-Harness · 20/20", leftLbl: "WALL-OSS-1.0-lite · Fail", rightLbl: "X-Harness · 20/20 Pass", src: "assets/videos/pairs/align_blocks.mp4", poster: "assets/posters/robodojo_align_blocks.jpg" },
+    { cat: "robodojo", title: "Play Xylophone", bench: "RoboDojo", policy: "WALL-OSS-1.0-lite", speed: "3×", seed: "Layout #21", tag: "3D perception code", isPair: true, leftShort: "Base · Fail", rightShort: "X-Harness · 19/20", leftLbl: "WALL-OSS-1.0-lite · Fail", rightLbl: "X-Harness · 19/20 Pass", src: "assets/videos/pairs/play_Xylophone.mp4", poster: "assets/posters/robodojo_play_xylophone.jpg" },
+    { cat: "robodojo", title: "Pour By Language", bench: "RoboDojo", policy: "WALL-OSS-1.0-lite", speed: "4×", seed: "Layout #20", tag: "Shift routing", isPair: true, leftShort: "Base · Fail", rightShort: "X-Harness · 20/20", leftLbl: "WALL-OSS-1.0-lite · Fail", rightLbl: "X-Harness · 20/20 Pass", src: "assets/videos/pairs/pour_by_language.mp4", poster: "assets/posters/robodojo_pour_by_language.jpg" },
+    { cat: "robodojo", title: "Push-T", bench: "RoboDojo", policy: "WALL-OSS-1.0-lite", speed: "3×", seed: "Layout #20", tag: "Closed loop", isPair: true, leftShort: "Base · Fail", rightShort: "X-Harness · 20/20", leftLbl: "WALL-OSS-1.0-lite · Fail", rightLbl: "X-Harness · 20/20 Pass", src: "assets/videos/pairs/push_T.mp4", poster: "assets/posters/robodojo_push_t.jpg" },
+    { cat: "real_yam", title: "Bean Scoop (1 Blink)", bench: "Real YAM", policy: "Adapted π0.5", speed: "Live", seed: "1 Blink", tag: "Real hardware", isPair: false, leftShort: "Real YAM", rightShort: "Pass", leftLbl: "Real Bimanual YAM · 1 Blink", rightLbl: "Pass", src: "assets/videos/real_yam/bean_scooping_1blink.mp4", poster: "assets/posters/yam_bean_scooping_1_blink.jpg" },
+    { cat: "real_yam", title: "Bean Scoop (3 Blinks)", bench: "Real YAM", policy: "Adapted π0.5", speed: "Live", seed: "3 Blinks", tag: "Real hardware", isPair: false, leftShort: "Real YAM", rightShort: "Pass", leftLbl: "Real Bimanual YAM · 3 Blinks", rightLbl: "Pass", src: "assets/videos/real_yam/bean_scooping_3blink.mp4", poster: "assets/posters/yam_bean_scooping_3_blinks.jpg" },
   ],
 
   table2: {
-    topTitle: "Single-VLM Offline Recipe (8 Benchmarks · 267 Tasks)",
+    topTitle: "Single-VLM offline recipe across 8 benchmarks (267 tasks)",
     top: [
       { name: "RoboMME (16)", vla: "MME-VLA†", official: 44.5, rerun: 50.0, flash: 64.7, sonnet: 77.8, opus: 89.7, gain: 39.7, best: "opus" },
       { name: "LIBERO-PRO (40×4)", vla: "pi0.5", official: null, rerun: 58.6, flash: 82.2, sonnet: 89.3, opus: 95.4, gain: 36.8, best: "opus" },
@@ -254,7 +310,7 @@ host = xh.ProgramHost(source, form="bt")
       { name: "SimplerEnv (6)", vla: "pi0", official: null, rerun: 57.5, flash: 83.3, sonnet: 93.3, opus: 82.5, gain: 25.0, best: "sonnet" },
       { name: "ManiSkill3 (14)", vla: "none§", official: null, rerun: null, flash: 69.6, sonnet: 81.8, opus: 89.3, gain: null, best: "opus" },
     ],
-    bottomTitle: "Stronger Base Policies & 3-VLM Pool Scaling",
+    bottomTitle: "Stronger base policies and three-VLM pool scaling",
     bottom: [
       { name: "RoboCasa (50) · Argon", vla: "Awomo-0.5I¶", official: 64.4, offline: 65.0, semi: 65.7, full: 75.2, gain: 10.8, best: "full" },
       { name: "RoboCasa (50) · Pool", vla: "Awomo-0.5I¶", official: 64.4, offline: 65.6, semi: 77.3, full: null, gain: 12.9, best: "semi" },
@@ -263,30 +319,35 @@ host = xh.ProgramHost(source, form="bt")
       { name: "RoboDojo (42) · Pool", vla: "WALL-OSS¶", official: 35.0, offline: 57.0, semi: 62.2, full: null, gain: 27.2, best: "semi" },
     ],
     footnotes: [
-      "† Harness calls sub-goal MME-VLA; Official/Rerun use strongest memory variant.",
-      "‡ RoboCasa official 16.9 covers all 50 tasks (Rerun 23.1; full-body 36.0 Opus Offline).",
-      "§ ManiSkill3 runs 3D primitives only (no base policy).",
+      "† Harness calls sub-goal MME-VLA; Official and Rerun use the strongest memory variant.",
+      "‡ RoboCasa official 16.9 covers all 50 tasks (Rerun 23.1; full-body 36.0 Opus offline).",
+      "§ ManiSkill3 runs 3D primitives only with no base policy.",
       "¶ Official leaderboard reference for matching checkpoints; Pool semi-online uses multi-turn rescue.",
     ],
   },
 
   quickstart: {
     cli: `git clone https://github.com/google-research/x-as-policies.git
-cd x-as-policies && pip install -e .    # numpy only
+cd x-as-policies && pip install -e .   # numpy only
 
 xharness list
-xharness run --program programs/mock/pick_cube/paper_example.py
-xharness run --program programs/mock/button_unmask_swap/reference.py \\
-             --split test --allow-test`,
+xharness run \\
+  --program programs/mock/pick_cube/paper_example.py
+xharness run \\
+  --program programs/mock/button_unmask_swap/reference.py \\
+  --split test --allow-test`,
     sdk: `import x_harness as xh
 
 bench = xh.make_benchmark("mock")
-vlm = xh.make_vlm("anthropic", model="claude-...", effort="high")
-res = xh.EvolutionLoop(bench, "button_unmask_swap", vlm, rounds=8).run()
+vlm = xh.make_vlm("anthropic", model="claude-...",
+                  effort="high")
+res = xh.EvolutionLoop(
+    bench, "button_unmask_swap", vlm, rounds=8
+).run()
 print(res["evaluation"]["rate"])`,
     agent: `# Point your AI coding agent at two files:
-#   AGENTS.md             -> 11 non-negotiable invariants
-#   docs/AGENT_HANDOFF.md -> exact schemas + 7 step-by-step playbooks
+#   AGENTS.md             -> 11 architectural invariants
+#   docs/AGENT_HANDOFF.md -> exact schemas and 7 playbooks
 
 pytest -q && python scripts/render_tables.py --check`,
   },

@@ -1,9 +1,165 @@
-// X-Harness Visual-First App Controller
+// X-Harness Fused Frontier Lab App Controller
 (() => {
   const D = window.XH_DATA;
   const L = window.XH_LABS;
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => Array.from(document.querySelectorAll(s));
+
+  // ---- Scroll-aware Floating Glass Nav, Spring Nav Pill & Scroll-Spy ----
+  const topbar = $("#topbar");
+  const scrollBar = $("#scroll-progress");
+  const navWrap = $("#nav-links");
+  const navThumb = $("#nav-thumb");
+  const navLinks = $$(".nav-links a");
+  const spySections = navLinks
+    .map((a) => ({ a, el: $(a.getAttribute("href")) }))
+    .filter((x) => x.el);
+  let hoveredNav = null;
+  let activeNavEl = null;
+
+  function moveNavThumb(target) {
+    if (!navThumb || !navWrap) return;
+    if (!target || !target.offsetWidth) {
+      navThumb.style.opacity = "0";
+      return;
+    }
+    navThumb.style.opacity = "1";
+    navThumb.style.width = `${target.offsetWidth}px`;
+    navThumb.style.height = `${target.offsetHeight}px`;
+    navThumb.style.transform = `translate3d(${target.offsetLeft}px, ${target.offsetTop}px, 0)`;
+  }
+
+  navLinks.forEach((a) => {
+    a.addEventListener("mouseenter", () => {
+      hoveredNav = a;
+      moveNavThumb(a);
+    });
+  });
+  if (navWrap) {
+    navWrap.addEventListener("mouseleave", () => {
+      hoveredNav = null;
+      moveNavThumb(activeNavEl);
+    });
+  }
+
+  function syncHeader() {
+    const y = window.scrollY;
+    const wasScrolled = topbar.classList.contains("is-scrolled");
+    topbar.classList.toggle("is-scrolled", y > 16);
+    if (scrollBar) {
+      const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      scrollBar.style.width = `${Math.min(100, Math.max(0, (y / maxScroll) * 100)).toFixed(2)}%`;
+    }
+    const probe = y + 210;
+    let current = null;
+    for (const s of spySections) {
+      if (s.el.offsetTop <= probe) current = s.a;
+    }
+    activeNavEl = y > 120 ? current : null;
+    navLinks.forEach((a) => a.classList.toggle("is-active", a === activeNavEl));
+    if (wasScrolled !== topbar.classList.contains("is-scrolled")) {
+      requestAnimationFrame(() => moveNavThumb(hoveredNav || activeNavEl));
+    } else {
+      moveNavThumb(hoveredNav || activeNavEl);
+    }
+  }
+  window.addEventListener("scroll", syncHeader, { passive: true });
+  window.addEventListener("resize", syncHeader, { passive: true });
+  syncHeader();
+
+  // ---- Smooth Count-Up KPI & Compute Metrics on Load ----
+  $$("[data-count]").forEach((el, idx) => {
+    const target = Number(el.dataset.count);
+    const prefix = el.dataset.prefix || "";
+    const suffix = el.dataset.suffix || "";
+    const useComma = el.dataset.comma === "1";
+    const fmt = (n) => `${prefix}${useComma ? n.toLocaleString("en-US") : n}${suffix}`;
+    const dur = 940 + (idx % 4) * 85;
+    const t0 = performance.now() + 180;
+    function tick(now) {
+      const p = Math.min(1, Math.max(0, (now - t0) / dur));
+      const eased = 1 - Math.pow(1 - p, 3);
+      const val = Math.round(target * eased);
+      el.textContent = fmt(val);
+      if (p < 1) requestAnimationFrame(tick);
+      else el.textContent = fmt(target);
+    }
+    requestAnimationFrame(tick);
+  });
+
+  // ---- Spring-Sliding Apple Pill Thumb Controller for All .seg Trays ----
+  function syncSeg(seg, instant) {
+    if (!seg) return;
+    const active = seg.querySelector(".seg-btn.active");
+    if (!active || !active.offsetWidth) return;
+    let thumb = seg.querySelector(":scope > .seg-thumb");
+    if (!thumb) {
+      thumb = document.createElement("span");
+      thumb.className = "seg-thumb no-anim";
+      thumb.setAttribute("aria-hidden", "true");
+      seg.prepend(thumb);
+      seg.classList.add("has-thumb");
+      instant = true;
+    }
+    if (instant) thumb.classList.add("no-anim");
+    else thumb.classList.remove("no-anim");
+    thumb.style.width = `${active.offsetWidth}px`;
+    thumb.style.height = `${active.offsetHeight}px`;
+    thumb.style.transform = `translate3d(${active.offsetLeft}px, ${active.offsetTop}px, 0)`;
+    if (instant) {
+      thumb.offsetWidth;
+      thumb.classList.remove("no-anim");
+    }
+  }
+  function syncAllSegs(instant) {
+    $$(".seg").forEach((s) => syncSeg(s, instant));
+  }
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest(".seg-btn");
+    if (btn) {
+      const seg = btn.closest(".seg");
+      requestAnimationFrame(() => syncSeg(seg, false));
+    }
+  });
+  window.addEventListener("resize", () => syncAllSegs(true), { passive: true });
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => syncAllSegs(true));
+  }
+
+  // ---- Pointer-Tracking Radial Spotlight Sheen ----
+  document.addEventListener("pointermove", (e) => {
+    const card = e.target.closest(".socket-btn, .tk-cell, .vid-box, .cinema-pill");
+    if (!card) return;
+    const r = card.getBoundingClientRect();
+    card.style.setProperty("--mx", `${(e.clientX - r.left).toFixed(1)}px`);
+    card.style.setProperty("--my", `${(e.clientY - r.top).toFixed(1)}px`);
+  }, { passive: true });
+
+  // ---- Gentle Apple Scroll Reveals (never hides Hero or leaves skipped sections hidden) ----
+  const reveals = $$(".reveal");
+  function flushVisibleReveals() {
+    const cutoff = window.innerHeight * 0.98;
+    reveals.forEach((el) => {
+      if (!el.classList.contains("is-visible") && el.getBoundingClientRect().top <= cutoff) {
+        el.classList.add("is-visible");
+      }
+    });
+  }
+  if ("IntersectionObserver" in window) {
+    const revealIo = new IntersectionObserver((entries) => {
+      entries.forEach((en) => {
+        if (en.isIntersecting || en.boundingClientRect.top <= window.innerHeight) {
+          en.target.classList.add("is-visible");
+          revealIo.unobserve(en.target);
+        }
+      });
+    }, { threshold: 0.02, rootMargin: "0px 0px -16px 0px" });
+    reveals.forEach((el) => revealIo.observe(el));
+    window.addEventListener("scroll", flushVisibleReveals, { passive: true });
+    flushVisibleReveals();
+  } else {
+    reveals.forEach((el) => el.classList.add("is-visible"));
+  }
 
   // ---- Theme Toggle ----
   const themeBtn = $("#theme-toggle");
@@ -22,8 +178,18 @@
     lbCap.textContent = cap;
     lb.classList.add("open");
   }
-  function openVideo(src, cap) {
-    lbMedia.innerHTML = `<video src="${src}" controls autoplay loop muted playsinline></video>`;
+  function glassRowHtml(isPair, leftText, rightText, compact) {
+    const leftDot = isPair ? `<span class="glass-dot fail"></span>` : `<span class="glass-dot live"></span>`;
+    return `
+      <div class="vid-glass-row${compact ? " is-compact" : ""}" aria-hidden="true">
+        <span class="vid-glass-pill">${leftDot}${escapeHtml(leftText)}</span>
+        <span class="vid-glass-pill"><span class="glass-dot pass"></span>${escapeHtml(rightText)}</span>
+      </div>`;
+  }
+
+  function openVideo(src, cap, isPair, leftLbl, rightLbl) {
+    const badgeHtml = leftLbl && rightLbl ? glassRowHtml(isPair, leftLbl, rightLbl, false) : "";
+    lbMedia.innerHTML = `<video src="${src}" controls autoplay loop muted playsinline></video>${badgeHtml}`;
     const v = lbMedia.querySelector("video");
     if (v) v.playbackRate = 1.5;
     lbCap.textContent = cap;
@@ -39,59 +205,75 @@
 
   // ---- Act 1: Hero Live Video Cinema ----
   const heroVideo = $("#hero-video");
+  const heroStage = $("#cinema-stage");
+  const heroGlassRow = $("#hero-glass-row");
   const heroPills = $("#hero-video-pills");
-  const heroSpeedBtn = $("#hero-speed-btn");
-  const speeds = [1, 1.5, 2];
-  let speedIdx = 1;
+  let heroSpeed = 1.5;
 
+  let heroLoadedOnce = false;
   function loadHeroClip(idx) {
     const clip = D.featuredVideos[idx];
+    if (heroLoadedOnce) {
+      heroVideo.classList.add("is-switching");
+      const clearFade = () => heroVideo.classList.remove("is-switching");
+      heroVideo.addEventListener("loadeddata", clearFade, { once: true });
+      setTimeout(clearFade, 220);
+    }
+    heroLoadedOnce = true;
+    if (heroStage) {
+      heroStage.classList.remove("ar-dojo", "ar-casa", "ar-yam");
+      heroStage.classList.add(clip.cat === "robocasa" ? "ar-casa" : clip.cat === "real_yam" ? "ar-yam" : "ar-dojo");
+    }
     heroVideo.poster = clip.poster;
     heroVideo.src = clip.src;
-    heroVideo.playbackRate = speeds[speedIdx];
+    heroVideo.playbackRate = heroSpeed;
     heroVideo.play().catch(() => {});
-    $("#hero-video-bench").textContent = clip.bench;
-    $("#hero-video-tag").textContent = clip.tag;
     $("#hero-video-title").textContent = clip.title;
+    $("#hero-video-sub").textContent = `${clip.bench} · ${clip.seed}`;
+    if (heroGlassRow) {
+      const leftDot = clip.isPair ? `<span class="glass-dot fail"></span>` : `<span class="glass-dot live"></span>`;
+      heroGlassRow.innerHTML = `
+        <span class="vid-glass-pill">${leftDot}${escapeHtml(clip.leftLbl)}</span>
+        <span class="vid-glass-pill"><span class="glass-dot pass"></span>${escapeHtml(clip.rightLbl)}</span>`;
+    }
     heroPills.querySelectorAll(".cinema-pill").forEach((p, i) => p.classList.toggle("active", i === idx));
   }
   heroPills.innerHTML = D.featuredVideos.map((v, i) => `
     <button class="cinema-pill${i === 0 ? " active" : ""}" data-i="${i}" type="button">
       <img class="cinema-thumb" src="${v.poster}" alt="${v.title}" loading="eager" />
       <span class="cinema-thumb-lbl">${v.title}</span>
-    </button>`
-  ).join("");
+    </button>`).join("");
   heroPills.querySelectorAll(".cinema-pill").forEach((b) => {
     b.onclick = () => loadHeroClip(Number(b.dataset.i));
   });
-  heroSpeedBtn.onclick = () => {
-    speedIdx = (speedIdx + 1) % speeds.length;
-    heroVideo.playbackRate = speeds[speedIdx];
-    heroSpeedBtn.textContent = `${speeds[speedIdx]}×`;
-  };
+  $$("#hero-speed-seg .seg-btn").forEach((b) => {
+    b.onclick = () => {
+      heroSpeed = Number(b.dataset.speed);
+      heroVideo.playbackRate = heroSpeed;
+      $$("#hero-speed-seg .seg-btn").forEach((x) => x.classList.toggle("active", x === b));
+    };
+  });
   loadHeroClip(0);
 
   // ---- Act 2: Living 6-Layer Architecture ----
   const archSvg = $("#arch-svg");
   const layerDrawer = $("#layer-drawer");
-  let currentLayer = "L1";
 
   function renderLayerDrawer(id) {
-    currentLayer = id;
     const item = D.layers[id];
     $$(".node").forEach((n) => n.classList.toggle("is-selected", n.dataset.layer === id));
     layerDrawer.innerHTML = `
-      <div class="drawer-top">
-        <span class="drawer-id ${item.tone}">${item.id}</span>
-        <div class="drawer-tks">
-          ${item.takeaways.map((tk) => `<button class="tk-jump" data-tk="${tk}" type="button">Jump → ${tk}</button>`).join("")}
+      <div class="insp-head">
+        <span class="insp-layer ${item.tone}">${item.id}</span>
+        <div class="insp-jumps">
+          ${item.takeaways.map((tk) => `<button class="text-action tk-jump" data-tk="${tk}" type="button">Inspect ${tk} in lab &rarr;</button>`).join("")}
         </div>
       </div>
-      <h3 class="drawer-title">${item.title}</h3>
-      <p class="drawer-line">${item.line}</p>
-      <div class="swap-slot"><strong>Swap: ${item.slot}</strong><span>${item.file}</span></div>
-      <div class="code-card">
-        <div class="code-card-bar">
+      <h3>${item.title}</h3>
+      <p class="insp-line">${item.line}</p>
+      <div class="insp-slot"><strong>${item.slot}</strong><span>${item.file}</span></div>
+      <div class="code-sheet">
+        <div class="code-bar">
           <span class="code-label">${item.file}</span>
           <button class="copy-btn" id="drawer-copy" type="button">Copy</button>
         </div>
@@ -108,7 +290,10 @@
     if (dc) dc.onclick = () => copyText(item.code, dc);
   }
 
+  let currentPresetKey = "shifted_vla";
+
   function applyPreset(key) {
+    currentPresetKey = key;
     const p = D.presets[key];
     $("#preset-badge").textContent = p.badge;
     const activeSet = new Set(p.activeNodes);
@@ -119,6 +304,12 @@
       c.classList.toggle("is-dim", !hotSet.has(c.id));
     });
     L.setHotConduits(p.hotConduits);
+    const r = p.recipe;
+    $("#arch-recipe-strip").innerHTML = `
+      <div class="ar-cell"><span class="ar-lbl">Action &middot; T1/T5</span><span class="ar-val blue">${r.action}</span></div>
+      <div class="ar-cell"><span class="ar-lbl">Code form &middot; T4</span><span class="ar-val">${r.form}</span></div>
+      <div class="ar-cell"><span class="ar-lbl">Evolution &middot; T6</span><span class="ar-val teal">${r.evolve}</span></div>
+      <div class="ar-cell"><span class="ar-lbl">Runtime &middot; T3/T7</span><span class="ar-val ${r.runtime.includes("Rescue") ? "amber" : "teal"}">${r.runtime}</span></div>`;
   }
 
   $$(".node").forEach((n) => {
@@ -134,10 +325,15 @@
   L.initArchParticles(archSvg);
   applyPreset("shifted_vla");
   renderLayerDrawer("L1");
-  $("#arch-fig-btn").onclick = () => openImage("assets/figures/fig2_harness.png", "Figure 2: Six-Layer X-Harness Architecture");
-  $("#results-fig-btn").onclick = () => openImage("assets/figures/fig1_overview.png", "Figure 1: X-Harness Study Overview Across 8 Benchmarks & 470K+ Rollouts");
+  $("#arch-customize-btn").onclick = () => {
+    const cfg = D.presets[currentPresetKey].cfg;
+    setRecipeState(cfg.base, cfg.vlm, cfg.tier);
+    $("#recipe-configurator").scrollIntoView({ behavior: "smooth" });
+  };
+  $("#arch-fig-btn").onclick = () => openImage("assets/figures/fig2_harness.png", "Figure 2: Six-layer X-Harness architecture");
+  $("#results-fig-btn").onclick = () => openImage("assets/figures/fig1_overview.png", "Figure 1: X-Harness study overview across 8 benchmarks and 470,000+ rollouts");
 
-  // ---- Act 3: Seven Takeaways Visual Lab (+ All 7 Scannable Overview) ----
+  // ---- Act 3: Seven Takeaways Live Lab + All-Seven Hairline Index ----
   const tkNav = $("#tk-nav");
   const labShell = $("#lab-shell");
   const tkOverviewGrid = $("#tk-overview-grid");
@@ -149,9 +345,9 @@
   let labMode = "focus";
 
   tkNav.innerHTML = D.takeaways.map((t, i) =>
-    `<button class="tk-tab${i === 0 ? " active" : ""}" data-id="${t.id}" type="button"><code>${t.id}</code>${t.short}</button>`
+    `<button class="u-tab${i === 0 ? " active" : ""}" data-id="${t.id}" type="button"><span class="u-tab-id">${t.id}</span>${t.short}</button>`
   ).join("");
-  tkNav.querySelectorAll(".tk-tab").forEach((b) => {
+  tkNav.querySelectorAll(".u-tab").forEach((b) => {
     b.onclick = () => {
       if (labMode !== "focus") setLabMode("focus");
       selectTakeaway(b.dataset.id);
@@ -160,25 +356,22 @@
 
   function renderOverviewGrid() {
     tkOverviewGrid.innerHTML = D.takeaways.map((tk, idx) => `
-      <article class="tk-card${idx === D.takeaways.length - 1 ? " tk-card-wide" : ""}" data-id="${tk.id}">
-        <div class="tk-card-vis">${L.miniTakeawaySvg(tk.id)}</div>
-        <div class="tk-card-body">
-          <div class="tk-card-top">
-            <div class="tk-card-id-wrap">
-              <span class="lab-id">${tk.id}</span>
-              <span class="tk-card-track">${tk.track.split("·")[0].trim()}</span>
-            </div>
-            <span class="tk-card-big">${tk.big}</span>
+      <article class="tk-cell${idx === D.takeaways.length - 1 ? " tk-cell-wide" : ""}" data-id="${tk.id}">
+        <div class="tk-cell-vis">${L.miniTakeawaySvg(tk.id)}</div>
+        <div class="tk-cell-body">
+          <div class="tk-cell-top">
+            <span class="tk-cell-id">${tk.id} &middot; ${tk.track}</span>
+            <span class="tk-cell-metric">${tk.big}</span>
           </div>
-          <h3 class="tk-card-title">${tk.title}</h3>
-          <p class="tk-card-brief">${tk.brief}</p>
-          <div class="tk-card-foot">
-            <span class="tk-card-open">Open Interactive Lab &rarr;</span>
-            <button class="tk-card-fig" data-fig="${tk.fig}" data-cap="${tk.figCap}" type="button">Figure &#8599;</button>
+          <h3 class="tk-cell-title">${tk.title}</h3>
+          <p class="tk-cell-brief">${tk.brief}</p>
+          <div class="tk-cell-foot">
+            <span class="text-action">Open lab &rarr;</span>
+            <button class="text-action tk-card-fig" data-fig="${tk.fig}" data-cap="${tk.figCap}" type="button">Paper figure &#8599;</button>
           </div>
         </div>
       </article>`).join("");
-    tkOverviewGrid.querySelectorAll(".tk-card").forEach((card) => {
+    tkOverviewGrid.querySelectorAll(".tk-cell").forEach((card) => {
       card.onclick = () => {
         setLabMode("focus");
         selectTakeaway(card.dataset.id);
@@ -195,6 +388,7 @@
   function setLabMode(mode) {
     labMode = mode;
     $$("#lab-mode-toggle .seg-btn").forEach((x) => x.classList.toggle("active", x.dataset.mode === mode));
+    requestAnimationFrame(() => syncSeg($("#lab-mode-toggle"), false));
     if (mode === "all") {
       L.stopLab();
       labShell.hidden = true;
@@ -222,7 +416,7 @@
 
   function selectTakeaway(id) {
     currentTk = id;
-    tkNav.querySelectorAll(".tk-tab").forEach((b) => b.classList.toggle("active", b.dataset.id === id));
+    tkNav.querySelectorAll(".u-tab").forEach((b) => b.classList.toggle("active", b.dataset.id === id));
     renderLabStage();
   }
 
@@ -234,36 +428,37 @@
 
     labRail.innerHTML = `
       <div>
-        <div class="rail-track">${tk.track}</div>
-        <div class="rail-big">${tk.big}</div>
+        <div class="spec-track">${tk.track}</div>
+        <div class="spec-metric">${tk.big}</div>
       </div>
-      <p class="rail-thesis">${tk.thesis}</p>
-      <div class="rail-file">${tk.file}</div>
-      <div class="rail-thumb" id="rail-thumb">
+      <p class="spec-thesis">${tk.thesis}</p>
+      <div class="spec-file">${tk.file}</div>
+      <button class="spec-fig-btn" id="rail-thumb" type="button" aria-label="Zoom ${tk.figCap}">
         <img src="${tk.fig}" alt="${tk.figCap}" loading="lazy" />
-        <span>Zoom Paper Figure</span>
-      </div>`;
+        <span class="spec-fig-cap">Inspect paper figure &#8599;</span>
+      </button>`;
     $("#rail-thumb").onclick = () => openImage(tk.fig, tk.figCap);
 
     if (labView === "sim") {
       L.runLab(tk.id, labViewport, labControls);
+      requestAnimationFrame(() => labControls.querySelectorAll(".seg").forEach((s) => syncSeg(s, true)));
     } else {
       L.stopLab();
       labViewport.innerHTML = `<div class="lab-fig-wrap" id="lab-fig-click"><img src="${tk.fig}" alt="${tk.figCap}" /></div>`;
       $("#lab-fig-click").onclick = () => openImage(tk.fig, tk.figCap);
-      labControls.innerHTML = `<span>${tk.figCap}</span><button class="ctrl-btn" id="lab-zoom" type="button">Full Screen</button>`;
+      labControls.innerHTML = `<span>${tk.figCap}</span><button class="btn-stage-action" id="lab-zoom" type="button">Full screen</button>`;
       $("#lab-zoom").onclick = () => openImage(tk.fig, tk.figCap);
     }
   }
   renderLabStage();
 
-  // ---- Act 4: Plug-In Sockets + 7-Gate Interlock ----
+  // ---- Act 4: Plug-In Sockets + Harness Recipe Configurator ----
   const socketStrip = $("#socket-strip");
   const socketPanel = $("#socket-code-panel");
 
   socketStrip.innerHTML = D.sockets.map((s, i) => `
-    <button class="socket-btn${i === 0 ? " active" : ""}" data-id="${s.id}" type="button">
-      <svg class="socket-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${s.icon}"/></svg>
+    <button class="socket-btn${i === 0 ? " active" : ""}" data-id="${s.id}" style="--stagger:${i}" type="button">
+      <svg class="socket-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${s.icon}"/></svg>
       <strong>${s.title}</strong>
       <code>${s.path}</code>
     </button>`).join("");
@@ -272,8 +467,8 @@
     const s = D.sockets.find((x) => x.id === id);
     socketStrip.querySelectorAll(".socket-btn").forEach((b) => b.classList.toggle("active", b.dataset.id === id));
     socketPanel.innerHTML = `
-      <div class="code-card">
-        <div class="code-card-bar">
+      <div class="code-sheet">
+        <div class="code-bar">
           <span class="code-label">${s.title} &middot; ${s.path}</span>
           <button class="copy-btn" id="sock-copy" type="button">Copy</button>
         </div>
@@ -284,87 +479,206 @@
   socketStrip.querySelectorAll(".socket-btn").forEach((b) => { b.onclick = () => renderSocket(b.dataset.id); });
   renderSocket("tool");
 
-  // 7-Gate Hardware Interlock
-  const gateRail = $("#interlock-rail");
-  const gateStatus = $("#interlock-status");
-  const gateState = D.gates.map(() => true);
+  // ---- Interactive Harness Decision Flowchart & Recipe Configurator ----
+  const decisionSvg = $("#decision-svg");
+  const rcState = { base: "shift", vlm: "frontier", tier: "semi" };
 
-  function renderGates(checkingIdx = -1) {
-    const allOk = gateState.every(Boolean);
-    gateStatus.textContent = allOk ? "MOTION ARMED" : "MOTION BLOCKED";
-    gateStatus.className = `interlock-status ${allOk ? "ok" : "blocked"}`;
-    gateRail.innerHTML = D.gates.map((g, i) => `
-      <button class="gate-node${!gateState[i] ? " fault" : ""}${checkingIdx === i ? " checking" : ""}" data-gi="${i}" type="button">
-        <span class="gate-led"></span>
-        <strong>${g.num} · ${g.name}</strong>
-        <span>${g.sub}</span>
-      </button>`).join("") +
-      `<div class="gate-final${allOk ? "" : " blocked"}">${allOk ? "ARM\nREADY" : "HALTED"}</div>`;
-    gateRail.querySelectorAll(".gate-node").forEach((b) => {
-      b.onclick = () => {
-        const idx = Number(b.dataset.gi);
-        gateState[idx] = !gateState[idx];
-        renderGates();
-      };
+  function jumpToLab(tkId) {
+    setLabMode("focus");
+    selectTakeaway(tkId);
+    $("#lab").scrollIntoView({ behavior: "smooth" });
+  }
+
+  function renderRecipe() {
+    const b = D.recipeBases[rcState.base];
+    const v = D.recipeVlms[rcState.vlm];
+    const tr = D.recipeTiers[rcState.tier];
+
+    // Update control active states + glide spring pill thumbs
+    $$("#rc-base .seg-btn").forEach((el) => el.classList.toggle("active", el.dataset.val === rcState.base));
+    $$("#rc-vlm .seg-btn").forEach((el) => el.classList.toggle("active", el.dataset.val === rcState.vlm));
+    $$("#rc-tier .seg-btn").forEach((el) => el.classList.toggle("active", el.dataset.val === rcState.tier));
+    requestAnimationFrame(() => {
+      syncSeg($("#rc-base"), false);
+      syncSeg($("#rc-vlm"), false);
+      syncSeg($("#rc-tier"), false);
     });
-  }
-  let gateTimer = null;
-  function runGateSequence() {
-    if (gateTimer) clearInterval(gateTimer);
-    let i = 0;
-    gateTimer = setInterval(() => {
-      renderGates(i);
-      if (!gateState[i] || i >= D.gates.length - 1) {
-        clearInterval(gateTimer);
-        gateTimer = null;
-        setTimeout(() => renderGates(-1), 350);
-      }
-      i++;
-    }, 150);
-  }
-  $("#interlock-run").onclick = runGateSequence;
-  renderGates();
 
-  const interlockCard = $(".interlock-card");
-  if (interlockCard && "IntersectionObserver" in window) {
-    const gateObs = new IntersectionObserver((entries) => {
-      if (entries.some((e) => e.isIntersecting)) {
-        gateObs.disconnect();
-        runGateSequence();
+    // Update evidence summary badge
+    $("#recipe-evidence").textContent = rcState.tier === "semi" && rcState.base !== "id"
+      ? `${b.evidence} · ${tr.evidenceDelta}`
+      : b.evidence;
+
+    // Update dynamic Form node label in SVG
+    $("#dn-form-title").textContent = rcState.vlm === "light" ? "Structured template (bt / coro)" : "Free-form Python";
+    $("#dn-form-sub").textContent = rcState.vlm === "light" ? "T4 · +7.6 pp on lighter VLM" : "T4 · Frontier VLM coder";
+
+    // Compute active flowchart nodes & edges
+    const activeNodes = new Set(["dn-root"]);
+    const activeEdges = [];
+    const nodeTones = {};
+
+    if (rcState.base === "id") {
+      activeNodes.add("dn-id");
+      nodeTones["dn-id"] = "tone-teal";
+      activeEdges.push("de-q1-id", "de-id-off");
+      activeNodes.add("dn-offline");
+      nodeTones["dn-offline"] = "tone-teal";
+      if (rcState.tier === "semi") {
+        activeNodes.add("dn-semi");
+        nodeTones["dn-semi"] = "tone-amber";
       }
-    }, { threshold: 0.25 });
-    gateObs.observe(interlockCard);
+    } else {
+      if (rcState.base === "shift") {
+        activeNodes.add("dn-shift");
+        activeEdges.push("de-q1-shift", "de-shift-form");
+      } else {
+        activeNodes.add("dn-novla");
+        activeEdges.push("de-q1-novla", "de-novla-form");
+      }
+      activeNodes.add("dn-form");
+      if (rcState.vlm === "light") nodeTones["dn-form"] = "tone-teal";
+      activeNodes.add("dn-gate");
+      nodeTones["dn-gate"] = "tone-teal";
+      activeEdges.push("de-form-gate");
+
+      if (rcState.tier === "semi") {
+        activeNodes.add("dn-semi");
+        nodeTones["dn-semi"] = "tone-amber";
+        activeEdges.push("de-gate-semi");
+      } else {
+        activeNodes.add("dn-offline");
+        nodeTones["dn-offline"] = "tone-teal";
+        activeEdges.push("de-gate-off");
+      }
+    }
+
+    $$("#decision-svg .df-node").forEach((n) => {
+      n.classList.toggle("is-active", activeNodes.has(n.id));
+      n.classList.remove("tone-teal", "tone-amber");
+      if (nodeTones[n.id]) n.classList.add(nodeTones[n.id]);
+    });
+    const edgeSet = new Set(activeEdges);
+    $$("#decision-svg .df-edge").forEach((e) => e.classList.toggle("is-hot", edgeSet.has(e.id)));
+    L.setHotDecisionEdges(activeEdges);
+
+    // Render 4-axis recipe breakdown
+    const formText = rcState.base === "id"
+      ? "Minimal policy-alone wrapper (no extra code logic)"
+      : v.formLabel;
+    const tierText = rcState.base === "id" && rcState.tier === "semi"
+      ? "Offline passthrough + optional Watchdog fallback on drops"
+      : tr.label;
+
+    $("#recipe-spec").innerHTML = `
+      <div class="rspec-row">
+        <span class="rspec-key">Action interface</span>
+        <span class="rspec-val">${b.action}</span>
+        <button class="rspec-tk" data-tk="${b.actionTk}" type="button">${b.actionTk} &rarr;</button>
+      </div>
+      <div class="rspec-row">
+        <span class="rspec-key">Code form</span>
+        <span class="rspec-val">${formText}</span>
+        <button class="rspec-tk" data-tk="T4" type="button">T4 &rarr;</button>
+      </div>
+      <div class="rspec-row">
+        <span class="rspec-key">Evolution</span>
+        <span class="rspec-val">${b.evolveSummary}</span>
+        <button class="rspec-tk" data-tk="T6" type="button">T6 &rarr;</button>
+      </div>
+      <div class="rspec-row">
+        <span class="rspec-key">Runtime tier</span>
+        <span class="rspec-val">${tierText}</span>
+        <button class="rspec-tk" data-tk="${rcState.tier === "semi" ? "T7" : "T3"}" type="button">${rcState.tier === "semi" ? "T7" : "T3"} &rarr;</button>
+      </div>`;
+    $$("#recipe-spec .rspec-tk").forEach((btn) => {
+      btn.onclick = () => jumpToLab(btn.dataset.tk);
+    });
+
+    // Generate exact runnable x_harness 0.3.0 Python snippet
+    let code = "";
+    if (rcState.base === "id") {
+      code = `import x_harness as xh
+
+rec = xh.recommend_tier(has_policy=True,
+                        in_distribution=True)
+# -> {"tier": "offline", "policy_use": "delegate"}
+bench = xh.make_benchmark("libero", policy="ws://gpu:8000")
+src = open("programs/policy_alone.py").read()
+rep = xh.evaluate(bench, src, task, bench.seeds("train"),
+    tier="${rcState.tier === "semi" ? "semi_online" : "offline"}"${rcState.tier === "semi" ? `, vlm=vlm` : ""})`;
+    } else {
+      const benchLine = rcState.base === "novla"
+        ? `bench = xh.make_benchmark("maniskill3", policy=None)`
+        : `bench = xh.make_benchmark("robocasa", policy="ws://gpu:8000")`;
+      const rescueBlock = rcState.tier === "semi"
+        ? `rescue = xh.Rescue(vlm, mode="full_watchdog", max_turns=24)\nres = xh.run_episode(host, ep, vision, rescue=rescue)`
+        : `res = xh.run_episode(host, ep, vision)  # 25 Hz · 0 calls`;
+      code = `import x_harness as xh
+
+${benchLine}
+vlm = xh.make_vlm("auto", model="${v.modelHint}", effort="${v.effort}")
+out = xh.EvolutionLoop(bench, task, vlm, form="${v.form}",
+    rounds=8, gate=xh.SelectionGate(max_regressions=2)).run()
+host = xh.ProgramHost(out["source"], form="${v.form}")
+${rescueBlock}`;
+    }
+    $("#recipe-code").textContent = code;
   }
 
-  // ---- Act 5: Real Robot Video Wall + Visual Results ----
+  function setRecipeState(base, vlm, tier) {
+    if (base) rcState.base = base;
+    if (vlm) rcState.vlm = vlm;
+    if (tier) rcState.tier = tier;
+    renderRecipe();
+  }
+
+  $$("#rc-base .seg-btn").forEach((b) => { b.onclick = () => setRecipeState(b.dataset.val, null, null); });
+  $$("#rc-vlm .seg-btn").forEach((b) => { b.onclick = () => setRecipeState(null, b.dataset.val, null); });
+  $$("#rc-tier .seg-btn").forEach((b) => { b.onclick = () => setRecipeState(null, null, b.dataset.val); });
+  $("#recipe-copy").onclick = () => copyText($("#recipe-code").textContent, $("#recipe-copy"));
+
+  L.initDecisionParticles(decisionSvg);
+  renderRecipe();
+
+  // ---- Act 5: Frameless Studio Video Wall ----
   const videoGrid = $("#video-grid");
   function renderVideos(cat) {
     const list = cat === "all" ? D.videos : D.videos.filter((v) => v.cat === cat);
-    videoGrid.innerHTML = list.map((v) => `
-      <div class="vid-card" data-src="${v.src}" data-cap="${v.bench} · ${v.title} · ${v.policy} (${v.tag})">
+    videoGrid.classList.toggle("is-yam", cat === "real_yam");
+    videoGrid.innerHTML = list.map((v, i) => {
+      const arCls = v.cat === "robocasa" ? "ar-casa" : v.cat === "robodojo" ? "ar-dojo" : "ar-yam";
+      return `
+      <article class="vid-item" data-idx="${i}" style="--stagger:${Math.min(i, 5)}">
         <div class="vid-box" role="button" tabindex="0" aria-label="Play or pause ${v.title}">
-          <video src="${v.src}" poster="${v.poster}" muted loop playsinline preload="none"></video>
-          <span class="vid-play-pill" aria-hidden="true">&#9654;</span>
+          <div class="vid-stage ${arCls}">
+            <video src="${v.src}" poster="${v.poster}" muted loop playsinline preload="none"></video>
+            ${glassRowHtml(v.isPair, v.leftShort, v.rightShort, true)}
+            <span class="vid-play-pill" aria-hidden="true">
+              <svg width="11" height="11" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><polygon points="2,1 11,6 2,11"/></svg>
+            </span>
+          </div>
         </div>
-        <div class="vid-overlay">
+        <div class="vid-caption">
           <div class="vid-meta">
-            <span class="vid-sub">${v.bench} &middot; ${v.policy} &middot; ${v.speed}</span>
             <span class="vid-title">${v.title}</span>
+            <span class="vid-sub">${v.bench} &middot; ${v.seed} &middot; ${v.speed} &middot; ${v.tag}</span>
           </div>
-          <div class="vid-actions">
-            <span class="vid-tag">${v.tag}</span>
-            <button class="vid-expand" type="button" aria-label="Expand ${v.title} fullscreen" title="Expand fullscreen"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></button>
-          </div>
+          <button class="vid-expand" type="button" aria-label="Expand ${v.title} fullscreen" title="Expand fullscreen">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+          </button>
         </div>
-      </div>`).join("");
-    videoGrid.querySelectorAll(".vid-card").forEach((card) => {
-      const box = card.querySelector(".vid-box");
-      const vid = card.querySelector("video");
-      const expandBtn = card.querySelector(".vid-expand");
+      </article>`;
+    }).join("");
+    videoGrid.querySelectorAll(".vid-item").forEach((item) => {
+      const v = list[Number(item.dataset.idx)];
+      const box = item.querySelector(".vid-box");
+      const vid = item.querySelector("video");
+      const expandBtn = item.querySelector(".vid-expand");
       let pinned = false;
       vid.playbackRate = 1.5;
 
-      const syncState = () => card.classList.toggle("is-playing", !vid.paused);
+      const syncState = () => item.classList.toggle("is-playing", !vid.paused);
       vid.onplay = syncState;
       vid.onpause = syncState;
 
@@ -383,7 +697,7 @@
       box.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); togglePlay(); } };
       expandBtn.onclick = (e) => {
         e.stopPropagation();
-        openVideo(card.dataset.src, card.dataset.cap);
+        openVideo(v.src, `${v.bench} · ${v.title} · ${v.policy} (${v.seed})`, v.isPair, v.leftLbl, v.rightLbl);
       };
     });
   }
@@ -395,22 +709,23 @@
   });
   renderVideos("all");
 
+  // ---- Act 6: Empirical Results ----
   function renderResults(mode) {
     $("#results-title").textContent = mode === "top" ? D.table2.topTitle : D.table2.bottomTitle;
     L.renderResultsChart($("#results-chart"), $("#results-legend"), mode, D.table2);
-    const fmt = (v) => (v == null ? "—" : v.toFixed(1));
+    const fmt = (v) => (v == null ? "-" : v.toFixed(1));
     if (mode === "top") {
       $("#raw-table-wrap").innerHTML = `<table class="data-table"><thead><tr>
-        <th>Benchmark</th><th>VLA</th><th>Official</th><th>Rerun</th><th>Flash</th><th>Sonnet</th><th>Opus</th><th>Gain</th>
+        <th>Benchmark</th><th>Base VLA</th><th>Official</th><th>Rerun</th><th>Flash</th><th>Sonnet</th><th>Opus</th><th>Gain</th>
       </tr></thead><tbody>${D.table2.top.map((r) => `<tr>
         <td>${r.name}</td><td>${r.vla}</td><td>${fmt(r.official)}</td><td>${fmt(r.rerun)}</td>
         <td>${fmt(r.flash)}</td><td class="${r.best === "sonnet" ? "best" : ""}">${fmt(r.sonnet)}</td>
         <td class="${r.best === "opus" ? "best" : ""}">${fmt(r.opus)}</td>
-        <td>${r.gain == null ? "—" : (r.gain >= 0 ? "+" : "") + r.gain.toFixed(1)}</td>
+        <td>${r.gain == null ? "-" : (r.gain >= 0 ? "+" : "") + r.gain.toFixed(1)}</td>
       </tr>`).join("")}</tbody></table>`;
     } else {
       $("#raw-table-wrap").innerHTML = `<table class="data-table"><thead><tr>
-        <th>Setting</th><th>VLA</th><th>Official</th><th>Offline</th><th>Semi-Online</th><th>Full-Online</th><th>Gain</th>
+        <th>Setting</th><th>Base VLA</th><th>Official</th><th>Offline</th><th>Semi-online</th><th>Full-online</th><th>Gain</th>
       </tr></thead><tbody>${D.table2.bottom.map((r) => `<tr>
         <td>${r.name}</td><td>${r.vla}</td><td>${fmt(r.official)}</td><td>${fmt(r.offline)}</td>
         <td class="${r.best === "semi" ? "best" : ""}">${fmt(r.semi)}</td>
@@ -420,15 +735,32 @@
     }
     $("#raw-footnotes").innerHTML = D.table2.footnotes.map((f) => `<div>${f}</div>`).join("");
   }
+  let resultsMode = "top";
   $$("#results-toggle .seg-btn").forEach((b) => {
     b.onclick = () => {
+      resultsMode = b.dataset.table;
       $$("#results-toggle .seg-btn").forEach((x) => x.classList.toggle("active", x === b));
-      renderResults(b.dataset.table);
+      renderResults(resultsMode);
     };
   });
   renderResults("top");
 
-  // ---- Act 6: Quickstart + Copy ----
+  // Re-trigger dumbbell draw-in once when Results scrolls into view
+  const resultsCard = $(".results-card");
+  if (resultsCard && "IntersectionObserver" in window) {
+    const resIo = new IntersectionObserver((entries) => {
+      if (entries[0].isIntersecting) {
+        L.renderResultsChart($("#results-chart"), $("#results-legend"), resultsMode, D.table2);
+        resIo.disconnect();
+      }
+    }, { threshold: 0.25 });
+    resIo.observe(resultsCard);
+  }
+
+  // Initial settle for all spring-sliding segmented pill thumbs
+  requestAnimationFrame(() => syncAllSegs(true));
+
+  // ---- Act 7: Quickstart + Copy ----
   function renderQs(key) {
     $("#qs-pre").textContent = D.quickstart[key];
   }
@@ -447,7 +779,7 @@
   function copyText(text, btn) {
     navigator.clipboard.writeText(text).then(() => {
       const old = btn.textContent;
-      btn.textContent = "Copied!";
+      btn.textContent = "Copied";
       setTimeout(() => { btn.textContent = old; }, 1200);
     }).catch(() => {});
   }

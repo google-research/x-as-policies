@@ -1,8 +1,104 @@
-// 60 FPS Visual-First Interactive Canvas Labs (T1-T7), Living Architecture Particles, and SVG Results Chart
+// Theme-Aware 60 FPS Interactive Canvas Labs (T1-T7), Living SVG Particles, and SVG Results Chart
+// Harmonizes seamlessly with Light scientific blueprint palette and Dark obsidian palette.
 window.XH_LABS = (() => {
   let activeRaf = null;
   let archRaf = null;
+  let decRaf = null;
   let hotSet = new Set();
+  let hotDecisionSet = new Set();
+
+  function isDark() {
+    return document.documentElement.getAttribute("data-theme") === "dark";
+  }
+
+  function pal() {
+    if (isDark()) {
+      return {
+        panelBg: "#18181C",
+        panelHi: "#1F2633",
+        panelBorder: "rgba(255,255,255,0.09)",
+        ink: "#F5F5F7",
+        muted: "#A1A1A6",
+        faint: "#6E6E73",
+        grid: "rgba(255,255,255,0.08)",
+        rail: "rgba(161,161,166,0.22)",
+        dotInactive: "#2C2C30",
+        centerDot: "#111114",
+        arm: "#D1D1D6",
+        elbow: "#8E8E93",
+        blue: "#2997FF",
+        blueBg: "rgba(41,151,255,0.16)",
+        blueBorder: "rgba(41,151,255,0.34)",
+        blueInk: "#64B5FF",
+        teal: "#30D1B8",
+        tealBg: "rgba(48,209,184,0.15)",
+        tealBorder: "rgba(48,209,184,0.34)",
+        tealInk: "#5EEAD4",
+        amber: "#FF9F43",
+        amberBg: "rgba(255,159,67,0.16)",
+        amberBorder: "rgba(255,159,67,0.36)",
+        amberInk: "#FDBA74",
+        red: "#FF6961",
+        redBg: "rgba(255,105,97,0.16)",
+        redBorder: "rgba(255,105,97,0.36)",
+        redInk: "#FCA5A5",
+        green: "#30D158",
+        greenBg: "rgba(48,209,88,0.18)",
+        greenBorder: "rgba(48,209,88,0.36)",
+        greenInk: "#86EFAC",
+        blindBg: "rgba(17,17,20,0.90)",
+        mug: "#FF453A",
+        mugStroke: "#FCA5A5",
+        coverFill: (a) => `rgba(255,214,10,${a})`,
+        coverStroke: "#FEF08A",
+        yawLine: "#FFD60A",
+        tagDarkBg: "rgba(24,24,28,0.94)",
+        tagDarkInk: "#F5F5F7",
+      };
+    }
+    return {
+      panelBg: "#F8F8FA",
+      panelHi: "#EFF6FF",
+      panelBorder: "rgba(29,29,31,0.08)",
+      ink: "#1D1D1F",
+      muted: "#6E6E73",
+      faint: "#86868B",
+      grid: "rgba(29,29,31,0.065)",
+      rail: "rgba(29,29,31,0.12)",
+      dotInactive: "#D2D2D7",
+      centerDot: "#FFFFFF",
+      arm: "#424245",
+      elbow: "#86868B",
+      blue: "#0071E3",
+      blueBg: "#EFF6FF",
+      blueBorder: "rgba(0,113,227,0.24)",
+      blueInk: "#005BB5",
+      teal: "#0F766E",
+      tealBg: "#ECFDF8",
+      tealBorder: "rgba(15,118,110,0.26)",
+      tealInk: "#115E59",
+      amber: "#C2571A",
+      amberBg: "#FFF6EE",
+      amberBorder: "rgba(194,87,26,0.26)",
+      amberInk: "#9A3F0D",
+      red: "#D93025",
+      redBg: "#FEF2F2",
+      redBorder: "rgba(217,48,37,0.26)",
+      redInk: "#B91C1C",
+      green: "#16A34A",
+      greenBg: "#F0FDF4",
+      greenBorder: "rgba(22,163,74,0.26)",
+      greenInk: "#15803D",
+      blindBg: "rgba(245,245,247,0.94)",
+      mug: "#D93025",
+      mugStroke: "#FECACA",
+      coverFill: (a) => `rgba(234,179,8,${a})`,
+      coverStroke: "#CA8A04",
+      yawLine: "#D97706",
+      tagDarkBg: "#1D1D1F",
+      tagDarkInk: "#FFFFFF",
+    };
+  }
 
   function stopLab() {
     if (activeRaf) {
@@ -18,7 +114,7 @@ window.XH_LABS = (() => {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const rect = canvas.getBoundingClientRect();
     const w = Math.max(540, rect.width || 720);
-    const h = Math.max(320, rect.height || 340);
+    const h = Math.max(320, rect.height || 344);
     canvas.width = Math.round(w * dpr);
     canvas.height = Math.round(h * dpr);
     const ctx = canvas.getContext("2d");
@@ -31,31 +127,40 @@ window.XH_LABS = (() => {
     ctx.roundRect(x, y, w, h, r);
   }
 
-  function pill(ctx, x, y, text, bg, fg) {
-    ctx.font = "600 11px 'JetBrains Mono', monospace";
+  function tag(ctx, x, y, text, bg, fg, stroke) {
+    ctx.font = "500 11px 'JetBrains Mono', monospace";
     const tw = ctx.measureText(text).width;
-    rrect(ctx, x, y, tw + 18, 22, 11);
+    rrect(ctx, x, y, tw + 14, 21, 4);
     ctx.fillStyle = bg;
     ctx.fill();
+    if (stroke) {
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
     ctx.fillStyle = fg;
-    ctx.fillText(text, x + 9, y + 14.5);
+    ctx.fillText(text, x + 7, y + 14);
   }
 
-  // ---- Living 6-Layer Architecture SVG Signal Particles ----
+  // ---- Living 6-Layer Architecture SVG Signal Particles (Theme-Aware & Always Alive) ----
   function initArchParticles(svg) {
-    if (archRaf) cancelAnimationFrame(archRaf);
+    if (archRaf) {
+      cancelAnimationFrame(archRaf);
+      archRaf = null;
+    }
     const group = svg.querySelector("#arch-particles");
     if (!group) return;
     group.innerHTML = "";
+
     const defs = [
-      { id: "c-l1-l2", color: "#60A5FA", count: 2, speed: 0.42 },
-      { id: "c-l2-l3", color: "#60A5FA", count: 2, speed: 0.42 },
-      { id: "c-l3-l4", color: "#60A5FA", count: 2, speed: 0.55 },
-      { id: "c-l4-l3", color: "#93C5FD", count: 2, speed: 0.55 },
-      { id: "c-l4-l5", color: "#2DD4BF", count: 3, speed: 0.16 },
-      { id: "c-l5-l2", color: "#2DD4BF", count: 2, speed: 0.22 },
-      { id: "c-l3-l6", color: "#FB923C", count: 1, speed: 0.28 },
-      { id: "c-l6-l4", color: "#FB923C", count: 2, speed: 0.25 },
+      { id: "c-l1-l2", tone: "blue", count: 2, speed: 0.44 },
+      { id: "c-l2-l3", tone: "blue", count: 2, speed: 0.44 },
+      { id: "c-l3-l4", tone: "blue", count: 2, speed: 0.56 },
+      { id: "c-l4-l3", tone: "blue", count: 2, speed: 0.56 },
+      { id: "c-l4-l5", tone: "teal", count: 3, speed: 0.17 },
+      { id: "c-l5-l2", tone: "teal", count: 2, speed: 0.24 },
+      { id: "c-l3-l6", tone: "amber", count: 1, speed: 0.30 },
+      { id: "c-l6-l4", tone: "amber", count: 2, speed: 0.26 },
     ];
     const items = [];
     defs.forEach((d) => {
@@ -65,8 +170,9 @@ window.XH_LABS = (() => {
       for (let i = 0; i < d.count; i++) {
         const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
         c.setAttribute("r", "3.8");
-        c.setAttribute("fill", d.color);
-        c.setAttribute("filter", "url(#glow-soft)");
+        c.setAttribute("fill", `var(--vis-${d.tone})`);
+        c.setAttribute("stroke", "var(--vis-card)");
+        c.setAttribute("stroke-width", "1.2");
         group.appendChild(c);
         items.push({ el: c, path, len, id: d.id, phase: i / d.count, speed: d.speed });
       }
@@ -77,7 +183,7 @@ window.XH_LABS = (() => {
       last = now;
       for (const it of items) {
         const active = hotSet.has(it.id);
-        it.el.setAttribute("opacity", active ? "0.95" : "0.08");
+        it.el.setAttribute("opacity", active ? "0.96" : "0.08");
         if (!active) continue;
         it.phase = (it.phase + dt * it.speed) % 1;
         const pt = it.path.getPointAtLength(it.phase * it.len);
@@ -93,24 +199,80 @@ window.XH_LABS = (() => {
     hotSet = new Set(list);
   }
 
+  // ---- Living Decision Flowchart Particles (Theme-Aware & Always Alive) ----
+  function initDecisionParticles(svg) {
+    if (decRaf) {
+      cancelAnimationFrame(decRaf);
+      decRaf = null;
+    }
+    const group = svg.querySelector("#decision-particles");
+    if (!group) return;
+    group.innerHTML = "";
+    const defs = [
+      { id: "de-q1-id", tone: "teal", speed: 0.45 },
+      { id: "de-q1-shift", tone: "blue", speed: 0.72 },
+      { id: "de-q1-novla", tone: "blue", speed: 0.45 },
+      { id: "de-shift-form", tone: "blue", speed: 0.72 },
+      { id: "de-novla-form", tone: "blue", speed: 0.48 },
+      { id: "de-form-gate", tone: "teal", speed: 0.76 },
+      { id: "de-id-off", tone: "teal", speed: 0.34 },
+      { id: "de-gate-off", tone: "teal", speed: 0.85 },
+      { id: "de-gate-semi", tone: "amber", speed: 0.85 },
+    ];
+    const items = [];
+    defs.forEach((d, idx) => {
+      const path = svg.querySelector("#" + d.id);
+      if (!path) return;
+      const len = path.getTotalLength();
+      const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+      c.setAttribute("r", "3.4");
+      c.setAttribute("fill", `var(--vis-${d.tone})`);
+      c.setAttribute("stroke", "var(--vis-card)");
+      c.setAttribute("stroke-width", "1.1");
+      group.appendChild(c);
+      items.push({ el: c, path, len, id: d.id, phase: (idx * 0.23) % 1, speed: d.speed });
+    });
+    let last = performance.now();
+    function tick(now) {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      for (const it of items) {
+        const active = hotDecisionSet.has(it.id);
+        it.el.setAttribute("opacity", active ? "0.96" : "0");
+        if (!active) continue;
+        it.phase = (it.phase + dt * it.speed) % 1;
+        const pt = it.path.getPointAtLength(it.phase * it.len);
+        it.el.setAttribute("cx", pt.x.toFixed(1));
+        it.el.setAttribute("cy", pt.y.toFixed(1));
+      }
+      decRaf = requestAnimationFrame(tick);
+    }
+    decRaf = requestAnimationFrame(tick);
+  }
+
+  function setHotDecisionEdges(list) {
+    hotDecisionSet = new Set(list);
+  }
+
   // ---- T1: Simultaneous Split Compare + Interactive Modes ----
   function runT1(container, controls) {
     stopLab();
     const { canvas, ctx, w, h } = setupCanvas(container);
-    let mode = "split"; // split | marked | prim
+    let mode = "split";
     let normTarget = { x: 0.72, y: 0.56 };
     let t = 0;
 
     controls.innerHTML = `
-      <div class="ctrl-group">
-        <button class="ctrl-btn teal active" data-m="split" type="button">Split Compare (17.3% vs 51.9%)</button>
-        <button class="ctrl-btn" data-m="marked" type="button">2D Mark Interactive</button>
-        <button class="ctrl-btn" data-m="prim" type="button">3D Perception → Primitive</button>
+      <div class="seg seg-compact" role="tablist" aria-label="T1 action modes">
+        <button class="seg-btn active" data-m="split" type="button">Split compare</button>
+        <button class="seg-btn" data-m="marked" type="button">2D mark</button>
+        <button class="seg-btn" data-m="prim" type="button">3D primitive</button>
       </div>
       <span>Click tabletop to move mug</span>`;
     controls.querySelectorAll("[data-m]").forEach((b) => {
       b.onclick = () => {
-        mode = b.dataset.m; t = 0;
+        mode = b.dataset.m;
+        t = 0;
         controls.querySelectorAll("[data-m]").forEach((x) => x.classList.toggle("active", x === b));
       };
     });
@@ -135,28 +297,26 @@ window.XH_LABS = (() => {
       t = 0;
     };
 
-    function drawTabletop(px, py, pw, ph, variant, compact) {
-      rrect(ctx, px, py, pw, ph, 14);
-      ctx.fillStyle = "#111C33";
+    function drawTabletop(px, py, pw, ph, variant, compact, P) {
+      rrect(ctx, px, py, pw, ph, 10);
+      ctx.fillStyle = P.panelBg;
       ctx.fill();
-      ctx.strokeStyle = variant === "pose" ? "rgba(248,113,113,0.28)" : "rgba(45,212,191,0.28)";
-      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = variant === "pose" ? P.redBorder : P.tealBorder;
+      ctx.lineWidth = 1.1;
       ctx.stroke();
 
       const base = { x: px + pw * 0.14, y: py + ph * 0.60 };
       const target = { x: px + pw * normTarget.x, y: py + ph * normTarget.y };
 
-      // Header chip inside panel
       if (compact) {
-        ctx.fillStyle = variant === "pose" ? "#FCA5A5" : "#5EEAD4";
-        ctx.font = "700 11px 'JetBrains Mono', monospace";
-        ctx.fillText(variant === "pose" ? "DIRECT 3D POSE · 17.3%" : "2D MARK + SUB-GOAL → VLA · 51.9%", px + 14, py + 24);
+        ctx.fillStyle = variant === "pose" ? P.redInk : P.tealInk;
+        ctx.font = "600 12px 'Inter', sans-serif";
+        ctx.fillText(variant === "pose" ? "Direct 3D pose · 17.3%" : "2D mark + sub-goal to VLA · 51.9%", px + 14, py + 24);
       }
 
-      // Subtle reach arc
       ctx.beginPath();
       ctx.arc(base.x, base.y, pw * 0.56, -0.72, 0.72);
-      ctx.strokeStyle = "rgba(96,165,250,0.12)";
+      ctx.strokeStyle = P.grid;
       ctx.lineWidth = 1.2;
       ctx.setLineDash([5, 6]);
       ctx.stroke();
@@ -177,10 +337,9 @@ window.XH_LABS = (() => {
       };
       const mugY = target.y - (variant !== "pose" ? lift * (compact ? 30 : 38) : 0);
 
-      // Variant cues
       if (variant === "marked") {
         const pulse = (compact ? 14 : 18) + Math.sin(t * Math.PI * 6) * 3.5;
-        ctx.strokeStyle = "#2DD4BF";
+        ctx.strokeStyle = P.teal;
         ctx.lineWidth = 1.8;
         ctx.beginPath();
         ctx.arc(target.x, target.y, pulse, 0, Math.PI * 2);
@@ -190,87 +349,81 @@ window.XH_LABS = (() => {
         ctx.moveTo(target.x - ch, target.y); ctx.lineTo(target.x + ch, target.y);
         ctx.moveTo(target.x, target.y - ch); ctx.lineTo(target.x, target.y + ch);
         ctx.stroke();
-        pill(ctx, target.x - 46, target.y + (compact ? 24 : 30), "2D PIN (u,v)", "rgba(20,184,166,0.22)", "#5EEAD4");
+        tag(ctx, target.x - 42, target.y + (compact ? 24 : 30), "2D pin (u,v)", P.tealBg, P.tealInk, P.tealBorder);
       } else if (variant === "prim") {
         ctx.save();
         ctx.translate(target.x, target.y);
         ctx.rotate(-0.35);
-        ctx.strokeStyle = "#38BDF8";
+        ctx.strokeStyle = P.blue;
         ctx.lineWidth = 1.8;
         ctx.strokeRect(-26, -18, 52, 36);
-        ctx.strokeStyle = "#FACC15";
+        ctx.strokeStyle = P.yawLine;
         ctx.beginPath(); ctx.moveTo(-34, 0); ctx.lineTo(34, 0); ctx.stroke();
         ctx.restore();
-        pill(ctx, target.x - 56, target.y + 30, "3D OBB + YAW", "rgba(56,189,248,0.22)", "#7DD3FC");
+        tag(ctx, target.x - 52, target.y + 30, "3D OBB + yaw", P.blueBg, P.blueInk, P.blueBorder);
       } else {
-        ctx.strokeStyle = "#F87171";
+        ctx.strokeStyle = P.red;
         ctx.setLineDash([4, 4]);
-        ctx.lineWidth = 1.8;
+        ctx.lineWidth = 1.6;
         ctx.beginPath(); ctx.moveTo(target.x, target.y); ctx.lineTo(aim.x, aim.y); ctx.stroke();
         ctx.setLineDash([]);
         ctx.beginPath(); ctx.arc(aim.x, aim.y, compact ? 9 : 12, 0, Math.PI * 2);
-        ctx.strokeStyle = "#F87171"; ctx.stroke();
-        pill(ctx, Math.max(px + 10, aim.x - 38), Math.max(py + 34, aim.y - 32), "ERR 4.8 cm", "rgba(239,68,68,0.22)", "#FCA5A5");
+        ctx.strokeStyle = P.red; ctx.stroke();
+        tag(ctx, Math.max(px + 10, aim.x - 38), Math.max(py + 34, aim.y - 32), "Error 4.8 cm", P.redBg, P.redInk, P.redBorder);
       }
 
-      // Planned arc
       ctx.beginPath();
       ctx.moveTo(startX, startY);
       ctx.quadraticCurveTo((base.x + aim.x) * 0.5, Math.min(base.y, aim.y) - (compact ? 42 : 62), aim.x, aim.y);
-      ctx.strokeStyle = variant === "pose" ? "rgba(248,113,113,0.45)" : "rgba(45,212,191,0.55)";
+      ctx.strokeStyle = variant === "pose" ? P.redBorder : P.tealBorder;
       ctx.lineWidth = 2;
       ctx.stroke();
 
-      // Mug
-      ctx.fillStyle = "#EF4444";
+      ctx.fillStyle = P.mug;
       ctx.beginPath(); ctx.arc(target.x, mugY, compact ? 12 : 15, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = "#FCA5A5"; ctx.lineWidth = 2; ctx.stroke();
+      ctx.strokeStyle = P.mugStroke; ctx.lineWidth = 2; ctx.stroke();
 
-      // 2-link arm
       const elbow = { x: (base.x + ee.x) * 0.5 - (compact ? 8 : 12), y: (base.y + ee.y) * 0.5 - (compact ? 34 : 46) };
-      ctx.strokeStyle = "#CBD5E1"; ctx.lineWidth = compact ? 7 : 9; ctx.lineCap = "round";
+      ctx.strokeStyle = P.arm; ctx.lineWidth = compact ? 7 : 9; ctx.lineCap = "round";
       ctx.beginPath(); ctx.moveTo(base.x, base.y); ctx.lineTo(elbow.x, elbow.y); ctx.lineTo(ee.x, ee.y); ctx.stroke();
-      ctx.fillStyle = "#3B82F6";
+      ctx.fillStyle = P.blue;
       ctx.beginPath(); ctx.arc(base.x, base.y, compact ? 11 : 14, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#94A3B8";
+      ctx.fillStyle = P.elbow;
       ctx.beginPath(); ctx.arc(elbow.x, elbow.y, compact ? 5.5 : 7, 0, Math.PI * 2); ctx.fill();
 
-      // Gripper jaws
       const closed = t > 0.66;
       const spread = closed ? (variant === "pose" ? 3 : (compact ? 11 : 13)) : (compact ? 15 : 18);
-      ctx.strokeStyle = variant === "pose" && closed ? "#F87171" : "#38BDF8";
+      ctx.strokeStyle = variant === "pose" && closed ? P.red : P.blue;
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.moveTo(ee.x - spread, ee.y - 7); ctx.lineTo(ee.x - spread, ee.y + 9);
       ctx.moveTo(ee.x + spread, ee.y - 7); ctx.lineTo(ee.x + spread, ee.y + 9);
       ctx.stroke();
 
-      // Outcome badge
       if (t > 0.72) {
         if (variant === "pose") {
-          pill(ctx, px + pw - (compact ? 126 : 160), py + ph - 34, compact ? "EMPTY · MISS" : "EMPTY GRASP · 17.3%", "rgba(239,68,68,0.28)", "#FCA5A5");
+          tag(ctx, px + pw - (compact ? 114 : 152), py + ph - 33, compact ? "Empty · miss" : "Empty grasp · 17.3%", P.redBg, P.redInk, P.redBorder);
         } else if (variant === "marked") {
-          pill(ctx, px + pw - (compact ? 124 : 156), py + ph - 34, compact ? "VLA · GRASP" : "VLA GRASP · 51.9%", "rgba(20,184,166,0.28)", "#5EEAD4");
+          tag(ctx, px + pw - (compact ? 110 : 148), py + ph - 33, compact ? "VLA · grasp" : "VLA grasp · 51.9%", P.tealBg, P.tealInk, P.tealBorder);
         } else {
-          pill(ctx, px + pw - 172, py + ph - 34, "3D PRIMITIVE · EXACT", "rgba(56,189,248,0.28)", "#7DD3FC");
+          tag(ctx, px + pw - 166, py + ph - 33, "3D primitive · exact", P.blueBg, P.blueInk, P.blueBorder);
         }
       }
     }
 
     function draw() {
+      const P = pal();
       t = (t + 0.011) % 1;
       ctx.clearRect(0, 0, w, h);
-
       if (mode === "split") {
         const gap = 16;
         const pw = (w - 36 - gap) / 2;
         const ph = h - 36;
-        drawTabletop(18, 18, pw, ph, "pose", true);
-        drawTabletop(18 + pw + gap, 18, pw, ph, "marked", true);
+        drawTabletop(18, 18, pw, ph, "pose", true, P);
+        drawTabletop(18 + pw + gap, 18, pw, ph, "marked", true, P);
       } else {
-        drawTabletop(28, 22, w - 56, h - 44, mode, false);
+        drawTabletop(24, 20, w - 48, h - 40, mode, false, P);
       }
-
       activeRaf = requestAnimationFrame(draw);
     }
     draw();
@@ -285,9 +438,9 @@ window.XH_LABS = (() => {
     let playing = true;
 
     controls.innerHTML = `
-      <div class="ctrl-group">
-        <button class="ctrl-btn" data-m="two" type="button">2 Frames Only (30.3%)</button>
-        <button class="ctrl-btn teal active" data-m="full" type="button">Full Video + RGB-D (51.9%)</button>
+      <div class="seg seg-compact" role="tablist" aria-label="T2 observation inputs">
+        <button class="seg-btn" data-m="two" type="button">2 frames only (30.3%)</button>
+        <button class="seg-btn active" data-m="full" type="button">Full video + RGB-D (51.9%)</button>
       </div>
       <div class="ctrl-group">
         <span>Frame</span>
@@ -296,23 +449,26 @@ window.XH_LABS = (() => {
     const scrub = controls.querySelector("#t2-scrub");
     controls.querySelectorAll("[data-m]").forEach((b) => {
       b.onclick = () => {
-        full = b.dataset.m === "full"; t = 0; playing = true;
+        full = b.dataset.m === "full";
+        t = 0;
+        playing = true;
         controls.querySelectorAll("[data-m]").forEach((x) => x.classList.toggle("active", x === b));
       };
     });
     scrub.oninput = () => { playing = false; t = Number(scrub.value) / 100; };
 
     function draw() {
+      const P = pal();
       if (playing) {
         t = (t + 0.0055) % 1;
         scrub.value = Math.round(t * 100);
       }
       ctx.clearRect(0, 0, w, h);
 
-      // Left stage: tabletop swap (72% width); right panel: depth sensor column
       const sw = w * 0.72;
-      rrect(ctx, 20, 20, sw - 28, h - 40, 14);
-      ctx.fillStyle = "#111C33"; ctx.fill();
+      rrect(ctx, 20, 20, sw - 28, h - 40, 10);
+      ctx.fillStyle = P.panelBg; ctx.fill();
+      ctx.strokeStyle = P.panelBorder; ctx.lineWidth = 1; ctx.stroke();
 
       const leftX = sw * 0.30, rightX = sw * 0.72, midY = h * 0.54;
       const swapP = t < 0.25 ? 0 : t < 0.72 ? (t - 0.25) / 0.47 : 1;
@@ -322,11 +478,8 @@ window.XH_LABS = (() => {
 
       const covA = { x: cx - Math.cos(ang) * rad, y: midY - Math.sin(ang) * 58 };
       const covB = { x: cx + Math.cos(ang) * rad, y: midY + Math.sin(ang) * 58 };
-
-      // Blind zone overlay in 2-frames mode during middle frames
       const blind = !full && t >= 0.2 && t <= 0.76;
 
-      // Track trail when full video is active
       if (full && swapP > 0) {
         ctx.beginPath();
         for (let i = 0; i <= 40; i++) {
@@ -335,61 +488,57 @@ window.XH_LABS = (() => {
           const py = midY - Math.sin(p * Math.PI) * 58;
           if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
         }
-        ctx.strokeStyle = "#2DD4BF";
-        ctx.lineWidth = 3;
+        ctx.strokeStyle = P.teal;
+        ctx.lineWidth = 2.8;
         ctx.stroke();
       }
 
-      // Red cube (visible before t=0.22, hidden under covA after)
       if (t < 0.24 || full) {
-        ctx.fillStyle = t < 0.24 ? "#EF4444" : "rgba(239,68,68,0.35)";
+        ctx.fillStyle = t < 0.24 ? P.mug : "rgba(220,38,38,0.32)";
         ctx.beginPath(); ctx.arc(covA.x, covA.y, 14, 0, Math.PI * 2); ctx.fill();
       }
 
-      // Two identical yellow covers
-      const coverAlpha = t < 0.16 ? 0.25 : 0.94;
+      const coverAlpha = t < 0.16 ? 0.28 : 0.92;
       [covA, covB].forEach((c) => {
-        ctx.fillStyle = `rgba(250,204,21,${coverAlpha})`;
+        ctx.fillStyle = P.coverFill(coverAlpha);
         ctx.beginPath(); ctx.arc(c.x, c.y, 26, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = "#FEF08A"; ctx.lineWidth = 2; ctx.stroke();
+        ctx.strokeStyle = P.coverStroke; ctx.lineWidth = 2; ctx.stroke();
       });
 
       if (blind) {
-        rrect(ctx, 20, 20, sw - 28, h - 40, 14);
-        ctx.fillStyle = "rgba(11,17,32,0.84)"; ctx.fill();
-        ctx.fillStyle = "#F87171";
-        ctx.font = "700 15px 'JetBrains Mono', monospace";
+        rrect(ctx, 20, 20, sw - 28, h - 40, 10);
+        ctx.fillStyle = P.blindBg; ctx.fill();
+        ctx.fillStyle = P.redInk;
+        ctx.font = "600 14px 'Inter', sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText("SWAP FRAMES DROPPED (2-FRAME INPUT)", sw * 0.5, h * 0.5);
+        ctx.fillText("Swap frames dropped (2-frame input)", sw * 0.5, h * 0.5);
         ctx.textAlign = "left";
       }
 
-      // Final pick indicator
       if (t > 0.78) {
         const pick = full ? covA : { x: leftX, y: midY };
-        ctx.strokeStyle = full ? "#4ADE80" : "#F87171";
-        ctx.lineWidth = 3;
+        ctx.strokeStyle = full ? P.green : P.red;
+        ctx.lineWidth = 2.8;
         ctx.beginPath(); ctx.arc(pick.x, pick.y, 35, 0, Math.PI * 2); ctx.stroke();
-        pill(ctx, pick.x - 42, pick.y - 54, full ? "TRACKED HIT" : "STALE GUESS", full ? "rgba(22,163,74,0.3)" : "rgba(239,68,68,0.3)", full ? "#86EFAC" : "#FCA5A5");
+        tag(ctx, pick.x - 42, pick.y - 54, full ? "Tracked hit" : "Stale guess",
+          full ? P.greenBg : P.redBg, full ? P.greenInk : P.redInk, full ? P.greenBorder : P.redBorder);
       }
 
-      // Timeline dots at bottom of left panel
       for (let i = 0; i < 12; i++) {
         const fx = 50 + (i / 11) * (sw - 108);
         const kept = full || i === 0 || i === 11;
-        ctx.fillStyle = kept ? "#38BDF8" : "rgba(148,163,184,0.22)";
-        ctx.beginPath(); ctx.arc(fx, h - 42, kept ? 5 : 3.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = kept ? P.blue : P.rail;
+        ctx.beginPath(); ctx.arc(fx, h - 42, kept ? 4.8 : 3.2, 0, Math.PI * 2); ctx.fill();
       }
 
-      // Right panel: RGB-D Depth Profile comparison
       const rx = sw + 8, rw = w - sw - 28;
-      rrect(ctx, rx, 20, rw, h - 40, 14);
-      ctx.fillStyle = "#111C33"; ctx.fill();
-      ctx.fillStyle = "#94A3B8";
-      ctx.font = "600 11px 'JetBrains Mono', monospace";
-      ctx.fillText(full ? "SENSOR RGB-D" : "ESTIMATED DEPTH", rx + 16, 46);
+      rrect(ctx, rx, 20, rw, h - 40, 10);
+      ctx.fillStyle = P.panelBg; ctx.fill();
+      ctx.strokeStyle = P.panelBorder; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = P.muted;
+      ctx.font = "600 12px 'Inter', sans-serif";
+      ctx.fillText(full ? "Sensor RGB-D" : "Estimated depth", rx + 16, 46);
 
-      // Depth profile curve
       ctx.beginPath();
       for (let i = 0; i < 60; i++) {
         const px = rx + 16 + (i / 59) * (rw - 32);
@@ -398,11 +547,12 @@ window.XH_LABS = (() => {
         const py = h * 0.64 - bump + noise;
         if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
       }
-      ctx.strokeStyle = full ? "#2DD4BF" : "#F97316";
-      ctx.lineWidth = 2.6;
+      ctx.strokeStyle = full ? P.teal : P.amber;
+      ctx.lineWidth = 2.4;
       ctx.stroke();
 
-      pill(ctx, rx + 16, h - 68, full ? "DEPTH +16.4%*" : "NOISY Z-ERR", full ? "rgba(20,184,166,0.25)" : "rgba(249,115,22,0.25)", full ? "#5EEAD4" : "#FDBA74");
+      tag(ctx, rx + 16, h - 66, full ? "Depth +16.4%*" : "Noisy Z error",
+        full ? P.tealBg : P.amberBg, full ? P.tealInk : P.amberInk, full ? P.tealBorder : P.amberBorder);
 
       activeRaf = requestAnimationFrame(draw);
     }
@@ -418,23 +568,22 @@ window.XH_LABS = (() => {
 
     controls.innerHTML = `
       <div class="ctrl-group">
-        <button class="ctrl-btn teal" id="t3-replay" type="button">Replay Live Race</button>
+        <button class="btn-stage-action" id="t3-replay" type="button">Replay race</button>
       </div>
-      <span>Watch closed-loop CPU code finish 5 waypoints while in-loop VLM stalls</span>`;
+      <span>Closed-loop CPU code completes five waypoints while in-loop VLM stalls</span>`;
     controls.querySelector("#t3-replay").onclick = () => { elapsed = 0; };
 
     const stops = [0.14, 0.32, 0.50, 0.68, 0.86];
     function draw(now) {
+      const P = pal();
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       elapsed = (elapsed + dt) % 10.5;
       ctx.clearRect(0, 0, w, h);
 
-      // Lane 1: Closed-Loop Policy Code (finishes in 2.6s smoothly)
       const pFast = Math.min(1, elapsed / 2.6);
       const fastX = w * (stops[0] + (stops[4] - stops[0]) * pFast);
 
-      // Lane 2: In-Loop VLM (moves 0.4s then stalls 1.7s at each waypoint!)
       const segDur = 2.1;
       const segIdx = Math.min(3, Math.floor(elapsed / segDur));
       const segT = elapsed - segIdx * segDur;
@@ -445,43 +594,40 @@ window.XH_LABS = (() => {
       const vlmCalls = Math.min(5, Math.floor(elapsed / segDur) + 1);
 
       [
-        { y: h * 0.30, label: "CLOSED-LOOP POLICY CODE", hz: "25.0 Hz · 0 VLM CALLS", x: fastX, color: "#2DD4BF", done: pFast >= 1, stall: false },
-        { y: h * 0.72, label: "IN-LOOP VLM REASONING", hz: `1.2 Hz · ${vlmCalls} VLM CALLS`, x: slowX, color: "#F97316", done: elapsed >= 4 * segDur, stall: stalling },
+        { y: h * 0.30, label: "Closed-loop policy code", hz: "25.0 Hz · 0 VLM calls", x: fastX, color: P.teal, bg: P.tealBg, ink: P.tealInk, bdr: P.tealBorder, done: pFast >= 1, stall: false },
+        { y: h * 0.72, label: "In-loop VLM reasoning", hz: `1.2 Hz · ${vlmCalls} VLM calls`, x: slowX, color: P.amber, bg: P.amberBg, ink: P.amberInk, bdr: P.amberBorder, done: elapsed >= 4 * segDur, stall: stalling },
       ].forEach((lane) => {
-        rrect(ctx, 24, lane.y - 52, w - 48, 104, 14);
-        ctx.fillStyle = "#111C33"; ctx.fill();
-        ctx.strokeStyle = "rgba(148,163,184,0.14)"; ctx.stroke();
+        rrect(ctx, 24, lane.y - 52, w - 48, 104, 10);
+        ctx.fillStyle = P.panelBg; ctx.fill();
+        ctx.strokeStyle = P.panelBorder; ctx.lineWidth = 1; ctx.stroke();
 
-        ctx.fillStyle = "#E2E8F0"; ctx.font = "700 12px 'Plus Jakarta Sans', sans-serif";
-        ctx.fillText(lane.label, 42, lane.y - 26);
-        pill(ctx, w - 210, lane.y - 40, lane.hz, lane.color === "#2DD4BF" ? "rgba(20,184,166,0.2)" : "rgba(249,115,22,0.2)", lane.color);
+        ctx.fillStyle = P.ink; ctx.font = "600 13px 'Inter', sans-serif";
+        ctx.fillText(lane.label, 42, lane.y - 24);
+        tag(ctx, w - 216, lane.y - 40, lane.hz, lane.bg, lane.ink, lane.bdr);
 
-        // Track rail & 5 waypoints
-        ctx.strokeStyle = "rgba(148,163,184,0.22)"; ctx.lineWidth = 4;
+        ctx.strokeStyle = P.rail; ctx.lineWidth = 4;
         ctx.beginPath(); ctx.moveTo(w * stops[0], lane.y + 16); ctx.lineTo(w * stops[4], lane.y + 16); ctx.stroke();
         ctx.strokeStyle = lane.color;
         ctx.beginPath(); ctx.moveTo(w * stops[0], lane.y + 16); ctx.lineTo(lane.x, lane.y + 16); ctx.stroke();
 
         stops.forEach((s) => {
           const sx = w * s;
-          ctx.fillStyle = lane.x >= sx - 2 ? lane.color : "#1E293B";
+          ctx.fillStyle = lane.x >= sx - 2 ? lane.color : P.dotInactive;
           ctx.beginPath(); ctx.arc(sx, lane.y + 16, 6, 0, Math.PI * 2); ctx.fill();
         });
 
-        // Robot head
         ctx.fillStyle = lane.color;
-        ctx.beginPath(); ctx.arc(lane.x, lane.y + 16, 13, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#0B1120";
-        ctx.beginPath(); ctx.arc(lane.x, lane.y + 16, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(lane.x, lane.y + 16, 12, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = P.centerDot;
+        ctx.beginPath(); ctx.arc(lane.x, lane.y + 16, 4.5, 0, Math.PI * 2); ctx.fill();
 
         if (lane.stall) {
-          // Animated waiting spinner ring
           const spin = (elapsed * 5) % (Math.PI * 2);
-          ctx.strokeStyle = "#FDBA74"; ctx.lineWidth = 3;
-          ctx.beginPath(); ctx.arc(lane.x, lane.y + 16, 22, spin, spin + Math.PI * 1.3); ctx.stroke();
-          pill(ctx, lane.x + 28, lane.y + 4, "WAITING ON VLM...", "rgba(239,68,68,0.28)", "#FCA5A5");
+          ctx.strokeStyle = P.amber; ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.arc(lane.x, lane.y + 16, 20, spin, spin + Math.PI * 1.3); ctx.stroke();
+          tag(ctx, lane.x + 26, lane.y + 5, "Waiting on VLM...", P.redBg, P.redInk, P.redBorder);
         } else if (lane.done) {
-          pill(ctx, w * stops[4] - 78, lane.y - 12, "FINISHED", "rgba(22,163,74,0.3)", "#86EFAC");
+          tag(ctx, w * stops[4] - 74, lane.y - 14, "Finished", P.greenBg, P.greenInk, P.greenBorder);
         }
       });
 
@@ -495,18 +641,18 @@ window.XH_LABS = (() => {
     stopLab();
     const { ctx, w, h } = setupCanvas(container);
     const models = [
-      { name: "Gemini Flash", delta: 7.6, rec: "Structured Templates (+7.6 pp)" },
-      { name: "Claude Sonnet", delta: -5.9, rec: "Free-Form Python (-5.9 pp template tax)" },
-      { name: "Claude Opus", delta: -3.0, rec: "Free-Form Python (-3.0 pp template tax)" },
+      { name: "Gemini Flash", delta: 7.6, rec: "Structured templates (+7.6 pp)" },
+      { name: "Claude Sonnet", delta: -5.9, rec: "Free-form Python (-5.9 pp template tax)" },
+      { name: "Claude Opus", delta: -3.0, rec: "Free-form Python (-3.0 pp template tax)" },
     ];
     let idx = 0;
     let curDelta = 7.6;
 
     controls.innerHTML = `
-      <div class="ctrl-group">
-        <button class="ctrl-btn teal active" data-i="0" type="button">Flash (Lighter VLM)</button>
-        <button class="ctrl-btn" data-i="1" type="button">Sonnet (Strong VLM)</button>
-        <button class="ctrl-btn" data-i="2" type="button">Opus (Frontier VLM)</button>
+      <div class="seg seg-compact" role="tablist" aria-label="T4 VLM scale">
+        <button class="seg-btn active" data-i="0" type="button">Flash</button>
+        <button class="seg-btn" data-i="1" type="button">Sonnet</button>
+        <button class="seg-btn" data-i="2" type="button">Opus</button>
       </div>
       <span id="t4-rec">${models[0].rec}</span>`;
     controls.querySelectorAll("[data-i]").forEach((b) => {
@@ -519,76 +665,75 @@ window.XH_LABS = (() => {
 
     const forms = ["Free-form", "Coro", "Rules", "BT", "PDDL", "ReKep"];
     function draw() {
+      const P = pal();
       const targetD = models[idx].delta;
       curDelta += (targetD - curDelta) * 0.14;
       ctx.clearRect(0, 0, w, h);
 
-      // Top row: 6 crisp miniature topology icons
       const cw = (w - 48 - 50) / 6;
       forms.forEach((f, i) => {
-        const x = 24 + i * (cw + 10), y = 22;
+        const x = 24 + i * (cw + 10), y = 20;
         const isFree = i === 0;
         const glow = (idx === 0 && !isFree) || (idx > 0 && isFree);
-        rrect(ctx, x, y, cw, 118, 12);
-        ctx.fillStyle = glow ? "#162544" : "#10182B";
+        rrect(ctx, x, y, cw, 118, 8);
+        ctx.fillStyle = glow ? (isFree ? P.blueBg : P.tealBg) : P.panelBg;
         ctx.fill();
-        ctx.strokeStyle = glow ? (isFree ? "#3B82F6" : "#2DD4BF") : "rgba(148,163,184,0.18)";
-        ctx.lineWidth = glow ? 2 : 1;
+        ctx.strokeStyle = glow ? (isFree ? P.blue : P.teal) : P.panelBorder;
+        ctx.lineWidth = glow ? 1.8 : 1;
         ctx.stroke();
 
-        // Draw bespoke mini topology glyph
-        ctx.strokeStyle = glow ? "#E2E8F0" : "#64748B";
-        ctx.fillStyle = glow ? "#60A5FA" : "#475569";
-        ctx.lineWidth = 2;
+        ctx.strokeStyle = glow ? (isFree ? P.blue : P.teal) : P.faint;
+        ctx.fillStyle = glow ? (isFree ? P.blue : P.teal) : P.faint;
+        ctx.lineWidth = 1.8;
         const mx = x + cw / 2, my = y + 52;
-        if (i === 0) { // Free-form loop
-          ctx.beginPath(); ctx.arc(mx, my, 18, 0.3, Math.PI * 1.85); ctx.stroke();
-          ctx.beginPath(); ctx.arc(mx + 14, my - 11, 4, 0, Math.PI * 2); ctx.fill();
-        } else if (i === 1) { // Coro yield chain
-          [-16, 0, 16].forEach((dy) => { ctx.beginPath(); ctx.moveTo(mx - 16, my + dy); ctx.lineTo(mx + 16, my + dy); ctx.stroke(); });
-        } else if (i === 2) { // Rules priority bars
-          [28, 20, 12].forEach((bw, k) => { ctx.fillRect(mx - 14, my - 16 + k * 12, bw, 6); });
-        } else if (i === 3) { // Behavior Tree
-          ctx.beginPath(); ctx.moveTo(mx, my - 16); ctx.lineTo(mx - 16, my + 12); ctx.moveTo(mx, my - 16); ctx.lineTo(mx + 16, my + 12); ctx.stroke();
-          [[0, -16], [-16, 12], [16, 12]].forEach(([dx, dy]) => { ctx.beginPath(); ctx.arc(mx + dx, my + dy, 4.5, 0, Math.PI * 2); ctx.fill(); });
-        } else if (i === 4) { // PDDL pre->add graph
-          ctx.strokeRect(mx - 22, my - 10, 16, 20); ctx.strokeRect(mx + 6, my - 10, 16, 20);
+        if (i === 0) {
+          ctx.beginPath(); ctx.arc(mx, my, 17, 0.3, Math.PI * 1.85); ctx.stroke();
+          ctx.beginPath(); ctx.arc(mx + 13, my - 11, 3.8, 0, Math.PI * 2); ctx.fill();
+        } else if (i === 1) {
+          [-15, 0, 15].forEach((dy) => { ctx.beginPath(); ctx.moveTo(mx - 15, my + dy); ctx.lineTo(mx + 15, my + dy); ctx.stroke(); });
+        } else if (i === 2) {
+          [26, 19, 11].forEach((bw, k) => { ctx.fillRect(mx - 13, my - 15 + k * 11, bw, 5); });
+        } else if (i === 3) {
+          ctx.beginPath(); ctx.moveTo(mx, my - 15); ctx.lineTo(mx - 15, my + 12); ctx.moveTo(mx, my - 15); ctx.lineTo(mx + 15, my + 12); ctx.stroke();
+          [[0, -15], [-15, 12], [15, 12]].forEach(([dx, dy]) => { ctx.beginPath(); ctx.arc(mx + dx, my + dy, 4.2, 0, Math.PI * 2); ctx.fill(); });
+        } else if (i === 4) {
+          ctx.strokeRect(mx - 21, my - 9, 15, 18); ctx.strokeRect(mx + 6, my - 9, 15, 18);
           ctx.beginPath(); ctx.moveTo(mx - 6, my); ctx.lineTo(mx + 6, my); ctx.stroke();
-        } else { // ReKep keypoint stages
-          [-18, 0, 18].forEach((dx) => { ctx.beginPath(); ctx.arc(mx + dx, my, 5, 0, Math.PI * 2); ctx.fill(); });
-          ctx.beginPath(); ctx.moveTo(mx - 18, my); ctx.lineTo(mx + 18, my); ctx.stroke();
+        } else {
+          [-17, 0, 17].forEach((dx) => { ctx.beginPath(); ctx.arc(mx + dx, my, 4.6, 0, Math.PI * 2); ctx.fill(); });
+          ctx.beginPath(); ctx.moveTo(mx - 17, my); ctx.lineTo(mx + 17, my); ctx.stroke();
         }
 
-        ctx.fillStyle = glow ? "#F8FAFC" : "#94A3B8";
-        ctx.font = "600 11px 'JetBrains Mono', monospace";
+        ctx.fillStyle = glow ? P.ink : P.muted;
+        ctx.font = "600 12px 'Inter', sans-serif";
         ctx.textAlign = "center";
         ctx.fillText(f, mx, y + 102);
         ctx.textAlign = "left";
       });
 
-      // Bottom diverging bar: Template Gain vs Free-Form
-      const by = 172, bh = h - by - 22;
-      rrect(ctx, 24, by, w - 48, bh, 14);
-      ctx.fillStyle = "#111C33"; ctx.fill();
+      const by = 166, bh = h - by - 20;
+      rrect(ctx, 24, by, w - 48, bh, 10);
+      ctx.fillStyle = P.panelBg; ctx.fill();
+      ctx.strokeStyle = P.panelBorder; ctx.lineWidth = 1; ctx.stroke();
 
       const zeroX = w * 0.5;
-      ctx.strokeStyle = "rgba(148,163,184,0.35)"; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.moveTo(zeroX, by + 28); ctx.lineTo(zeroX, by + bh - 24); ctx.stroke();
+      ctx.strokeStyle = P.rail; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(zeroX, by + 24); ctx.lineTo(zeroX, by + bh - 26); ctx.stroke();
 
       const scale = (w * 0.34) / 10;
       const bw = curDelta * scale;
-      const barY = by + bh * 0.45;
-      rrect(ctx, bw >= 0 ? zeroX : zeroX + bw, barY, Math.abs(bw), 34, 8);
-      ctx.fillStyle = curDelta >= 0 ? "#14B8A6" : "#F97316";
+      const barY = by + bh * 0.42;
+      rrect(ctx, bw >= 0 ? zeroX : zeroX + bw, barY, Math.abs(bw), 32, 6);
+      ctx.fillStyle = curDelta >= 0 ? P.teal : P.amber;
       ctx.fill();
 
-      ctx.fillStyle = "#F8FAFC";
-      ctx.font = "700 16px 'JetBrains Mono', monospace";
+      ctx.fillStyle = P.ink;
+      ctx.font = "600 15px 'JetBrains Mono', monospace";
       ctx.textAlign = "center";
-      ctx.fillText(`${curDelta >= 0 ? "+" : ""}${curDelta.toFixed(1)} pp`, zeroX + bw + (bw >= 0 ? 48 : -48), barY + 23);
-      ctx.font = "600 11px 'JetBrains Mono', monospace";
-      ctx.fillStyle = "#94A3B8";
-      ctx.fillText("FREE-FORM WINS  <---   0 pp   --->  TEMPLATES WIN", zeroX, by + bh - 12);
+      ctx.fillText(`${curDelta >= 0 ? "+" : ""}${curDelta.toFixed(1)} pp`, zeroX + bw + (bw >= 0 ? 50 : -50), barY + 21);
+      ctx.font = "500 11.5px 'Inter', sans-serif";
+      ctx.fillStyle = P.muted;
+      ctx.fillText("Free-form wins   ←   0 pp   →   Templates win", zeroX, by + bh - 12);
       ctx.textAlign = "left";
 
       activeRaf = requestAnimationFrame(draw);
@@ -600,15 +745,15 @@ window.XH_LABS = (() => {
   function runT5(container, controls) {
     stopLab();
     const { ctx, w, h } = setupCanvas(container);
-    let filter = "all"; // all | id | shift | contact
+    let filter = "all";
     let t = 0;
 
     controls.innerHTML = `
-      <div class="ctrl-group">
-        <button class="ctrl-btn active" data-f="all" type="button">All Traffic</button>
-        <button class="ctrl-btn teal" data-f="id" type="button">In-Distribution (97.2%)</button>
-        <button class="ctrl-btn amber" data-f="shift" type="button">Shifted / Memory (97.5%)</button>
-        <button class="ctrl-btn" data-f="contact" type="button">No-VLA Contact (89.3%)</button>
+      <div class="seg seg-compact" role="tablist" aria-label="T5 routing traffic">
+        <button class="seg-btn active" data-f="all" type="button">All</button>
+        <button class="seg-btn" data-f="id" type="button">In-dist (97.2%)</button>
+        <button class="seg-btn" data-f="shift" type="button">Shift (97.5%)</button>
+        <button class="seg-btn" data-f="contact" type="button">3D only (89.3%)</button>
       </div>
       <span>Policy code routes each task to the optimal actuator</span>`;
     controls.querySelectorAll("[data-f]").forEach((b) => {
@@ -618,189 +763,190 @@ window.XH_LABS = (() => {
       };
     });
 
-    const lanes = [
-      { key: "id", y: h * 0.22, label: "Base VLA Direct", val: "97.2%", color: "#2DD4BF" },
-      { key: "shift", y: h * 0.50, label: "Code + Sub-goals -> VLA", val: "23.6 -> 97.5%", color: "#F97316" },
-      { key: "contact", y: h * 0.78, label: "3D Tools + Primitives", val: "89.3%", color: "#60A5FA" },
-    ];
-    const rx = w * 0.36, ry = h * 0.50, ex = w * 0.72;
+    const rx = w * 0.36, ry = h * 0.50, ex = w * 0.70;
 
     function draw() {
+      const P = pal();
+      const lanes = [
+        { key: "id", y: h * 0.22, label: "Base VLA direct", val: "97.2%", color: P.teal, bg: P.tealBg },
+        { key: "shift", y: h * 0.50, label: "Code + sub-goals to VLA", val: "23.6 → 97.5%", color: P.amber, bg: P.amberBg },
+        { key: "contact", y: h * 0.78, label: "3D tools + primitives", val: "89.3%", color: P.blue, bg: P.blueBg },
+      ];
       t = (t + 0.008) % 1;
       ctx.clearRect(0, 0, w, h);
 
-      // Input conduit
-      ctx.strokeStyle = "rgba(148,163,184,0.35)"; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(48, ry); ctx.lineTo(rx - 44, ry); ctx.stroke();
+      ctx.strokeStyle = P.rail; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.moveTo(46, ry); ctx.lineTo(rx - 44, ry); ctx.stroke();
 
-      // Output curved lanes
       lanes.forEach((ln, li) => {
         const active = filter === "all" || filter === ln.key;
-        ctx.strokeStyle = active ? ln.color : "rgba(148,163,184,0.12)";
-        ctx.lineWidth = active ? 3 : 1.5;
+        ctx.strokeStyle = active ? ln.color : P.grid;
+        ctx.lineWidth = active ? 2.5 : 1.4;
         ctx.beginPath();
         ctx.moveTo(rx + 44, ry);
-        ctx.bezierCurveTo(rx + 110, ry, ex - 90, ln.y, ex, ln.y);
+        ctx.bezierCurveTo(rx + 108, ry, ex - 88, ln.y, ex, ln.y);
         ctx.stroke();
 
-        // Endpoint card
-        rrect(ctx, ex, ln.y - 26, w - ex - 26, 52, 12);
-        ctx.fillStyle = active ? "#162544" : "#0F172A"; ctx.fill();
-        ctx.strokeStyle = active ? ln.color : "rgba(148,163,184,0.16)"; ctx.lineWidth = active ? 2 : 1; ctx.stroke();
-        ctx.fillStyle = active ? "#F8FAFC" : "#64748B";
-        ctx.font = "700 12px 'Plus Jakarta Sans', sans-serif";
+        rrect(ctx, ex, ln.y - 26, w - ex - 24, 52, 8);
+        ctx.fillStyle = active ? ln.bg : P.panelBg; ctx.fill();
+        ctx.strokeStyle = active ? ln.color : P.panelBorder; ctx.lineWidth = active ? 1.5 : 1; ctx.stroke();
+        ctx.fillStyle = active ? P.ink : P.faint;
+        ctx.font = "600 12.5px 'Inter', sans-serif";
         ctx.fillText(ln.label, ex + 14, ln.y - 4);
-        ctx.fillStyle = active ? ln.color : "#475569";
-        ctx.font = "600 11px 'JetBrains Mono', monospace";
+        ctx.fillStyle = active ? ln.color : P.faint;
+        ctx.font = "600 11.5px 'JetBrains Mono', monospace";
         ctx.fillText(ln.val, ex + 14, ln.y + 15);
 
-        // Moving task particles along lane
         if (active) {
           for (let k = 0; k < 2; k++) {
             const p = (t + k * 0.5 + li * 0.27) % 1;
             let px, py;
             if (p < 0.35) {
               const u = p / 0.35;
-              px = 48 + (rx - 44 - 48) * u;
+              px = 46 + (rx - 44 - 46) * u;
               py = ry;
             } else {
               const u = (p - 0.35) / 0.65;
-              const x0 = rx + 44, y0 = ry, x1 = rx + 110, y1 = ry, x2 = ex - 90, y2 = ln.y, x3 = ex, y3 = ln.y;
+              const x0 = rx + 44, y0 = ry, x1 = rx + 108, y1 = ry, x2 = ex - 88, y2 = ln.y, x3 = ex, y3 = ln.y;
               const m = 1 - u;
-              px = m*m*m*x0 + 3*m*m*u*x1 + 3*m*u*u*x2 + u*u*u*x3;
-              py = m*m*m*y0 + 3*m*m*u*y1 + 3*m*u*u*y2 + u*u*u*y3;
+              px = m * m * m * x0 + 3 * m * m * u * x1 + 3 * m * u * u * x2 + u * u * u * x3;
+              py = m * m * m * y0 + 3 * m * m * u * y1 + 3 * m * u * u * y2 + u * u * u * y3;
             }
             ctx.fillStyle = ln.color;
-            ctx.beginPath(); ctx.arc(px, py, 6, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(px, py, 5.2, 0, Math.PI * 2); ctx.fill();
           }
         }
       });
 
-      // Central Router Diamond
       ctx.save();
       ctx.translate(rx, ry);
       ctx.rotate(Math.PI / 4);
-      rrect(ctx, -34, -34, 68, 68, 12);
-      ctx.fillStyle = "#1E293B"; ctx.fill();
-      ctx.strokeStyle = "#60A5FA"; ctx.lineWidth = 2.5; ctx.stroke();
+      rrect(ctx, -32, -32, 64, 64, 10);
+      ctx.fillStyle = P.panelBg; ctx.fill();
+      ctx.strokeStyle = P.blue; ctx.lineWidth = 2; ctx.stroke();
       ctx.restore();
-      ctx.fillStyle = "#F8FAFC"; ctx.font = "700 11px 'JetBrains Mono', monospace"; ctx.textAlign = "center";
-      ctx.fillText("POLICY", rx, ry - 3);
-      ctx.fillText("ROUTER", rx, ry + 12);
+      ctx.fillStyle = P.ink; ctx.font = "600 11.5px 'Inter', sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("Policy", rx, ry - 3);
+      ctx.fillText("router", rx, ry + 12);
       ctx.textAlign = "left";
 
-      pill(ctx, 30, ry - 40, "TASK STREAM", "rgba(59,130,246,0.22)", "#93C5FD");
+      tag(ctx, 28, ry - 40, "Task stream", P.blueBg, P.blueInk, P.blueBorder);
       activeRaf = requestAnimationFrame(draw);
     }
     draw();
   }
 
-  // ---- T6: 4-Part Gated Evolution Simulator (10-Seed Matrix + Curve) ----
+  // ---- T6: 4-Part Gated Evolution Simulator (Auto-Stepping & Looping) ----
   function runT6(container, controls) {
     stopLab();
     const { ctx, w, h } = setupCanvas(container);
     const gatedRounds = [
-      { score: 50.3, seeds: [1,1,1,1,1,0,0,0,0,0], tag: "R0 · Draft" },
-      { score: 62.0, seeds: [1,1,1,1,1,1,0,0,0,0], tag: "R1 · Promoted (+1)" },
-      { score: 62.0, seeds: [1,1,0,0,0,1,1,1,1,0], tag: "R2 · Rejected (3 reg) → Near-Miss", rejected: true },
-      { score: 78.4, seeds: [1,1,1,1,1,1,1,1,0,0], tag: "R3 · Merged Near-Miss (+2)" },
-      { score: 88.9, seeds: [1,1,1,1,1,1,1,1,1,0], tag: "R4 · Promoted (88.9%)" },
-      { score: 88.9, seeds: [1,1,1,1,1,1,1,1,1,0], tag: "R5 · Progress Tie-Break" },
-      { score: 90.2, seeds: [1,1,1,1,1,1,1,1,1,0], tag: "R6 · Refined" },
-      { score: 91.7, seeds: [1,1,1,1,1,1,1,1,1,1], tag: "R8 · Frozen (91.7%*)" },
+      { score: 50.3, seeds: [1, 1, 1, 1, 1, 0, 0, 0, 0, 0], tag: "R0 · Draft" },
+      { score: 62.0, seeds: [1, 1, 1, 1, 1, 1, 0, 0, 0, 0], tag: "R1 · Promoted (+1)" },
+      { score: 62.0, seeds: [1, 1, 0, 0, 0, 1, 1, 1, 1, 0], tag: "R2 · Rejected (3 reg) to near-miss", rejected: true },
+      { score: 78.4, seeds: [1, 1, 1, 1, 1, 1, 1, 1, 0, 0], tag: "R3 · Merged near-miss (+2)" },
+      { score: 88.9, seeds: [1, 1, 1, 1, 1, 1, 1, 1, 1, 0], tag: "R4 · Promoted (88.9%)" },
+      { score: 88.9, seeds: [1, 1, 1, 1, 1, 1, 1, 1, 1, 0], tag: "R5 · Progress tie-break" },
+      { score: 90.2, seeds: [1, 1, 1, 1, 1, 1, 1, 1, 1, 0], tag: "R6 · Refined" },
+      { score: 91.7, seeds: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1], tag: "R8 · Frozen (91.7%*)" },
     ];
     const ungatedRounds = [
-      { score: 50.3, seeds: [1,1,1,1,1,0,0,0,0,0], tag: "R0 · Draft" },
-      { score: 62.0, seeds: [1,1,1,1,1,1,0,0,0,0], tag: "R1 · Accepted" },
-      { score: 48.0, seeds: [0,0,1,1,1,1,1,0,0,0], tag: "R2 · Unchecked Regression!" },
-      { score: 59.0, seeds: [1,1,0,0,1,1,1,1,0,0], tag: "R3 · Drift" },
-      { score: 38.0, seeds: [0,0,0,1,1,1,1,0,0,0], tag: "R4 · Cliff Collapse!" },
-      { score: 54.0, seeds: [1,1,1,0,0,1,1,0,0,0], tag: "R5 · Oscillating" },
-      { score: 45.0, seeds: [0,1,1,0,1,0,1,0,1,0], tag: "R6 · Regressed" },
-      { score: 52.0, seeds: [1,0,1,0,1,1,0,1,0,0], tag: "R8 · Unstable Peak Lost" },
+      { score: 50.3, seeds: [1, 1, 1, 1, 1, 0, 0, 0, 0, 0], tag: "R0 · Draft" },
+      { score: 62.0, seeds: [1, 1, 1, 1, 1, 1, 0, 0, 0, 0], tag: "R1 · Accepted" },
+      { score: 48.0, seeds: [0, 0, 1, 1, 1, 1, 1, 0, 0, 0], tag: "R2 · Unchecked regression" },
+      { score: 59.0, seeds: [1, 1, 0, 0, 1, 1, 1, 1, 0, 0], tag: "R3 · Drift" },
+      { score: 38.0, seeds: [0, 0, 0, 1, 1, 1, 1, 0, 0, 0], tag: "R4 · Cliff collapse" },
+      { score: 54.0, seeds: [1, 1, 1, 0, 0, 1, 1, 0, 0, 0], tag: "R5 · Oscillating" },
+      { score: 45.0, seeds: [0, 1, 1, 0, 1, 0, 1, 0, 1, 0], tag: "R6 · Regressed" },
+      { score: 52.0, seeds: [1, 0, 1, 0, 1, 1, 0, 1, 0, 0], tag: "R8 · Unstable peak lost" },
     ];
 
-    let gated = true, step = 7, timer = 0, playing = true;
+    let gated = true, step = 0, timer = 0;
     controls.innerHTML = `
       <div class="ctrl-group">
-        <button class="ctrl-btn teal active" data-g="1" type="button">Gated (<=2 reg)</button>
-        <button class="ctrl-btn amber" data-g="0" type="button">Ungated Ablation</button>
-        <button class="ctrl-btn" id="t6-play" type="button">Replay Rounds</button>
+        <div class="seg seg-compact" role="tablist" aria-label="T6 evolution gating">
+          <button class="seg-btn active" data-g="1" type="button">Gated (&le;2 reg)</button>
+          <button class="seg-btn" data-g="0" type="button">Ungated ablation</button>
+        </div>
+        <button class="btn-stage-action" id="t6-play" type="button">Replay</button>
       </div>
-      <span id="t6-status">R8 · Frozen (91.7%*)</span>`;
+      <span id="t6-status">R0 · Draft</span>`;
     controls.querySelectorAll("[data-g]").forEach((b) => {
       b.onclick = () => {
-        gated = b.dataset.g === "1"; step = 0; timer = 0; playing = true;
+        gated = b.dataset.g === "1";
+        step = 0;
+        timer = 0;
         controls.querySelectorAll("[data-g]").forEach((x) => x.classList.toggle("active", x === b));
       };
     });
-    controls.querySelector("#t6-play").onclick = () => { step = 0; timer = 0; playing = true; };
+    controls.querySelector("#t6-play").onclick = () => { step = 0; timer = 0; };
 
     function draw() {
+      const P = pal();
       const seq = gated ? gatedRounds : ungatedRounds;
-      if (playing) {
-        timer += 1;
-        if (timer > 52) {
-          timer = 0;
-          if (step < seq.length - 1) step++; else playing = false;
-        }
+      timer += 1;
+      const holdFrames = step === seq.length - 1 ? 110 : 54;
+      if (timer > holdFrames) {
+        timer = 0;
+        step = (step + 1) % seq.length;
       }
       const cur = seq[step];
       controls.querySelector("#t6-status").textContent = cur.tag;
       ctx.clearRect(0, 0, w, h);
 
-      // Left: 10-Seed Matrix
       const lw = w * 0.44;
-      rrect(ctx, 20, 20, lw - 24, h - 40, 14);
-      ctx.fillStyle = "#111C33"; ctx.fill();
-      ctx.fillStyle = "#94A3B8"; ctx.font = "600 11px 'JetBrains Mono', monospace";
-      ctx.fillText("TRAINING SEEDS (10 EPISODES)", 38, 46);
+      rrect(ctx, 20, 20, lw - 24, h - 40, 10);
+      ctx.fillStyle = P.panelBg; ctx.fill();
+      ctx.strokeStyle = P.panelBorder; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = P.muted; ctx.font = "600 12px 'Inter', sans-serif";
+      ctx.fillText("Training seeds (10 episodes)", 36, 46);
 
       const tileW = (lw - 76) / 5;
       cur.seeds.forEach((ok, i) => {
         const col = i % 5, row = Math.floor(i / 5);
-        const tx = 38 + col * (tileW + 6), ty = 66 + row * 68;
-        rrect(ctx, tx, ty, tileW, 56, 10);
-        ctx.fillStyle = ok ? "rgba(20,184,166,0.22)" : "rgba(239,68,68,0.18)";
+        const tx = 36 + col * (tileW + 6), ty = 66 + row * 68;
+        rrect(ctx, tx, ty, tileW, 56, 6);
+        ctx.fillStyle = ok ? P.tealBg : P.redBg;
         ctx.fill();
-        ctx.strokeStyle = ok ? "#2DD4BF" : "#F87171";
-        ctx.lineWidth = 1.6;
+        ctx.strokeStyle = ok ? P.tealBorder : P.redBorder;
+        ctx.lineWidth = 1.2;
         ctx.stroke();
-        ctx.fillStyle = ok ? "#5EEAD4" : "#FCA5A5";
-        ctx.font = "700 12px 'JetBrains Mono', monospace";
+        ctx.fillStyle = ok ? P.tealInk : P.redInk;
+        ctx.font = "600 12px 'JetBrains Mono', monospace";
         ctx.textAlign = "center";
         ctx.fillText(`S${i}`, tx + tileW / 2, ty + 25);
-        ctx.font = "600 10px 'JetBrains Mono', monospace";
-        ctx.fillText(ok ? "PASS" : "FAIL", tx + tileW / 2, ty + 43);
+        ctx.font = "500 10.5px 'Inter', sans-serif";
+        ctx.fillText(ok ? "Pass" : "Fail", tx + tileW / 2, ty + 43);
         ctx.textAlign = "left";
       });
 
-      pill(ctx, 38, h - 66, cur.rejected ? "GATE BLOCKED (>2 REG) · SAVED NEAR-MISS" : (gated ? "GATE LOCKED · <=2 REG ALLOWED" : "NO GATE · BLIND OVERWRITE"),
-        cur.rejected ? "rgba(249,115,22,0.26)" : (gated ? "rgba(20,184,166,0.22)" : "rgba(239,68,68,0.22)"),
-        cur.rejected ? "#FDBA74" : (gated ? "#5EEAD4" : "#FCA5A5"));
+      tag(ctx, 36, h - 66,
+        cur.rejected ? "Gate blocked (>2 reg) · near-miss" : (gated ? "Gate active · <=2 reg allowed" : "No gate · blind overwrite"),
+        cur.rejected ? P.amberBg : (gated ? P.tealBg : P.redBg),
+        cur.rejected ? P.amberInk : (gated ? P.tealInk : P.redInk),
+        cur.rejected ? P.amberBorder : (gated ? P.tealBorder : P.redBorder));
 
-      // Right: Live Learning Curve
       const rx = lw + 6, rw = w - lw - 26;
-      rrect(ctx, rx, 20, rw, h - 40, 14);
-      ctx.fillStyle = "#111C33"; ctx.fill();
-      ctx.fillStyle = "#94A3B8"; ctx.font = "600 11px 'JetBrains Mono', monospace";
-      ctx.fillText("CHAMPION SCORE ACROSS ROUNDS", rx + 18, 46);
+      rrect(ctx, rx, 20, rw, h - 40, 10);
+      ctx.fillStyle = P.panelBg; ctx.fill();
+      ctx.strokeStyle = P.panelBorder; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = P.muted; ctx.font = "600 12px 'Inter', sans-serif";
+      ctx.fillText("Champion score across rounds", rx + 18, 46);
 
       const gx = rx + 42, gy = 68, gw = rw - 64, gh = h - 122;
       [100, 75, 50, 25].forEach((val) => {
         const y = gy + gh * (1 - val / 100);
-        ctx.strokeStyle = "rgba(148,163,184,0.14)"; ctx.lineWidth = 1;
+        ctx.strokeStyle = P.grid; ctx.lineWidth = 1;
         ctx.beginPath(); ctx.moveTo(gx, y); ctx.lineTo(gx + gw, y); ctx.stroke();
-        ctx.fillStyle = "#64748B"; ctx.font = "500 10px 'JetBrains Mono', monospace";
-        ctx.fillText(`${val}%`, gx - 32, y + 3);
+        ctx.fillStyle = P.faint; ctx.font = "500 10.5px 'JetBrains Mono', monospace";
+        ctx.fillText(`${val}%`, gx - 34, y + 3);
       });
 
-      // Draw ghost reference curve + active curve
       [
-        { arr: gated ? ungatedRounds : gatedRounds, col: "rgba(148,163,184,0.25)", max: 7, dash: [4, 4] },
-        { arr: seq, col: gated ? "#2DD4BF" : "#F97316", max: step, dash: [] },
+        { arr: gated ? ungatedRounds : gatedRounds, col: P.rail, max: 7, dash: [4, 4] },
+        { arr: seq, col: gated ? P.teal : P.amber, max: step, dash: [] },
       ].forEach((line) => {
-        ctx.strokeStyle = line.col; ctx.lineWidth = line.dash.length ? 1.5 : 3;
+        ctx.strokeStyle = line.col; ctx.lineWidth = line.dash.length ? 1.5 : 2.8;
         ctx.setLineDash(line.dash);
         ctx.beginPath();
         for (let i = 0; i <= line.max; i++) {
@@ -814,9 +960,9 @@ window.XH_LABS = (() => {
 
       const cx = gx + (step / (seq.length - 1)) * gw;
       const cy = gy + gh * (1 - cur.score / 100);
-      ctx.fillStyle = gated ? "#2DD4BF" : "#F97316";
-      ctx.beginPath(); ctx.arc(cx, cy, 6.5, 0, Math.PI * 2); ctx.fill();
-      pill(ctx, Math.min(cx - 24, rx + rw - 88), Math.max(gy, cy - 34), `${cur.score.toFixed(1)}%`, "rgba(11,17,32,0.85)", "#F8FAFC");
+      ctx.fillStyle = gated ? P.teal : P.amber;
+      ctx.beginPath(); ctx.arc(cx, cy, 6, 0, Math.PI * 2); ctx.fill();
+      tag(ctx, Math.min(cx - 24, rx + rw - 84), Math.max(gy, cy - 32), `${cur.score.toFixed(1)}%`, P.tagDarkBg, P.tagDarkInk, P.panelBorder);
 
       activeRaf = requestAnimationFrame(draw);
     }
@@ -827,103 +973,104 @@ window.XH_LABS = (() => {
   function runT7(container, controls) {
     stopLab();
     const { ctx, w, h } = setupCanvas(container);
-    let tier = "semi"; // offline | semi | full
+    let tier = "semi";
     let t = 0;
 
     controls.innerHTML = `
-      <div class="ctrl-group">
-        <button class="ctrl-btn" data-t="offline" type="button">Offline Only (65.6%)</button>
-        <button class="ctrl-btn amber active" data-t="semi" type="button">Semi-Online Rescue (77.3%)</button>
-        <button class="ctrl-btn" data-t="full" type="button">Full-Online (Every Step)</button>
+      <div class="seg seg-compact" role="tablist" aria-label="T7 recovery modes">
+        <button class="seg-btn" data-t="offline" type="button">Offline (65.6%)</button>
+        <button class="seg-btn active" data-t="semi" type="button">Semi-online (77.3%)</button>
+        <button class="seg-btn" data-t="full" type="button">Full-online</button>
       </div>
-      <span>Watch Watchdog detect jaw drop → 3 rescue turns → handback</span>`;
+      <span>Watchdog detects jaw drop, runs three rescue turns, then hands back</span>`;
     controls.querySelectorAll("[data-t]").forEach((b) => {
       b.onclick = () => {
-        tier = b.dataset.t; t = 0;
+        tier = b.dataset.t;
+        t = 0;
         controls.querySelectorAll("[data-t]").forEach((x) => x.classList.toggle("active", x === b));
       };
     });
 
     function jawAt(p) {
       if (p < 0.16) return 75;
-      if (p < 0.38) return 38; // holding block
-      if (tier === "offline") return 3; // slipped and stayed empty!
+      if (p < 0.38) return 38;
+      if (tier === "offline") return 3;
       if (tier === "semi") {
-        if (p < 0.50) return 3; // slipped -> triggers drop!
-        if (p < 0.62) return 72; // rescue opens + repositions
-        return 38; // re-grasped -> handback!
+        if (p < 0.50) return 3;
+        if (p < 0.62) return 72;
+        return 38;
       }
       return p < 0.85 ? 45 + Math.sin(p * 30) * 18 : 38;
     }
 
     function draw() {
+      const P = pal();
       t = (t + (tier === "full" ? 0.0022 : 0.0052)) % 1;
       ctx.clearRect(0, 0, w, h);
 
-      // Top: Episode visual timeline strip
-      rrect(ctx, 20, 18, w - 40, 124, 14);
-      ctx.fillStyle = "#111C33"; ctx.fill();
+      rrect(ctx, 20, 18, w - 40, 124, 10);
+      ctx.fillStyle = P.panelBg; ctx.fill();
+      ctx.strokeStyle = P.panelBorder; ctx.lineWidth = 1; ctx.stroke();
 
       const sx = 54, ex = w - 54, ty = 86;
-      ctx.strokeStyle = "rgba(148,163,184,0.22)"; ctx.lineWidth = 6; ctx.lineCap = "round";
+      ctx.strokeStyle = P.rail; ctx.lineWidth = 6; ctx.lineCap = "round";
       ctx.beginPath(); ctx.moveTo(sx, ty); ctx.lineTo(ex, ty); ctx.stroke();
 
-      // Colored progress bar showing active control mode
       const curX = sx + (ex - sx) * t;
       if (tier === "semi") {
         const dropX = sx + (ex - sx) * 0.40, hbX = sx + (ex - sx) * 0.65;
-        ctx.strokeStyle = "#3B82F6"; ctx.beginPath(); ctx.moveTo(sx, ty); ctx.lineTo(Math.min(curX, dropX), ty); ctx.stroke();
+        ctx.strokeStyle = P.blue; ctx.beginPath(); ctx.moveTo(sx, ty); ctx.lineTo(Math.min(curX, dropX), ty); ctx.stroke();
         if (curX > dropX) {
-          ctx.strokeStyle = "#F97316"; ctx.beginPath(); ctx.moveTo(dropX, ty); ctx.lineTo(Math.min(curX, hbX), ty); ctx.stroke();
+          ctx.strokeStyle = P.amber; ctx.beginPath(); ctx.moveTo(dropX, ty); ctx.lineTo(Math.min(curX, hbX), ty); ctx.stroke();
         }
         if (curX > hbX) {
-          ctx.strokeStyle = "#2DD4BF"; ctx.beginPath(); ctx.moveTo(hbX, ty); ctx.lineTo(curX, ty); ctx.stroke();
+          ctx.strokeStyle = P.teal; ctx.beginPath(); ctx.moveTo(hbX, ty); ctx.lineTo(curX, ty); ctx.stroke();
         }
-        // Rescue turn sparks
         [0.45, 0.53, 0.60].forEach((sp, idx) => {
           if (t >= sp) {
             const px = sx + (ex - sx) * sp;
-            ctx.fillStyle = "#FB923C";
-            ctx.beginPath(); ctx.arc(px, ty - 26, 6, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = "#FDBA74"; ctx.font = "600 9px 'JetBrains Mono', monospace"; ctx.textAlign = "center";
-            ctx.fillText(`VLM#${idx + 1}`, px, ty - 38); ctx.textAlign = "left";
+            ctx.fillStyle = P.amber;
+            ctx.beginPath(); ctx.arc(px, ty - 26, 5.5, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = P.amberInk; ctx.font = "600 10px 'JetBrains Mono', monospace"; ctx.textAlign = "center";
+            ctx.fillText(`VLM #${idx + 1}`, px, ty - 38); ctx.textAlign = "left";
           }
         });
-        if (t > 0.66) pill(ctx, hbX - 10, ty + 14, "HANDBACK -> 25 Hz", "rgba(20,184,166,0.25)", "#5EEAD4");
+        if (t > 0.66) tag(ctx, hbX - 10, ty + 14, "Handback to 25 Hz", P.tealBg, P.tealInk, P.tealBorder);
       } else if (tier === "offline") {
-        ctx.strokeStyle = t > 0.40 ? "#EF4444" : "#3B82F6";
+        ctx.strokeStyle = t > 0.40 ? P.red : P.blue;
         ctx.beginPath(); ctx.moveTo(sx, ty); ctx.lineTo(curX, ty); ctx.stroke();
-        if (t > 0.42) pill(ctx, sx + (ex - sx) * 0.42, ty - 42, "OBJECT SLIPPED · NO RECOVERY", "rgba(239,68,68,0.25)", "#FCA5A5");
+        if (t > 0.42) tag(ctx, sx + (ex - sx) * 0.42, ty - 42, "Object slipped · no recovery", P.redBg, P.redInk, P.redBorder);
       } else {
-        ctx.strokeStyle = "#F97316";
+        ctx.strokeStyle = P.amber;
         ctx.beginPath(); ctx.moveTo(sx, ty); ctx.lineTo(curX, ty); ctx.stroke();
         for (let i = 0; i < 10; i++) {
           const px = sx + (ex - sx) * (i / 10);
-          if (px <= curX) { ctx.fillStyle = "#FB923C"; ctx.beginPath(); ctx.arc(px, ty - 22, 4, 0, Math.PI * 2); ctx.fill(); }
+          if (px <= curX) { ctx.fillStyle = P.amber; ctx.beginPath(); ctx.arc(px, ty - 22, 4, 0, Math.PI * 2); ctx.fill(); }
         }
-        pill(ctx, sx, ty - 48, "VLM CALLED EVERY STEP (HIGH LATENCY)", "rgba(249,115,22,0.22)", "#FDBA74");
+        tag(ctx, sx, ty - 48, "VLM called every step (high latency)", P.amberBg, P.amberInk, P.amberBorder);
       }
 
-      ctx.fillStyle = "#F8FAFC";
-      ctx.beginPath(); ctx.arc(curX, ty, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = P.ink;
+      ctx.beginPath(); ctx.arc(curX, ty, 7.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = P.centerDot;
+      ctx.beginPath(); ctx.arc(curX, ty, 3, 0, Math.PI * 2); ctx.fill();
 
-      // Bottom: Live Gripper Jaw Oscilloscope
       const oy = 158, oh = h - oy - 18;
-      rrect(ctx, 20, oy, w - 40, oh, 14);
-      ctx.fillStyle = "#111C33"; ctx.fill();
-      ctx.fillStyle = "#94A3B8"; ctx.font = "600 11px 'JetBrains Mono', monospace";
-      ctx.fillText("WATCHDOG GRIPPER JAW SENSOR (mm)", 38, oy + 24);
+      rrect(ctx, 20, oy, w - 40, oh, 10);
+      ctx.fillStyle = P.panelBg; ctx.fill();
+      ctx.strokeStyle = P.panelBorder; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = P.muted; ctx.font = "600 12px 'Inter', sans-serif";
+      ctx.fillText("Watchdog gripper jaw sensor (mm)", 38, oy + 24);
 
       const emptyY = oy + oh - 26;
-      ctx.strokeStyle = "rgba(239,68,68,0.5)"; ctx.setLineDash([5, 5]); ctx.lineWidth = 1.4;
+      ctx.strokeStyle = P.redBorder; ctx.setLineDash([5, 5]); ctx.lineWidth = 1.4;
       ctx.beginPath(); ctx.moveTo(38, emptyY); ctx.lineTo(w - 38, emptyY); ctx.stroke();
       ctx.setLineDash([]);
-      ctx.fillStyle = "#FCA5A5"; ctx.font = "600 10px 'JetBrains Mono', monospace";
-      ctx.fillText("empty_jaw (8mm)", w - 144, emptyY - 5);
+      ctx.fillStyle = P.redInk; ctx.font = "600 10.5px 'JetBrains Mono', monospace";
+      ctx.fillText("empty_jaw (8 mm)", w - 150, emptyY - 6);
 
-      // Oscilloscope wave up to t
-      ctx.strokeStyle = tier === "offline" && t > 0.38 ? "#F87171" : "#38BDF8";
-      ctx.lineWidth = 2.6;
+      ctx.strokeStyle = tier === "offline" && t > 0.38 ? P.red : P.blue;
+      ctx.lineWidth = 2.4;
       ctx.beginPath();
       const samples = 120;
       for (let i = 0; i <= Math.floor(t * samples); i++) {
@@ -935,7 +1082,7 @@ window.XH_LABS = (() => {
       ctx.stroke();
 
       if (tier === "semi" && t >= 0.40 && t <= 0.65) {
-        pill(ctx, w * 0.41, oy + 36, "TRIGGER: drop", "rgba(239,68,68,0.32)", "#FCA5A5");
+        tag(ctx, w * 0.41, oy + 36, "Trigger: drop", P.redBg, P.redInk, P.redBorder);
       }
 
       activeRaf = requestAnimationFrame(draw);
@@ -945,134 +1092,139 @@ window.XH_LABS = (() => {
 
   const RUNNERS = { T1: runT1, T2: runT2, T3: runT3, T4: runT4, T5: runT5, T6: runT6, T7: runT7 };
 
-  // ---- Animated SVG Grouped Dumbbell/Bar Results Chart ----
+  // ---- Crisp SVG Dumbbell / Range Chart (Table 2) ----
   function renderResultsChart(el, legendEl, mode, data) {
     const rows = mode === "top" ? data.top : data.bottom;
-    const rowH = 38, padT = 16, padL = 178, padR = 86, w = 860;
+    const rowH = 38, padT = 16, padL = 188, padR = 88, w = 880;
     const h = padT + rows.length * rowH + 28;
     const chartW = w - padL - padR;
 
     if (mode === "top") {
       legendEl.innerHTML = `
-        <span><i class="dot" style="background:#94A3B8"></i>VLA Alone (Rerun)</span>
+        <span><i class="dot" style="background:#94A3B8"></i>VLA alone (rerun)</span>
         <span><i class="dot blue"></i>X-Harness (Opus)</span>
         <span><i class="dot teal"></i>Gain (pp)</span>`;
     } else {
       legendEl.innerHTML = `
         <span><i class="dot" style="background:#94A3B8"></i>Official VLA</span>
         <span><i class="dot blue"></i>Offline</span>
-        <span><i class="dot amber"></i>Best Online / Rescue</span>`;
+        <span><i class="dot amber"></i>Best online or rescue</span>`;
     }
 
     let svg = `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Benchmark success rate visual chart">`;
     [0, 25, 50, 75, 100].forEach((v) => {
       const x = padL + (v / 100) * chartW;
       svg += `<line x1="${x}" y1="${padT}" x2="${x}" y2="${h - 24}" stroke="var(--line)" stroke-dasharray="3 4"/>`;
-      svg += `<text x="${x}" y="${h - 8}" text-anchor="middle" font-family="var(--font-mono)" font-size="10.5" fill="var(--ink-faint)">${v}%</text>`;
+      svg += `<text x="${x}" y="${h - 6}" text-anchor="middle" font-family="var(--font-mono)" font-size="11" fill="var(--ink-muted)">${v}%</text>`;
     });
 
     rows.forEach((r, i) => {
       const y = padT + i * rowH + 19;
-      svg += `<text x="${padL - 12}" y="${y + 4}" text-anchor="end" font-size="12" font-weight="600" fill="var(--ink)">${r.name}</text>`;
+      const d = `${i * 42}ms`;
+      const dEnd = `${i * 42 + 240}ms`;
+      svg += `<line x1="${padL}" y1="${y}" x2="${padL + chartW}" y2="${y}" stroke="var(--line)" opacity="0.5"/>`;
+      svg += `<text x="${padL - 14}" y="${y + 4}" text-anchor="end" font-family="var(--font-sans)" font-size="12.5" font-weight="500" fill="var(--ink)">${r.name}</text>`;
       if (mode === "top") {
         const base = r.rerun;
         const bestVal = r.best === "sonnet" ? r.sonnet : r.opus;
         if (base != null) {
           const x1 = padL + (base / 100) * chartW;
           const x2 = padL + (bestVal / 100) * chartW;
-          svg += `<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="var(--blue)" stroke-width="5" stroke-linecap="round" opacity="0.85"/>`;
-          svg += `<circle cx="${x1}" cy="${y}" r="5.5" fill="#94A3B8"/>`;
-          svg += `<circle cx="${x2}" cy="${y}" r="6.5" fill="var(--blue)"/>`;
+          const segLen = Math.max(4, Math.abs(x2 - x1));
+          svg += `<line class="res-line" style="--len:${segLen.toFixed(1)};--rd:${d}" x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="var(--accent)" stroke-width="4.5" stroke-linecap="round" opacity="0.88"/>`;
+          svg += `<circle class="res-dot" style="--rd:${d}" cx="${x1}" cy="${y}" r="5" fill="#94A3B8"/>`;
+          svg += `<circle class="res-dot" style="--rd:${dEnd}" cx="${x2}" cy="${y}" r="6" fill="var(--accent)"/>`;
         } else {
           const x2 = padL + (bestVal / 100) * chartW;
-          svg += `<rect x="${padL}" y="${y - 5}" width="${x2 - padL}" height="10" rx="5" fill="var(--blue)" opacity="0.85"/>`;
+          svg += `<rect class="res-bar" style="--rd:${d}" x="${padL}" y="${y - 4.5}" width="${x2 - padL}" height="9" rx="4.5" fill="var(--accent)" opacity="0.88"/>`;
         }
         const deltaTxt = r.gain != null ? `${r.gain >= 0 ? "+" : ""}${r.gain.toFixed(1)}` : `${bestVal.toFixed(1)}%`;
-        const col = r.gain != null && r.gain < 0 ? "var(--ink-faint)" : "var(--teal)";
-        svg += `<text x="${w - padR + 14}" y="${y + 4}" font-family="var(--font-mono)" font-size="11.5" font-weight="700" fill="${col}">${deltaTxt}</text>`;
+        const col = r.gain != null && r.gain < 0 ? "var(--ink-muted)" : "var(--teal)";
+        svg += `<text x="${w - padR + 14}" y="${y + 4}" font-family="var(--font-mono)" font-size="12" font-weight="600" fill="${col}">${deltaTxt}</text>`;
       } else {
         const xOff = padL + (r.official / 100) * chartW;
         const xOfl = padL + (r.offline / 100) * chartW;
         const bestVal = r.best === "semi" ? r.semi : r.full;
         const xBest = padL + (bestVal / 100) * chartW;
-        svg += `<line x1="${xOff}" y1="${y}" x2="${xBest}" y2="${y}" stroke="var(--amber)" stroke-width="5" stroke-linecap="round" opacity="0.88"/>`;
-        svg += `<circle cx="${xOff}" cy="${y}" r="5.5" fill="#94A3B8"/>`;
-        svg += `<circle cx="${xOfl}" cy="${y}" r="5.5" fill="var(--blue)"/>`;
-        svg += `<circle cx="${xBest}" cy="${y}" r="6.5" fill="var(--amber)"/>`;
-        svg += `<text x="${w - padR + 14}" y="${y + 4}" font-family="var(--font-mono)" font-size="11.5" font-weight="700" fill="var(--teal)">+${r.gain.toFixed(1)}</text>`;
+        const segLen = Math.max(4, Math.abs(xBest - xOff));
+        svg += `<line class="res-line" style="--len:${segLen.toFixed(1)};--rd:${d}" x1="${xOff}" y1="${y}" x2="${xBest}" y2="${y}" stroke="var(--amber)" stroke-width="4.5" stroke-linecap="round" opacity="0.88"/>`;
+        svg += `<circle class="res-dot" style="--rd:${d}" cx="${xOff}" cy="${y}" r="5" fill="#94A3B8"/>`;
+        svg += `<circle class="res-dot" style="--rd:${dEnd}" cx="${xOfl}" cy="${y}" r="5" fill="var(--accent)"/>`;
+        svg += `<circle class="res-dot" style="--rd:${dEnd}" cx="${xBest}" cy="${y}" r="6" fill="var(--amber)"/>`;
+        svg += `<text x="${w - padR + 14}" y="${y + 4}" font-family="var(--font-mono)" font-size="12" font-weight="600" fill="var(--teal)">+${r.gain.toFixed(1)}</text>`;
       }
     });
     svg += "</svg>";
     el.innerHTML = svg;
   }
 
-  // ---- Crisp Miniature Vector SVGs for All-7 Scannable Overview Mode ----
+  // ---- Theme-Aware Miniature Scientific SVGs for All-Seven Index Grid ----
   function miniTakeawaySvg(id) {
     const map = {
       T1: `<svg viewBox="0 0 260 88" aria-hidden="true">
-        <rect x="8" y="8" width="114" height="72" rx="10" fill="#111C33" stroke="rgba(248,113,113,0.35)"/>
-        <text x="16" y="23" font-family="JetBrains Mono,monospace" font-size="8.5" fill="#FCA5A5">3D POSE · 17.3%</text>
-        <path d="M 22 64 Q 54 32 76 42" fill="none" stroke="#F87171" stroke-width="2" stroke-dasharray="3 3"/>
-        <circle cx="96" cy="54" r="7" fill="#EF4444"/><circle cx="76" cy="42" r="5" fill="none" stroke="#F87171" stroke-width="1.6"/>
-        <rect x="138" y="8" width="114" height="72" rx="10" fill="#111C33" stroke="rgba(45,212,191,0.4)"/>
-        <text x="146" y="23" font-family="JetBrains Mono,monospace" font-size="8.5" fill="#5EEAD4">2D PIN · 51.9%</text>
-        <path d="M 152 64 Q 186 28 220 52" fill="none" stroke="#2DD4BF" stroke-width="2.2"/>
-        <circle cx="220" cy="52" r="13" fill="none" stroke="#2DD4BF" stroke-width="1.5"/>
-        <circle cx="220" cy="52" r="7" fill="#EF4444"/>
+        <rect x="6" y="6" width="118" height="76" rx="6" fill="var(--vis-bg)" stroke="rgba(220,38,38,0.32)"/>
+        <text x="14" y="21" font-family="Inter,sans-serif" font-size="9" font-weight="600" fill="var(--err)">3D pose · 17.3%</text>
+        <path d="M 20 64 Q 54 32 76 42" fill="none" stroke="var(--err)" stroke-width="1.8" stroke-dasharray="3 3"/>
+        <circle cx="96" cy="54" r="6.5" fill="#DC2626"/><circle cx="76" cy="42" r="4.8" fill="none" stroke="var(--err)" stroke-width="1.5"/>
+        <rect x="136" y="6" width="118" height="76" rx="6" fill="var(--vis-bg)" stroke="var(--vis-teal-line)"/>
+        <text x="144" y="21" font-family="Inter,sans-serif" font-size="9" font-weight="600" fill="var(--vis-teal)">2D pin · 51.9%</text>
+        <path d="M 150 64 Q 186 28 220 52" fill="none" stroke="var(--vis-teal)" stroke-width="2"/>
+        <circle cx="220" cy="52" r="12" fill="none" stroke="var(--vis-teal)" stroke-width="1.4"/>
+        <circle cx="220" cy="52" r="6.5" fill="#DC2626"/>
       </svg>`,
       T2: `<svg viewBox="0 0 260 88" aria-hidden="true">
-        <rect x="8" y="8" width="244" height="72" rx="10" fill="#111C33" stroke="rgba(148,163,184,0.18)"/>
-        <path d="M 28 54 Q 90 16 144 54" fill="none" stroke="#2DD4BF" stroke-width="2.6"/>
-        <circle cx="28" cy="54" r="7" fill="#EF4444" opacity="0.5"/><circle cx="144" cy="54" r="9" fill="#FACC15" stroke="#4ADE80" stroke-width="2"/>
-        <g fill="#38BDF8"><circle cx="28" cy="70" r="2.6"/><circle cx="44" cy="70" r="2.6"/><circle cx="60" cy="70" r="2.6"/><circle cx="76" cy="70" r="2.6"/><circle cx="92" cy="70" r="2.6"/><circle cx="108" cy="70" r="2.6"/><circle cx="124" cy="70" r="2.6"/><circle cx="140" cy="70" r="2.6"/></g>
-        <path d="M 170 60 Q 196 18 214 36 T 240 58" fill="none" stroke="#2DD4BF" stroke-width="2.2"/>
-        <text x="172" y="24" font-family="JetBrains Mono,monospace" font-size="8.5" fill="#5EEAD4">RGB-D +16.4*</text>
+        <rect x="6" y="6" width="248" height="76" rx="6" fill="var(--vis-bg)" stroke="var(--vis-border)"/>
+        <path d="M 28 54 Q 90 16 144 54" fill="none" stroke="var(--vis-teal)" stroke-width="2.4"/>
+        <circle cx="28" cy="54" r="6.5" fill="#DC2626" opacity="0.45"/><circle cx="144" cy="54" r="8.5" fill="#EAB308" stroke="var(--vis-teal)" stroke-width="1.8"/>
+        <g fill="var(--vis-blue)"><circle cx="28" cy="70" r="2.4"/><circle cx="44" cy="70" r="2.4"/><circle cx="60" cy="70" r="2.4"/><circle cx="76" cy="70" r="2.4"/><circle cx="92" cy="70" r="2.4"/><circle cx="108" cy="70" r="2.4"/><circle cx="124" cy="70" r="2.4"/><circle cx="140" cy="70" r="2.4"/></g>
+        <path d="M 170 60 Q 196 18 214 36 T 240 58" fill="none" stroke="var(--vis-teal)" stroke-width="2"/>
+        <text x="172" y="23" font-family="Inter,sans-serif" font-size="9" font-weight="600" fill="var(--vis-teal)">RGB-D +16.4*</text>
       </svg>`,
       T3: `<svg viewBox="0 0 260 88" aria-hidden="true">
-        <rect x="8" y="8" width="244" height="72" rx="10" fill="#111C33" stroke="rgba(148,163,184,0.18)"/>
-        <text x="20" y="25" font-family="JetBrains Mono,monospace" font-size="8.5" fill="#5EEAD4">CODE · 25 Hz</text>
-        <line x1="20" y1="35" x2="238" y2="35" stroke="#2DD4BF" stroke-width="4" stroke-linecap="round"/>
-        <circle cx="238" cy="35" r="5" fill="#4ADE80"/>
-        <text x="20" y="57" font-family="JetBrains Mono,monospace" font-size="8.5" fill="#FDBA74">IN-LOOP VLM · 1.2 Hz</text>
-        <line x1="20" y1="67" x2="238" y2="67" stroke="rgba(148,163,184,0.22)" stroke-width="4" stroke-linecap="round"/>
-        <line x1="20" y1="67" x2="88" y2="67" stroke="#F97316" stroke-width="4" stroke-dasharray="14 10" stroke-linecap="round"/>
-        <circle cx="92" cy="67" r="5" fill="#F97316"/>
+        <rect x="6" y="6" width="248" height="76" rx="6" fill="var(--vis-bg)" stroke="var(--vis-border)"/>
+        <text x="18" y="24" font-family="Inter,sans-serif" font-size="9" font-weight="600" fill="var(--vis-teal)">Policy code · 25 Hz</text>
+        <line x1="18" y1="35" x2="238" y2="35" stroke="var(--vis-teal)" stroke-width="3.6" stroke-linecap="round"/>
+        <circle cx="238" cy="35" r="4.5" fill="var(--vis-teal)"/>
+        <text x="18" y="56" font-family="Inter,sans-serif" font-size="9" font-weight="600" fill="var(--vis-amber)">In-loop VLM · 1.2 Hz</text>
+        <line x1="18" y1="67" x2="238" y2="67" stroke="var(--vis-border-strong)" stroke-width="3.6" stroke-linecap="round"/>
+        <line x1="18" y1="67" x2="88" y2="67" stroke="var(--vis-amber)" stroke-width="3.6" stroke-dasharray="14 10" stroke-linecap="round"/>
+        <circle cx="92" cy="67" r="4.5" fill="var(--vis-amber)"/>
       </svg>`,
       T4: `<svg viewBox="0 0 260 88" aria-hidden="true">
-        <rect x="8" y="8" width="244" height="72" rx="10" fill="#111C33" stroke="rgba(148,163,184,0.18)"/>
-        <line x1="130" y1="16" x2="130" y2="72" stroke="rgba(148,163,184,0.35)" stroke-width="1.4"/>
-        <rect x="130" y="20" width="76" height="12" rx="4" fill="#14B8A6"/>
-        <text x="212" y="29" font-family="JetBrains Mono,monospace" font-size="8.5" fill="#5EEAD4">+7.6</text>
-        <rect x="72" y="38" width="58" height="12" rx="4" fill="#F97316"/>
-        <text x="40" y="47" font-family="JetBrains Mono,monospace" font-size="8.5" fill="#FDBA74">-5.9</text>
-        <rect x="100" y="56" width="30" height="12" rx="4" fill="#FB923C"/>
-        <text x="68" y="65" font-family="JetBrains Mono,monospace" font-size="8.5" fill="#FDBA74">-3.0</text>
+        <rect x="6" y="6" width="248" height="76" rx="6" fill="var(--vis-bg)" stroke="var(--vis-border)"/>
+        <line x1="130" y1="16" x2="130" y2="72" stroke="var(--vis-border-strong)" stroke-width="1.2"/>
+        <rect x="130" y="20" width="76" height="12" rx="3" fill="var(--vis-teal)"/>
+        <text x="212" y="29" font-family="JetBrains Mono,monospace" font-size="9" font-weight="600" fill="var(--vis-teal)">+7.6</text>
+        <rect x="72" y="38" width="58" height="12" rx="3" fill="var(--vis-amber)"/>
+        <text x="40" y="47" font-family="JetBrains Mono,monospace" font-size="9" font-weight="600" fill="var(--vis-amber)">-5.9</text>
+        <rect x="100" y="56" width="30" height="12" rx="3" fill="var(--vis-amber)" opacity="0.72"/>
+        <text x="68" y="65" font-family="JetBrains Mono,monospace" font-size="9" font-weight="600" fill="var(--vis-amber)">-3.0</text>
       </svg>`,
       T5: `<svg viewBox="0 0 260 88" aria-hidden="true">
-        <rect x="8" y="8" width="244" height="72" rx="10" fill="#111C33" stroke="rgba(148,163,184,0.18)"/>
-        <line x1="22" y1="44" x2="72" y2="44" stroke="#94A3B8" stroke-width="2.4"/>
-        <polygon points="88,28 104,44 88,60 72,44" fill="#1E293B" stroke="#60A5FA" stroke-width="2"/>
-        <path d="M 104 44 C 132 44 138 24 166 24" fill="none" stroke="#2DD4BF" stroke-width="2"/>
-        <path d="M 104 44 L 166 44" fill="none" stroke="#F97316" stroke-width="2.4"/>
-        <path d="M 104 44 C 132 44 138 64 166 64" fill="none" stroke="#60A5FA" stroke-width="2"/>
-        <text x="172" y="27" font-family="JetBrains Mono,monospace" font-size="8.5" fill="#5EEAD4">VLA 97.2%</text>
-        <text x="172" y="47" font-family="JetBrains Mono,monospace" font-size="8.5" fill="#FDBA74">SHIFT 97.5%</text>
-        <text x="172" y="67" font-family="JetBrains Mono,monospace" font-size="8.5" fill="#93C5FD">3D 89.3%</text>
+        <rect x="6" y="6" width="248" height="76" rx="6" fill="var(--vis-bg)" stroke="var(--vis-border)"/>
+        <line x1="20" y1="44" x2="72" y2="44" stroke="var(--vis-ink-muted)" stroke-width="2.2"/>
+        <polygon points="88,28 104,44 88,60 72,44" fill="var(--vis-card)" stroke="var(--vis-blue)" stroke-width="1.8"/>
+        <path d="M 104 44 C 132 44 138 24 166 24" fill="none" stroke="var(--vis-teal)" stroke-width="2"/>
+        <path d="M 104 44 L 166 44" fill="none" stroke="var(--vis-amber)" stroke-width="2.2"/>
+        <path d="M 104 44 C 132 44 138 64 166 64" fill="none" stroke="var(--vis-blue)" stroke-width="2"/>
+        <text x="172" y="27" font-family="JetBrains Mono,monospace" font-size="9" font-weight="600" fill="var(--vis-teal)">VLA 97.2%</text>
+        <text x="172" y="47" font-family="JetBrains Mono,monospace" font-size="9" font-weight="600" fill="var(--vis-amber)">Shift 97.5%</text>
+        <text x="172" y="67" font-family="JetBrains Mono,monospace" font-size="9" font-weight="600" fill="var(--vis-blue)">3D 89.3%</text>
       </svg>`,
       T6: `<svg viewBox="0 0 260 88" aria-hidden="true">
-        <rect x="8" y="8" width="244" height="72" rx="10" fill="#111C33" stroke="rgba(148,163,184,0.18)"/>
-        <polyline points="24,62 60,52 96,64 132,54 168,69 204,58 236,61" fill="none" stroke="rgba(249,115,22,0.55)" stroke-width="1.8" stroke-dasharray="4 3"/>
-        <polyline points="24,62 60,50 96,50 132,36 168,26 204,24 236,21" fill="none" stroke="#2DD4BF" stroke-width="2.8"/>
-        <circle cx="236" cy="21" r="4.5" fill="#5EEAD4"/>
-        <text x="160" y="19" font-family="JetBrains Mono,monospace" font-size="8.5" fill="#5EEAD4">GATED 91.7*</text>
+        <rect x="6" y="6" width="248" height="76" rx="6" fill="var(--vis-bg)" stroke="var(--vis-border)"/>
+        <polyline points="22,62 58,52 94,64 130,54 166,69 202,58 236,61" fill="none" stroke="var(--vis-amber)" opacity="0.58" stroke-width="1.6" stroke-dasharray="4 3"/>
+        <polyline points="22,62 58,50 94,50 130,36 166,26 202,24 236,21" fill="none" stroke="var(--vis-teal)" stroke-width="2.6"/>
+        <circle cx="236" cy="21" r="4.2" fill="var(--vis-teal)"/>
+        <text x="156" y="19" font-family="Inter,sans-serif" font-size="9" font-weight="600" fill="var(--vis-teal)">Gated 91.7*</text>
       </svg>`,
       T7: `<svg viewBox="0 0 260 88" aria-hidden="true">
-        <rect x="8" y="8" width="244" height="72" rx="10" fill="#111C33" stroke="rgba(148,163,184,0.18)"/>
-        <line x1="20" y1="64" x2="240" y2="64" stroke="rgba(239,68,68,0.45)" stroke-dasharray="4 4"/>
-        <polyline points="22,28 56,28 74,44 102,44 114,66 138,66 154,28 174,44 238,44" fill="none" stroke="#38BDF8" stroke-width="2.2"/>
-        <rect x="110" y="16" width="54" height="15" rx="7" fill="rgba(249,115,22,0.28)" stroke="rgba(251,146,60,0.5)"/>
-        <text x="137" y="26.5" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="8" fill="#FDBA74">RESCUE</text>
-        <text x="184" y="34" font-family="JetBrains Mono,monospace" font-size="8" fill="#5EEAD4">25 Hz BACK</text>
+        <rect x="6" y="6" width="248" height="76" rx="6" fill="var(--vis-bg)" stroke="var(--vis-border)"/>
+        <line x1="18" y1="64" x2="240" y2="64" stroke="var(--err)" opacity="0.45" stroke-dasharray="4 4"/>
+        <polyline points="20,28 56,28 74,44 102,44 114,66 138,66 154,28 174,44 238,44" fill="none" stroke="var(--vis-blue)" stroke-width="2"/>
+        <rect x="110" y="16" width="52" height="16" rx="4" fill="var(--vis-amber-tint)" stroke="var(--vis-amber-line)"/>
+        <text x="136" y="27" text-anchor="middle" font-family="Inter,sans-serif" font-size="8.5" font-weight="600" fill="var(--vis-amber)">Rescue</text>
+        <text x="182" y="34" font-family="Inter,sans-serif" font-size="8.5" font-weight="600" fill="var(--vis-teal)">25 Hz back</text>
       </svg>`,
     };
     return map[id] || "";
@@ -1081,6 +1233,8 @@ window.XH_LABS = (() => {
   return {
     initArchParticles,
     setHotConduits,
+    initDecisionParticles,
+    setHotDecisionEdges,
     runLab(id, viewport, controls) {
       if (RUNNERS[id]) RUNNERS[id](viewport, controls);
     },
