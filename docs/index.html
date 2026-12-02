@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>X-Harness Documentation — X-Harness Docs</title>
+  <meta name="description" content="Policy code between a vision-language model and a robot&#x27;s base policy — run in 60 seconds on CPU with NumPy alone." />
+  <link rel="icon" type="image/svg+xml" href="../assets/logos/x-harness-mark.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="docs.css" />
+  <script>
+    try {
+      var t = localStorage.getItem("xh-theme");
+      if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t);
+    } catch (e) {}
+  </script>
+</head>
+<body>
+
+<header class="docs-topbar">
+  <div class="docs-topbar-inner">
+    <div class="docs-top-left">
+      <button class="mobile-menu-btn" id="mobile-menu-btn" type="button" aria-label="Toggle navigation">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <a class="docs-brand" href="../">
+        <span class="docs-brand-mark"><svg viewBox="0 0 40 40" width="26" height="26" aria-hidden="true">
+  <rect width="40" height="40" rx="10" fill="#1D1D1F"/>
+  <g>
+    <rect x="6.2" y="29.8" width="7.6" height="3.0" rx="1.3" fill="#4DA3FF"/>
+    <line x1="10.0" y1="29.6" x2="26.6" y2="13.0" stroke="#4DA3FF" stroke-width="3.2" stroke-linecap="round"/>
+    <g transform="translate(27.4,12.2) rotate(45)">
+      <rect x="-2.7" y="-1.3" width="5.4" height="2.4" rx="0.9" fill="#4DA3FF"/>
+      <path d="M -2.2 -1.2 L -3.3 -4.5 L -1.4 -6.8" fill="none" stroke="#4DA3FF" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M 2.2 -1.2 L 3.3 -4.5 L 1.4 -6.8" fill="none" stroke="#4DA3FF" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <circle cx="15.0" cy="24.6" r="2.0" fill="#1D1D1F" stroke="#4DA3FF" stroke-width="1.45"/>
+  </g>
+  <g>
+    <rect x="26.2" y="29.8" width="7.6" height="3.0" rx="1.3" fill="#FFFFFF"/>
+    <line x1="23.6" y1="23.6" x2="16.4" y2="16.4" stroke="#1D1D1F" stroke-width="6.0" stroke-linecap="round"/>
+    <line x1="30.0" y1="29.6" x2="13.4" y2="13.0" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round"/>
+    <g transform="translate(12.6,12.2) rotate(-45)">
+      <rect x="-2.7" y="-1.3" width="5.4" height="2.4" rx="0.9" fill="#FFFFFF"/>
+      <path d="M -2.2 -1.2 L -3.3 -4.5 L -1.4 -6.8" fill="none" stroke="#FFFFFF" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M 2.2 -1.2 L 3.3 -4.5 L 1.4 -6.8" fill="none" stroke="#FFFFFF" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <circle cx="25.0" cy="24.6" r="2.0" fill="#1D1D1F" stroke="#FFFFFF" stroke-width="1.45"/>
+  </g>
+</svg></span>
+        <span class="docs-brand-name">X-Harness</span>
+      </a>
+      <span class="docs-slash" aria-hidden="true">/</span>
+      <a class="docs-crumb" href="index.html">Docs</a>
+    </div>
+
+    <div class="docs-top-right">
+      <button class="search-trigger" id="search-trigger" type="button" aria-label="Search documentation">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <span class="search-placeholder">Search docs...</span>
+        <kbd>Ctrl K</kbd>
+      </button>
+      <a class="top-pill" href="../">Project Page</a>
+      <a class="top-pill" href="https://arxiv.org/pdf/2611.34778" target="_blank" rel="noopener">arXiv PDF</a>
+      <a class="top-pill" href="https://github.com/google-research/x-as-policies" target="_blank" rel="noopener">GitHub</a>
+      <button class="theme-btn" id="docs-theme-toggle" type="button" aria-label="Toggle theme">Dark</button>
+    </div>
+  </div>
+</header>
+
+<div class="docs-shell">
+  <aside class="docs-sidebar" id="docs-sidebar" aria-label="Documentation navigation">
+    <nav class="side-nav">
+      <div class="side-group"><div class="side-group-lbl">Get Started</div>
+<a class="side-link is-active" href="index.html">Overview &amp; Quickstart</a>
+<a class="side-link" href="human-guide.html">Human Guide (15 min)</a>
+</div>
+<div class="side-group"><div class="side-group-lbl">Run &amp; Configure</div>
+<a class="side-link" href="benchmarks.html">Benchmarks &amp; Protocols</a>
+<a class="side-link" href="policies-and-tools.html">Policies, VLMs &amp; Tools</a>
+</div>
+<div class="side-group"><div class="side-group-lbl">Extend &amp; AI Agents</div>
+<a class="side-link" href="extending.html">Extending X-Harness</a>
+<a class="side-link" href="agents.html">AI Agents &amp; Skill</a>
+</div>
+    </nav>
+    <div class="side-foot">
+      <a class="side-back-card" href="../#lab">
+        <span class="side-back-lbl">Interactive Visual Lab</span>
+        <strong>Explore 6 layers &amp; 7 takeaways &rarr;</strong>
+      </a>
+    </div>
+  </aside>
+
+  <main class="docs-main">
+    <article class="docs-article">
+      <header class="article-head">
+        <div class="article-meta-row">
+          <span class="article-eyebrow">Get Started · v0.3.0</span>
+          <a class="doc-src-link" href="https://github.com/google-research/x-as-policies/blob/main/README.md" target="_blank" rel="noopener">View source on GitHub &#8599;</a>
+        </div>
+        <h1>X-Harness Documentation</h1>
+        <p class="article-lead">Policy code between a vision-language model and a robot&#x27;s base policy — run in 60 seconds on CPU with NumPy alone.</p>
+      </header>
+      <div class="article-body">
+        
+<div class="doc-callout callout-tip">
+  <div class="callout-title">ZERO GPU · ZERO API KEY · NUMPY ONLY</div>
+  <div class="callout-body"><p>The entire X-Harness core, built-in <code>mock</code> benchmark, guided CLI wizard, and browser HTML replay exporter run on a standard laptop CPU with <strong>Python 3.10+ and NumPy alone</strong>.</p></div>
+</div>
+
+<h2 id="start-in-60-seconds"><a class="anchor-link" href="#start-in-60-seconds">#</a>Start in 60 seconds (CPU only)</h2>
+<p>Install the package in editable mode, let the interactive wizard verify your environment and pick a recipe, then compare the base policy alone against frozen stateful policy code with an instant browser replay:</p>
+
+<div class="doc-code">
+  <div class="doc-code-bar"><span class="doc-code-lang">bash</span><button class="doc-copy-btn" type="button">Copy</button></div>
+  <pre><code>git clone https://github.com/google-research/x-as-policies.git
+cd x-as-policies
+pip install -e .
+
+# 1. Guided preflight check &amp; recipe recommendation
+xharness wizard
+
+# 2. Base policy alone (0/10) vs. frozen stateful policy code (10/10) + HTML replay
+xharness run --program programs/mock/button_unmask_swap/policy_alone.py
+xharness run --program programs/mock/button_unmask_swap/reference.py --replay replay.html
+
+# 3. Watch triggered Semi-online rescue recover a buggy program (0/5 -&gt; 5/5)
+python examples/01_quickstart.py</code></pre>
+</div>
+
+<h2 id="guided-setup-wizard"><a class="anchor-link" href="#guided-setup-wizard">#</a>Guided setup wizard &amp; browser replay</h2>
+<div class="doc-card-grid two-col">
+  <div class="doc-feature-card tone-sky">
+    <span class="doc-pill">CLI Wizard</span>
+    <h3><code>xharness wizard</code></h3>
+    <p>Runs machine preflight checks (<code>check_requirements</code>), maps your VLA + VLM + budget regime via <code>xh.recommend_tier(...)</code>, optionally scaffolds a clean <code>Program</code> starter file (<code>--write-starter</code>), and prints exact copy-paste <code>run</code> and <code>evolve</code> commands.</p>
+    <p class="doc-mini-code"><code>xharness wizard --non-interactive --vla shift --vlm lighter --write-starter starter.py</code></p>
+  </div>
+  <div class="doc-feature-card tone-mint">
+    <span class="doc-pill">Zero-Dep Replay</span>
+    <h3><code>--replay replay.html</code></h3>
+    <p>Exports a self-contained single-file HTML viewer using pure Python stdlib + NumPy PNG encoding. Scrub camera RGB frames, TCP/gripper state, executed actions, outcomes, and Semi-online rescue takeovers directly in your browser without a server.</p>
+    <p class="doc-mini-code"><code>xh.export_replay(report, "replay.html", benchmark="mock", task="pick_cube")</code></p>
+  </div>
+</div>
+
+<h2 id="choose-your-path"><a class="anchor-link" href="#choose-your-path">#</a>Choose your path</h2>
+<div class="doc-card-grid three-col">
+  <a class="doc-nav-card tone-sky" href="human-guide.html">
+    <span class="doc-pill">New to X-Harness</span>
+    <h3>15-Minute Human Guide &rarr;</h3>
+    <p>Hands-on CPU tutorial covering the 3-method contract, Semi-online rescue, gated evolution, and recipe flowchart.</p>
+  </a>
+  <a class="doc-nav-card tone-mint" href="extending.html">
+    <span class="doc-pill">Bring Your Robot</span>
+    <h3>Extend Policies, Tools &amp; Sims &rarr;</h3>
+    <p>7 concise recipes to plug in your own VLA server, perception tool, custom simulator, code form, or watchdog trigger.</p>
+  </a>
+  <a class="doc-nav-card tone-amber" href="agents.html">
+    <span class="doc-pill">AI Coding Agents</span>
+    <h3>AGENTS.md + Playbooks + Skill &rarr;</h3>
+    <p>11 architectural invariants, exact data schemas, 7 playbooks, and the auto-discovered <code>xharness-quickstart</code> Agent Skill.</p>
+  </a>
+</div>
+
+<h2 id="architecture-at-a-glance"><a class="anchor-link" href="#architecture-at-a-glance">#</a>Six layers at a glance</h2>
+<p>Every policy program implements one uniform Python contract (<code>set_task</code>, <code>get_action</code>, <code>update_step</code>) running through an audited <code>ProgramHost</code> at native control rate (16.7–25 Hz) with zero in-loop VLM stalls.</p>
+<figure class="doc-fig">
+  <img src="../assets/figures/fig2_harness.png" alt="Six-layer X-Harness architecture" loading="lazy" />
+  <figcaption>Figure 2: Six composable harness layers bridging vision-language models and robot base policies. <a href="../#architecture">Explore the interactive animated diagram &rarr;</a></figcaption>
+</figure>
+
+<h2 id="install-extras"><a class="anchor-link" href="#install-extras">#</a>Install optional extras</h2>
+<div class="doc-table-wrap">
+  <table class="doc-table">
+    <thead><tr><th>Extra</th><th>Purpose</th><th>Install command</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Core (default)</strong></td><td>Full harness, CLI wizard, HTML replay, <code>mock</code> benchmark (NumPy only)</td><td><code>pip install -e .</code></td></tr>
+      <tr><td><code>dev</code></td><td>Full CPU regression &amp; release-hygiene test suite (<code>pytest -q</code>)</td><td><code>pip install -e ".[dev]"</code></td></tr>
+      <tr><td><code>ws</code></td><td>OpenPI WebSocket policy servers (<code>websockets</code>, <code>msgpack</code>)</td><td><code>pip install -e ".[ws]"</code></td></tr>
+      <tr><td><code>perception</code></td><td>Perception HTTP server (Grounding DINO, SAM 2, Depth Anything V2)</td><td><code>pip install -e ".[perception]"</code></td></tr>
+      <tr><td><code>vertex</code></td><td>Gemini on Vertex AI with ADC credentials</td><td><code>pip install -e ".[vertex]"</code></td></tr>
+    </tbody>
+  </table>
+</div>
+
+      </div>
+      <nav class="docs-pager" aria-label="Page navigation">
+        
+        <a class="pager-btn pager-next" href="human-guide.html"><span class="pager-dir">Next &rarr;</span><strong>Human Guide (15 min)</strong></a>
+      </nav>
+    </article>
+  </main>
+
+  <aside class="docs-toc" aria-label="On this page">
+    <div class="toc-inner">
+      <div class="toc-heading">On this page</div>
+      <nav class="toc-links" id="toc-links">
+        <a class="toc-link lvl-2" href="#start-in-60-seconds">Start in 60 seconds (CPU only)</a>
+<a class="toc-link lvl-2" href="#guided-setup-wizard">Guided setup wizard &amp; browser replay</a>
+<a class="toc-link lvl-2" href="#choose-your-path">Choose your path</a>
+<a class="toc-link lvl-2" href="#architecture-at-a-glance">Six layers at a glance</a>
+<a class="toc-link lvl-2" href="#install-extras">Install optional extras</a>
+      </nav>
+    </div>
+  </aside>
+</div>
+
+<div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+
+<!-- Instant Search Modal (Ctrl+K / Cmd+K) -->
+<div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-label="Search documentation" hidden>
+  <div class="search-dialog">
+    <div class="search-input-row">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input id="search-input" type="search" placeholder="Search guides, CLI flags, benchmarks, invariants..." autocomplete="off" spellcheck="false" />
+      <kbd>Esc</kbd>
+    </div>
+    <div class="search-results" id="search-results"></div>
+    <div class="search-foot">
+      <span><kbd>&uarr;</kbd><kbd>&darr;</kbd> Navigate</span>
+      <span><kbd>Enter</kbd> Open</span>
+      <span><kbd>Esc</kbd> Close</span>
+    </div>
+  </div>
+</div>
+
+<script src="docs.js"></script>
+</body>
+</html>

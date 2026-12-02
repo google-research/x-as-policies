@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>15-Minute Human Guide — X-Harness Docs</title>
+  <meta name="description" content="Hands-on walkthrough on your laptop CPU: run frozen policy code, inspect browser replays, trigger Semi-online rescue, and evolve under SelectionGate." />
+  <link rel="icon" type="image/svg+xml" href="../assets/logos/x-harness-mark.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="docs.css" />
+  <script>
+    try {
+      var t = localStorage.getItem("xh-theme");
+      if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t);
+    } catch (e) {}
+  </script>
+</head>
+<body>
+
+<header class="docs-topbar">
+  <div class="docs-topbar-inner">
+    <div class="docs-top-left">
+      <button class="mobile-menu-btn" id="mobile-menu-btn" type="button" aria-label="Toggle navigation">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <a class="docs-brand" href="../">
+        <span class="docs-brand-mark"><svg viewBox="0 0 40 40" width="26" height="26" aria-hidden="true">
+  <rect width="40" height="40" rx="10" fill="#1D1D1F"/>
+  <g>
+    <rect x="6.2" y="29.8" width="7.6" height="3.0" rx="1.3" fill="#4DA3FF"/>
+    <line x1="10.0" y1="29.6" x2="26.6" y2="13.0" stroke="#4DA3FF" stroke-width="3.2" stroke-linecap="round"/>
+    <g transform="translate(27.4,12.2) rotate(45)">
+      <rect x="-2.7" y="-1.3" width="5.4" height="2.4" rx="0.9" fill="#4DA3FF"/>
+      <path d="M -2.2 -1.2 L -3.3 -4.5 L -1.4 -6.8" fill="none" stroke="#4DA3FF" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M 2.2 -1.2 L 3.3 -4.5 L 1.4 -6.8" fill="none" stroke="#4DA3FF" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <circle cx="15.0" cy="24.6" r="2.0" fill="#1D1D1F" stroke="#4DA3FF" stroke-width="1.45"/>
+  </g>
+  <g>
+    <rect x="26.2" y="29.8" width="7.6" height="3.0" rx="1.3" fill="#FFFFFF"/>
+    <line x1="23.6" y1="23.6" x2="16.4" y2="16.4" stroke="#1D1D1F" stroke-width="6.0" stroke-linecap="round"/>
+    <line x1="30.0" y1="29.6" x2="13.4" y2="13.0" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round"/>
+    <g transform="translate(12.6,12.2) rotate(-45)">
+      <rect x="-2.7" y="-1.3" width="5.4" height="2.4" rx="0.9" fill="#FFFFFF"/>
+      <path d="M -2.2 -1.2 L -3.3 -4.5 L -1.4 -6.8" fill="none" stroke="#FFFFFF" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M 2.2 -1.2 L 3.3 -4.5 L 1.4 -6.8" fill="none" stroke="#FFFFFF" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <circle cx="25.0" cy="24.6" r="2.0" fill="#1D1D1F" stroke="#FFFFFF" stroke-width="1.45"/>
+  </g>
+</svg></span>
+        <span class="docs-brand-name">X-Harness</span>
+      </a>
+      <span class="docs-slash" aria-hidden="true">/</span>
+      <a class="docs-crumb" href="index.html">Docs</a>
+    </div>
+
+    <div class="docs-top-right">
+      <button class="search-trigger" id="search-trigger" type="button" aria-label="Search documentation">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <span class="search-placeholder">Search docs...</span>
+        <kbd>Ctrl K</kbd>
+      </button>
+      <a class="top-pill" href="../">Project Page</a>
+      <a class="top-pill" href="https://arxiv.org/pdf/2611.34778" target="_blank" rel="noopener">arXiv PDF</a>
+      <a class="top-pill" href="https://github.com/google-research/x-as-policies" target="_blank" rel="noopener">GitHub</a>
+      <button class="theme-btn" id="docs-theme-toggle" type="button" aria-label="Toggle theme">Dark</button>
+    </div>
+  </div>
+</header>
+
+<div class="docs-shell">
+  <aside class="docs-sidebar" id="docs-sidebar" aria-label="Documentation navigation">
+    <nav class="side-nav">
+      <div class="side-group"><div class="side-group-lbl">Get Started</div>
+<a class="side-link" href="index.html">Overview &amp; Quickstart</a>
+<a class="side-link is-active" href="human-guide.html">Human Guide (15 min)</a>
+</div>
+<div class="side-group"><div class="side-group-lbl">Run &amp; Configure</div>
+<a class="side-link" href="benchmarks.html">Benchmarks &amp; Protocols</a>
+<a class="side-link" href="policies-and-tools.html">Policies, VLMs &amp; Tools</a>
+</div>
+<div class="side-group"><div class="side-group-lbl">Extend &amp; AI Agents</div>
+<a class="side-link" href="extending.html">Extending X-Harness</a>
+<a class="side-link" href="agents.html">AI Agents &amp; Skill</a>
+</div>
+    </nav>
+    <div class="side-foot">
+      <a class="side-back-card" href="../#lab">
+        <span class="side-back-lbl">Interactive Visual Lab</span>
+        <strong>Explore 6 layers &amp; 7 takeaways &rarr;</strong>
+      </a>
+    </div>
+  </aside>
+
+  <main class="docs-main">
+    <article class="docs-article">
+      <header class="article-head">
+        <div class="article-meta-row">
+          <span class="article-eyebrow">Get Started</span>
+          <a class="doc-src-link" href="https://github.com/google-research/x-as-policies/blob/main/docs/HUMAN_GUIDE.md" target="_blank" rel="noopener">View source on GitHub &#8599;</a>
+        </div>
+        <h1>15-Minute Human Guide</h1>
+        <p class="article-lead">Hands-on walkthrough on your laptop CPU: run frozen policy code, inspect browser replays, trigger Semi-online rescue, and evolve under SelectionGate.</p>
+      </header>
+      <div class="article-body">
+        <blockquote class="doc-quote"><p><strong>15 minutes · Laptop only · Zero GPU · Zero API keys</strong></p>
+<p>By the end of this walkthrough you will have run frozen policy code, read the program contract, watched a triggered Semi-online rescue, evolved a program under the 4-part selection gate, and chosen the right harness recipe for your own robot.</p></blockquote>
+<figure class="doc-fig"><img src="../assets/figures/fig1_overview.png" alt="Overview of the Policy-Harness Study" loading="lazy" /><figcaption>Overview of the Policy-Harness Study</figcaption></figure>
+<hr />
+<h2 id="step-1-install-and-inspect-your-environment-2-min"><a class="anchor-link" href="#step-1-install-and-inspect-your-environment-2-min" aria-label="Link to Step 1. Install and inspect your environment (2 min)">#</a>Step 1. Install and inspect your environment (2 min)</h2>
+<div class="doc-code"><div class="doc-code-bar"><span class="doc-code-lang">bash</span><button class="doc-copy-btn" type="button">Copy</button></div><pre><code>pip install -e .
+xharness wizard
+xharness list
+xharness doctor</code></pre></div>
+<p><code>xharness wizard</code> walks through benchmark preflight checks, maps your robot setup to a concrete harness recipe (policy use, code form, run-time tier), and prints ready-to-run commands (pass <code>--write-starter my_program.py</code> to scaffold a clean starter file, or <code>--non-interactive</code> in scripts). <code>xharness list</code> prints all 10 registered benchmarks and their status. Only <code>mock</code> is <strong>Verified (CPU)</strong>: it is a pure-NumPy tabletop sandbox (a point gripper over a table, one calibrated RGB-D camera, and a scripted reaching policy standing in for a VLA). Everything in this guide runs on <code>mock</code>; <code>xharness doctor</code> tells you what optional packages or external simulators are needed for the other suites.</p>
+<hr />
+<h2 id="step-2-base-policy-alone-vs-frozen-policy-code-3-min"><a class="anchor-link" href="#step-2-base-policy-alone-vs-frozen-policy-code-3-min" aria-label="Link to Step 2. Base policy alone vs. frozen policy code (3 min)">#</a>Step 2. Base policy alone vs. frozen policy code (3 min)</h2>
+<div class="doc-code"><div class="doc-code-bar"><span class="doc-code-lang">bash</span><button class="doc-copy-btn" type="button">Copy</button></div><pre><code>xharness run --program programs/mock/button_unmask_swap/policy_alone.py
+xharness run --program programs/mock/button_unmask_swap/reference.py --replay replay.html</code></pre></div>
+<p><strong>What is happening:</strong> in <code>button_unmask_swap</code>, a cube is visible on frame 0, then two identical covers hide both slots and swap positions. Success requires closing the gripper over the cover hiding the cube.</p>
+<ul><li><strong><code>policy_alone.py</code></strong> delegates blindly to the reactive base policy, which cannot remember frame 0 and solves <strong>0 / 10</strong>.</li><li><strong><code>reference.py</code></strong> adds ~30 lines of stateful policy code that remember the initial detection and track the swap—solving <strong>10 / 10</strong> with <strong>0 test-time model calls</strong>.</li><li><strong><code>--replay replay.html</code></strong> exports a self-contained single-file HTML viewer (camera frames, TCP state, actions, outcomes, and Semi-online rescue markers) using only Python's standard library + NumPy. Open <code>replay.html</code> in your browser to scrub step-by-step.</li></ul>
+<p>Open <a href="https://github.com/google-research/x-as-policies/blob/main/programs/mock/button_unmask_swap/reference.py" target="_blank" rel="noopener"><code>programs/mock/button_unmask_swap/reference.py</code> <span class="ext-arrow" aria-hidden="true">&#8599;</span></a>: that single file captures the core idea of a policy harness.</p>
+<div class="doc-callout callout-note"><div class="callout-title">NOTE</div><div class="callout-body"><p><strong>Train vs. test split protection:</strong> the commands above run <em>training</em> seeds. Running held-out test seeds requires an explicit flag and automatically appends to an audit log (<code>test_access.jsonl</code>):</p>
+<div class="doc-code"><div class="doc-code-bar"><span class="doc-code-lang">bash</span><button class="doc-copy-btn" type="button">Copy</button></div><pre><code>xharness run --program programs/mock/button_unmask_swap/reference.py --split test --allow-test</code></pre></div></div></div>
+<hr />
+<h2 id="step-3-understand-the-3-method-contract-2-min"><a class="anchor-link" href="#step-3-understand-the-3-method-contract-2-min" aria-label="Link to Step 3. Understand the 3-method contract (2 min)">#</a>Step 3. Understand the 3-method contract (2 min)</h2>
+<figure class="doc-fig"><img src="../assets/figures/fig2_harness.png" alt="X-Harness architecture schematic" loading="lazy" /><figcaption>X-Harness architecture schematic</figcaption></figure>
+<p>Every policy program—whether hand-written or generated by a VLM—implements the exact same class (<a href="https://github.com/google-research/x-as-policies/blob/main/x_harness/program/contract.py" target="_blank" rel="noopener"><code>x_harness/program/contract.py</code> <span class="ext-arrow" aria-hidden="true">&#8599;</span></a>):</p>
+<div class="doc-code"><div class="doc-code-bar"><span class="doc-code-lang">python</span><button class="doc-copy-btn" type="button">Copy</button></div><pre><code>class Program:
+    def set_task(self, instruction, obs, vision):   # called once at episode start
+        ...
+    def get_action(self):                           # returns {&quot;control&quot;: ..., ...}
+        ...
+    def update_step(self, outcome, obs, vision):    # called after every action
+        ...</code></pre></div>
+<ul><li><strong><code>obs</code></strong>: <code>obs[&quot;cameras&quot;][&quot;front&quot;]</code> carries <code>rgb</code>, <code>depth</code> (int16 millimetres, <code>0</code> = unknown), <code>K</code>, and <code>T_w2c</code>; <code>obs[&quot;tcp&quot;]</code> gives gripper pose and opening.</li><li><strong><code>vision</code></strong>: <code>vision.get_scene_graph(rgb, depth, K, T_w2c, [&quot;red cube&quot;])</code> returns 3D object coordinates (<code>xyz</code>) in the action frame; <code>vision.detect(image, text)</code> returns <code>[row0, col0, row1, col1]</code> boxes; <code>vision.track</code>, <code>vision.analyze_demo_video</code>, and <code>vision.depth</code> expose point tracking, demo-video analysis, and monocular depth when backed by the perception server.</li><li><strong>Controls on <code>mock</code></strong>: <code>move</code>, <code>gripper</code> (<code>+1</code> open, <code>-1</code> closed), <code>policy</code> (runs the base policy for <code>steps</code> under your <code>instruction</code>), <code>hold</code>, and <code>done</code>.</li></ul>
+<div class="doc-callout callout-tip"><div class="callout-title">TIP</div><div class="callout-body"><p><strong>Try breaking it on purpose:</strong> add <code>import os</code> to a copy of a program and run it—<code>ProgramHost</code> rejects it during static auditing before a single line executes. Return <code>{&quot;control&quot;: &quot;fly&quot;}</code>—the action contract catches it cleanly and reports <code>program_error</code>.</p></div></div>
+<hr />
+<h2 id="step-4-watch-a-semi-online-rescue-2-min"><a class="anchor-link" href="#step-4-watch-a-semi-online-rescue-2-min" aria-label="Link to Step 4. Watch a Semi-online rescue (2 min)">#</a>Step 4. Watch a Semi-online rescue (2 min)</h2>
+<div class="doc-code"><div class="doc-code-bar"><span class="doc-code-lang">bash</span><button class="doc-copy-btn" type="button">Copy</button></div><pre><code>python examples/01_quickstart.py</code></pre></div>
+<p>Part 2 intentionally runs a buggy program on <code>pick_cube</code> that grasps too high:</p>
+<ul><li><strong>Offline tier</strong>: fails <strong>0 / 5</strong>.</li><li><strong>Semi-online tier</strong>: the watchdog detects that the gripper lifted empty (<code>empty_jaw</code>) and hands control to a VLM for a few observation-grounded turns—recovering to <strong>5 / 5</strong>.</li></ul>
+<p>The example uses <code>ScriptedVLM</code> so no API key is required; pass <code>xh.make_vlm(...)</code> to plug in a live cloud or local model.</p>
+<hr />
+<h2 id="step-5-evolve-a-program-under-the-selection-gate-3-min"><a class="anchor-link" href="#step-5-evolve-a-program-under-the-selection-gate-3-min" aria-label="Link to Step 5. Evolve a program under the selection gate (3 min)">#</a>Step 5. Evolve a program under the selection gate (3 min)</h2>
+<div class="doc-code"><div class="doc-code-bar"><span class="doc-code-lang">bash</span><button class="doc-copy-btn" type="button">Copy</button></div><pre><code>python examples/03_evolve_and_toolbank.py</code></pre></div>
+<p>Watch the 4-part selection gate in action across four candidate revisions:</p>
+<ol><li>A candidate that solves more episodes overall—but breaks <strong>4</strong> previously solved training episodes—is <strong>rejected</strong> (the bound is at most 2 regressions).</li><li>Its diff and regression report are fed back into the next round.</li><li>A candidate that raises training successes with <strong>≤ 2</strong> regressions is <strong>accepted</strong>.</li></ol>
+<p>To run real evolution with any cloud or local OpenAI-compatible VLM:</p>
+<div class="doc-code"><div class="doc-code-bar"><span class="doc-code-lang">bash</span><button class="doc-copy-btn" type="button">Copy</button></div><pre><code>export ANTHROPIC_API_KEY=...   # or OPENAI_API_KEY, GEMINI_API_KEY, or OPENAI_BASE_URL for local vLLM
+xharness evolve --benchmark mock --task pick_cube \
+  --vlm-model &lt;model-id&gt; --vlm-effort high --cache replies.jsonl \
+  --out programs/mock/pick_cube/&lt;model&gt;.py</code></pre></div>
+<p><code>--cache replies.jsonl</code> hashes every prompt and caches replies locally, making interrupted runs free to resume.</p>
+<hr />
+<h2 id="step-6-which-harness-recipe-fits-your-robot"><a class="anchor-link" href="#step-6-which-harness-recipe-fits-your-robot" aria-label="Link to Step 6. Which harness recipe fits your robot?">#</a>Step 6. Which harness recipe fits your robot?</h2>
+
+<div class="doc-flow-card" role="region" aria-label="Harness recipe decision tree">
+  <div class="doc-flow-head">
+    <span class="doc-flow-badge">Decision Guide</span>
+    <span>Matches <code>xh.recommend_tier(...)</code> and <code>xharness wizard</code></span>
+  </div>
+  <div class="doc-flow-grid">
+    <div class="doc-flow-step tone-sky">
+      <div class="doc-flow-num">1. Base VLA</div>
+      <h4>Strong VLA &amp; in-distribution?</h4>
+      <p><strong>Yes:</strong> Run the minimal <code>policy_alone</code> wrapper to preserve peak trained accuracy (97.2% on LIBERO Std).</p>
+      <p><strong>Shift / memory:</strong> Write stateful policy code delegating 2D-marked sub-goals to the VLA.</p>
+      <p><strong>No VLA:</strong> Use RGB-D perception tools + 3D motion primitives.</p>
+    </div>
+    <div class="doc-flow-step tone-lavender">
+      <div class="doc-flow-num">2. Code Form</div>
+      <h4>Match structure to your VLM</h4>
+      <p><strong>Frontier VLM</strong> (Opus / Sonnet): Keep <code>--form freeform</code> Python.</p>
+      <p><strong>Lighter / local VLM</strong> (Flash / edge): Switch to a structured template (<code>bt</code>, <code>coro</code>, or <code>rules</code>) for +7.6 pp lift.</p>
+    </div>
+    <div class="doc-flow-step tone-mint">
+      <div class="doc-flow-num">3. Pre-Test Evolution</div>
+      <h4>4–8 gated rounds on train seeds</h4>
+      <p>Run <code>EvolutionLoop</code> under <code>SelectionGate(max_regressions=2)</code> on training seeds only, then freeze with SHA pinning for <strong>0 test-time VLM calls</strong>.</p>
+    </div>
+    <div class="doc-flow-step tone-amber">
+      <div class="doc-flow-num">4. Run-Time Tier</div>
+      <h4>Residual failures left?</h4>
+      <p><strong>No:</strong> Deploy <strong>Offline</strong> frozen code at native 16.7–25 Hz.</p>
+      <p><strong>Yes:</strong> Enable <strong>Semi-online</strong> bounded rescue (<code>Rescue</code> watchdog, &le;24 turns only on physical faults).</p>
+    </div>
+  </div>
+</div>
+
+<div class="doc-table-wrap"><table class="doc-table"><thead><tr><th>Your situation</th><th>Recommended starting point</th></tr></thead><tbody><tr><td>Strong VLA on in-distribution tasks</td><td>Start with the policy-alone wrapper (<code>EvolutionLoop</code> also tests it automatically as a baseline).</td></tr><tr><td>VLA struggles on memory, multi-step logic, or shifted layouts</td><td>Add closed-loop policy code that keeps state and sends sub-goals via <code>policy</code> actions.</td></tr><tr><td>No VLA available for your robot</td><td>Use perception tools (<code>vision.get_scene_graph</code>) + 3D motion primitives (<code>move</code>, <code>pick</code>, <code>place</code>) with accurate depth.</td></tr><tr><td>Training episodes available (10–40 / task)</td><td>Run 4–8 gated evolution rounds (<code>SelectionGate</code>), then freeze for 0-overhead Offline execution.</td></tr><tr><td>Residual failures remain after evolution</td><td>Turn on the Semi-online tier (<code>Rescue</code>) so a VLM steps in only when a watchdog/rule trigger fires.</td></tr><tr><td>Smaller or weaker code-writing VLM</td><td>Switch <code>--form</code> from <code>freeform</code> to a structured template (<code>rules</code>, <code>bt</code>, <code>coro</code>, <code>pddl</code>, or <code>rekep</code>).</td></tr></tbody></table></div>
+<p>You can call <code>xh.recommend_tier(...)</code> for the exact same decision logic in Python.</p>
+<hr />
+<h2 id="step-7-connect-your-own-simulator-or-robot"><a class="anchor-link" href="#step-7-connect-your-own-simulator-or-robot" aria-label="Link to Step 7. Connect your own simulator or robot">#</a>Step 7. Connect your own simulator or robot</h2>
+<ul><li><strong>Your own simulator</strong>: copy <a href="https://github.com/google-research/x-as-policies/blob/main/x_harness/benchmarks/_template" target="_blank" rel="noopener"><code>x_harness/benchmarks/_template/</code> <span class="ext-arrow" aria-hidden="true">&#8599;</span></a> (four concise files) or walk through <a href="https://github.com/google-research/x-as-policies/blob/main/examples/05_new_benchmark_demo.py" target="_blank" rel="noopener"><code>examples/05_new_benchmark_demo.py</code> <span class="ext-arrow" aria-hidden="true">&#8599;</span></a> and <a href="extending.html">docs/extending.md</a>.</li><li><strong>One of the seven supported simulators</strong>: install the simulator, launch a policy server, and check that benchmark's entry in <a href="benchmarks.html">docs/benchmarks.md</a>. Always run one task with the policy-alone wrapper first to verify connectivity.</li><li><strong>A real robot</strong>: read <a href="benchmarks.html#real-yam">docs/benchmarks.md#real-yam</a> carefully before running anything. Hardware commands default to <strong>dry run</strong> for safety.</li></ul>
+<hr />
+<h2 id="step-8-three-rules-to-keep-in-mind"><a class="anchor-link" href="#step-8-three-rules-to-keep-in-mind" aria-label="Link to Step 8. Three rules to keep in mind">#</a>Step 8. Three rules to keep in mind</h2>
+<div class="doc-callout callout-warning"><div class="callout-title">WARNING</div><div class="callout-body"><ol><li><strong>Never conflate infrastructure faults with policy failures.</strong> Setup, server, or simulator crashes raise <code>InfrastructureError</code> and stop the run—never swallow them into a 0% policy score.</li><li><strong>Keep training and test splits strictly separate.</strong> Evolve and tune only on training seeds; inspect <code>test_access.jsonl</code> before reporting test metrics.</li><li><strong>Treat <code>ProgramHost</code> as a guardrail, not an OS sandbox.</strong> Always isolate untrusted code in a container.</li></ol></div></div>
+      </div>
+      <nav class="docs-pager" aria-label="Page navigation">
+        <a class="pager-btn pager-prev" href="index.html"><span class="pager-dir">&larr; Previous</span><strong>Overview &amp; Quickstart</strong></a>
+        <a class="pager-btn pager-next" href="benchmarks.html"><span class="pager-dir">Next &rarr;</span><strong>Benchmarks &amp; Protocols</strong></a>
+      </nav>
+    </article>
+  </main>
+
+  <aside class="docs-toc" aria-label="On this page">
+    <div class="toc-inner">
+      <div class="toc-heading">On this page</div>
+      <nav class="toc-links" id="toc-links">
+        <a class="toc-link lvl-2" href="#step-1-install-and-inspect-your-environment-2-min">Step 1. Install and inspect your environment (2 min)</a>
+<a class="toc-link lvl-2" href="#step-2-base-policy-alone-vs-frozen-policy-code-3-min">Step 2. Base policy alone vs. frozen policy code (3 min)</a>
+<a class="toc-link lvl-2" href="#step-3-understand-the-3-method-contract-2-min">Step 3. Understand the 3-method contract (2 min)</a>
+<a class="toc-link lvl-2" href="#step-4-watch-a-semi-online-rescue-2-min">Step 4. Watch a Semi-online rescue (2 min)</a>
+<a class="toc-link lvl-2" href="#step-5-evolve-a-program-under-the-selection-gate-3-min">Step 5. Evolve a program under the selection gate (3 min)</a>
+<a class="toc-link lvl-2" href="#step-6-which-harness-recipe-fits-your-robot">Step 6. Which harness recipe fits your robot?</a>
+<a class="toc-link lvl-2" href="#step-7-connect-your-own-simulator-or-robot">Step 7. Connect your own simulator or robot</a>
+<a class="toc-link lvl-2" href="#step-8-three-rules-to-keep-in-mind">Step 8. Three rules to keep in mind</a>
+      </nav>
+    </div>
+  </aside>
+</div>
+
+<div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+
+<!-- Instant Search Modal (Ctrl+K / Cmd+K) -->
+<div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-label="Search documentation" hidden>
+  <div class="search-dialog">
+    <div class="search-input-row">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input id="search-input" type="search" placeholder="Search guides, CLI flags, benchmarks, invariants..." autocomplete="off" spellcheck="false" />
+      <kbd>Esc</kbd>
+    </div>
+    <div class="search-results" id="search-results"></div>
+    <div class="search-foot">
+      <span><kbd>&uarr;</kbd><kbd>&darr;</kbd> Navigate</span>
+      <span><kbd>Enter</kbd> Open</span>
+      <span><kbd>Esc</kbd> Close</span>
+    </div>
+  </div>
+</div>
+
+<script src="docs.js"></script>
+</body>
+</html>

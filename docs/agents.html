@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Coding Agents &amp; Skill — X-Harness Docs</title>
+  <meta name="description" content="The 11 architectural invariants, exact obs/action/outcome schemas, 7 modification playbooks, and bundled SKILL.md for coding agents." />
+  <link rel="icon" type="image/svg+xml" href="../assets/logos/x-harness-mark.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="docs.css" />
+  <script>
+    try {
+      var t = localStorage.getItem("xh-theme");
+      if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t);
+    } catch (e) {}
+  </script>
+</head>
+<body>
+
+<header class="docs-topbar">
+  <div class="docs-topbar-inner">
+    <div class="docs-top-left">
+      <button class="mobile-menu-btn" id="mobile-menu-btn" type="button" aria-label="Toggle navigation">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <a class="docs-brand" href="../">
+        <span class="docs-brand-mark"><svg viewBox="0 0 40 40" width="26" height="26" aria-hidden="true">
+  <rect width="40" height="40" rx="10" fill="#1D1D1F"/>
+  <g>
+    <rect x="6.2" y="29.8" width="7.6" height="3.0" rx="1.3" fill="#4DA3FF"/>
+    <line x1="10.0" y1="29.6" x2="26.6" y2="13.0" stroke="#4DA3FF" stroke-width="3.2" stroke-linecap="round"/>
+    <g transform="translate(27.4,12.2) rotate(45)">
+      <rect x="-2.7" y="-1.3" width="5.4" height="2.4" rx="0.9" fill="#4DA3FF"/>
+      <path d="M -2.2 -1.2 L -3.3 -4.5 L -1.4 -6.8" fill="none" stroke="#4DA3FF" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M 2.2 -1.2 L 3.3 -4.5 L 1.4 -6.8" fill="none" stroke="#4DA3FF" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <circle cx="15.0" cy="24.6" r="2.0" fill="#1D1D1F" stroke="#4DA3FF" stroke-width="1.45"/>
+  </g>
+  <g>
+    <rect x="26.2" y="29.8" width="7.6" height="3.0" rx="1.3" fill="#FFFFFF"/>
+    <line x1="23.6" y1="23.6" x2="16.4" y2="16.4" stroke="#1D1D1F" stroke-width="6.0" stroke-linecap="round"/>
+    <line x1="30.0" y1="29.6" x2="13.4" y2="13.0" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round"/>
+    <g transform="translate(12.6,12.2) rotate(-45)">
+      <rect x="-2.7" y="-1.3" width="5.4" height="2.4" rx="0.9" fill="#FFFFFF"/>
+      <path d="M -2.2 -1.2 L -3.3 -4.5 L -1.4 -6.8" fill="none" stroke="#FFFFFF" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M 2.2 -1.2 L 3.3 -4.5 L 1.4 -6.8" fill="none" stroke="#FFFFFF" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <circle cx="25.0" cy="24.6" r="2.0" fill="#1D1D1F" stroke="#FFFFFF" stroke-width="1.45"/>
+  </g>
+</svg></span>
+        <span class="docs-brand-name">X-Harness</span>
+      </a>
+      <span class="docs-slash" aria-hidden="true">/</span>
+      <a class="docs-crumb" href="index.html">Docs</a>
+    </div>
+
+    <div class="docs-top-right">
+      <button class="search-trigger" id="search-trigger" type="button" aria-label="Search documentation">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <span class="search-placeholder">Search docs...</span>
+        <kbd>Ctrl K</kbd>
+      </button>
+      <a class="top-pill" href="../">Project Page</a>
+      <a class="top-pill" href="https://arxiv.org/pdf/2611.34778" target="_blank" rel="noopener">arXiv PDF</a>
+      <a class="top-pill" href="https://github.com/google-research/x-as-policies" target="_blank" rel="noopener">GitHub</a>
+      <button class="theme-btn" id="docs-theme-toggle" type="button" aria-label="Toggle theme">Dark</button>
+    </div>
+  </div>
+</header>
+
+<div class="docs-shell">
+  <aside class="docs-sidebar" id="docs-sidebar" aria-label="Documentation navigation">
+    <nav class="side-nav">
+      <div class="side-group"><div class="side-group-lbl">Get Started</div>
+<a class="side-link" href="index.html">Overview &amp; Quickstart</a>
+<a class="side-link" href="human-guide.html">Human Guide (15 min)</a>
+</div>
+<div class="side-group"><div class="side-group-lbl">Run &amp; Configure</div>
+<a class="side-link" href="benchmarks.html">Benchmarks &amp; Protocols</a>
+<a class="side-link" href="policies-and-tools.html">Policies, VLMs &amp; Tools</a>
+</div>
+<div class="side-group"><div class="side-group-lbl">Extend &amp; AI Agents</div>
+<a class="side-link" href="extending.html">Extending X-Harness</a>
+<a class="side-link is-active" href="agents.html">AI Agents &amp; Skill</a>
+</div>
+    </nav>
+    <div class="side-foot">
+      <a class="side-back-card" href="../#lab">
+        <span class="side-back-lbl">Interactive Visual Lab</span>
+        <strong>Explore 6 layers &amp; 7 takeaways &rarr;</strong>
+      </a>
+    </div>
+  </aside>
+
+  <main class="docs-main">
+    <article class="docs-article">
+      <header class="article-head">
+        <div class="article-meta-row">
+          <span class="article-eyebrow">Extend &amp; AI Agents</span>
+          <a class="doc-src-link" href="https://github.com/google-research/x-as-policies/blob/main/AGENTS.md" target="_blank" rel="noopener">View source on GitHub &#8599;</a>
+        </div>
+        <h1>AI Coding Agents &amp; Skill</h1>
+        <p class="article-lead">The 11 architectural invariants, exact obs/action/outcome schemas, 7 modification playbooks, and bundled SKILL.md for coding agents.</p>
+      </header>
+      <div class="article-body">
+        
+<div class="doc-callout callout-important">
+  <div class="callout-title">BUNDLED AGENT SKILL</div>
+  <div class="callout-body"><p>This repository ships a standard coding-agent skill at <code>.agents/skills/xharness-quickstart/SKILL.md</code> alongside <code>AGENTS.md</code> and <code>docs/AGENT_HANDOFF.md</code> so Claude Code, Codex, Cursor, and Jetski automatically follow all 11 invariants.</p></div>
+</div>
+<p>Operating manual for coding agents working in this repository. Read this before changing anything. The symbol-level reference and the step-by-step playbooks are in <a href="agents.html">docs/AGENT_HANDOFF.md</a>.</p>
+<h2 id="what-this-repository-is"><a class="anchor-link" href="#what-this-repository-is" aria-label="Link to What this repository is">#</a>What this repository is</h2>
+<p>X-Harness: policy code between a vision-language model (VLM) and a robot's base policy (a VLA). The VLM writes a small program; the program calls the base policy, perception tools and motion primitives; the harness runs it, rescues it, and improves it from training episodes.</p>
+<h2 id="commands"><a class="anchor-link" href="#commands" aria-label="Link to Commands">#</a>Commands</h2>
+<div class="doc-code"><div class="doc-code-bar"><span class="doc-code-lang">bash</span><button class="doc-copy-btn" type="button">Copy</button></div><pre><code>pip install -e &quot;.[dev]&quot;
+pytest -q                               # the whole suite: CPU only, no network, about a minute
+xharness wizard --non-interactive       # guided preflight + recipe recommendation
+xharness list                           # benchmarks and their status
+xharness doctor                         # what this machine can run
+xharness run --program programs/mock/pick_cube/reference.py --replay replay.html
+python examples/01_quickstart.py
+python scripts/render_tables.py --check # README tables against results/paper_tables.json</code></pre></div>
+<p>Run the whole suite before you call a change done. Tests in other files scan the source tree (<code>tests/test_import_hygiene.py</code>, <code>tests/test_release_hygiene.py</code>) and can fail on a file you only added.</p>
+<h2 id="file-map"><a class="anchor-link" href="#file-map" aria-label="Link to File map">#</a>File map</h2>
+<div class="doc-table-wrap"><table class="doc-table"><thead><tr><th>Path</th><th>What is there</th></tr></thead><tbody><tr><td><code>x_harness/program/contract.py</code></td><td>the program contract: three methods, the action dict</td></tr><tr><td><code>x_harness/program/host.py</code></td><td><code>ProgramHost</code>: static audit, guarded builtins, per-call deadlines</td></tr><tr><td><code>x_harness/program/forms.py</code></td><td>the five structured code forms and their interpreters</td></tr><tr><td><code>x_harness/tools/vision.py</code></td><td><code>Vision</code>: <code>detect</code>, <code>get_scene_graph</code>, <code>track</code>, <code>analyze_demo_video</code>, <code>depth</code>, tools, call budgets; <code>ColorPerception</code></td></tr><tr><td><code>x_harness/tools/toolbox.py</code></td><td><code>@register_tool</code>, <code>ToolBox</code>, built-in geometry tools</td></tr><tr><td><code>x_harness/tools/perception*.py</code></td><td>perception client, server and model wrappers</td></tr><tr><td><code>x_harness/tools/scene_graph.py</code>, <code>x_harness/tools/geometry/</code></td><td>3D scene graphs; multi-view geometry, boxes, in-hand pose, contact search</td></tr><tr><td><code>x_harness/tools/metric_depth.py</code>, <code>tool_bank.py</code></td><td>reference implementations (labeled as such)</td></tr><tr><td><code>x_harness/tools/skill_cards.py</code></td><td>helper functions and lessons carried between tasks</td></tr><tr><td><code>x_harness/policies/</code></td><td>policy interface and checkpoint catalog (<code>base.py</code>), <code>adapters.py</code>, <code>transports.py</code></td></tr><tr><td><code>x_harness/harness/runner.py</code></td><td>the one episode loop, the three tiers, <code>evaluate</code>, <code>recommend_tier</code></td></tr><tr><td><code>x_harness/harness/replay.py</code></td><td>pure-stdlib + NumPy PNG encoder and self-contained HTML episode replay viewer</td></tr><tr><td><code>x_harness/harness/rescue.py</code></td><td>watchdog, rules, bounded take-over, records</td></tr><tr><td><code>x_harness/harness/evolution.py</code></td><td>selection gate, evolution loop, frozen programs</td></tr><tr><td><code>x_harness/harness/context.py</code></td><td>what a model is told; how its reply is read</td></tr><tr><td><code>x_harness/harness/vlm.py</code></td><td>model clients, <code>ReplyCache</code>, <code>CachedVLM</code>, <code>ScriptedVLM</code></td></tr><tr><td><code>x_harness/benchmarks/base.py</code></td><td><code>Benchmark</code>, <code>Episode</code>, <code>BenchmarkSpec</code>, <code>ActionContract</code>, scene graph, registry</td></tr><tr><td><code>x_harness/benchmarks/sim.py</code></td><td>the adapter over the simulator packages</td></tr><tr><td><code>x_harness/benchmarks/&lt;name&gt;/</code></td><td><code>tasks.py</code>, <code>contract.py</code>, and per benchmark <code>env.py</code>, <code>primitives.py</code>, <code>perception.py</code>, <code>facts.py</code></td></tr><tr><td><code>x_harness/benchmarks/real_yam/</code></td><td>real-robot client: <code>wire.py</code>, <code>env.py</code>, <code>runtime.py</code>, <code>run.py</code>, <code>profiles.py</code></td></tr><tr><td><code>x_harness/core/</code></td><td><code>errors.py</code>, <code>split_guard.py</code>, <code>stats.py</code></td></tr><tr><td><code>x_harness/cli.py</code></td><td>the <code>xharness</code> command (<code>list</code>, <code>doctor</code>, <code>wizard</code>, <code>run</code>, <code>evolve</code>)</td></tr><tr><td><code>.agents/skills/xharness-quickstart/SKILL.md</code></td><td>standard coding-agent onboarding skill</td></tr><tr><td><code>programs/</code></td><td>frozen programs and <code>FROZEN.json</code> manifests</td></tr><tr><td><code>results/paper_tables.json</code></td><td>the numbers the README prints</td></tr><tr><td><code>tests/</code></td><td>the suite; <code>tests/golden/characterization.json</code> holds recorded behavior</td></tr></tbody></table></div>
+<h2 id="the-eleven-invariants"><a class="anchor-link" href="#the-eleven-invariants" aria-label="Link to The eleven invariants">#</a>The eleven invariants</h2>
+<p>Break none of these. Each has a test; do not weaken the test to pass.</p>
+<ol><li><strong>One program contract.</strong> <code>class Program</code> with <code>set_task(instruction, obs, vision)</code>, <code>get_action()</code>, <code>update_step(outcome, obs, vision)</code>. An action is a dict with <code>&quot;control&quot;</code>. Each benchmark's <code>contract.py</code> defines which controls and fields it accepts; <code>validate_action</code> runs before any action reaches a simulator or a robot. Do not add a second contract or a per-benchmark calling convention.</li><li><strong>Units and frames are fixed.</strong> Metres; degrees for angles in actions; z up. Image points and boxes are <strong>(row, col)</strong> and <code>[row0, col0, row1, col1]</code>, never xyxy. Depth is int16 millimetres with 0 for unknown. <code>T_w2c</code> is world-to-camera in OpenCV axes. The gripper sign is <strong>+1 open, -1 closed</strong> everywhere. Each benchmark's action frame is stated in its <code>contract.py</code>.</li><li><strong>Split discipline.</strong> Training and test seeds are disjoint sets per benchmark. Evolution, rescue tuning and any selection use training seeds only. A test episode needs <code>allow_test=True</code> and is appended to an access log. <code>Episode.diagnostics()</code> raises on a test episode. Never route test information to a model.</li><li><strong>No simulator state at test time.</strong> Policy code and tools get images, depth, calibration and the robot's own state: never ground-truth object poses, masks or success flags. <code>diagnostics()</code> is for training episodes only.</li><li><strong>Two error classes, never mixed.</strong> <code>ProgramError</code>: the policy code is at fault; the episode fails. <code>InfrastructureError</code>: a simulator, server, network or model endpoint is at fault; it propagates and is never scored. Never catch a broad <code>Exception</code> around an episode and record a failure: that turns a broken setup into a 0% result. This was a bug of the previous code base.</li><li><strong>Light imports.</strong> <code>import x_harness</code>, every <code>tasks.py</code>, <code>contract.py</code>, <code>perception.py</code>, <code>facts.py</code>, and the command line import with numpy alone and read no environment variable at import. Simulator packages are imported only inside <code>env.py</code> / <code>primitives.py</code>, which load when an episode is made.</li><li><strong>Frozen artifacts are never overwritten.</strong> A frozen program's name is taken for good; <code>FROZEN.json</code> entries are added, not edited; a run directory is created new. To change a program, freeze a new one.</li><li><strong>Model-written code is untrusted.</strong> It runs only through <code>ProgramHost</code> (audit, guarded builtins, deadlines). Never <code>exec</code> or import a model's reply directly. The host is not a sandbox; say so wherever it matters.</li><li><strong>Real-robot gates are never weakened.</strong> Dry run by default; motion needs <code>--execute-motion</code> and a word typed by the operator; the bridge is localhost only; the policy server must match the profile; a whole reply is validated before its first target is sent; 30 Hz pacing; a hold in <code>finally</code>; exit codes 0, 1, 2; masked phases; the memory-removed control. Tests in <code>tests/test_real_yam*.py</code> cover each.</li><li><strong>No internal names.</strong> No experiment codes, version tags, cluster paths, job ids or private script names in any tracked file, docstrings included. <code>tests/test_release_hygiene.py</code> enforces a list of patterns.</li><li><strong>No new core dependency.</strong> The core needs numpy. Anything else goes behind an extra in <code>pyproject.toml</code> and is imported inside the function that needs it.</li></ol>
+<h2 id="six-failure-modes-to-recognize"><a class="anchor-link" href="#six-failure-modes-to-recognize" aria-label="Link to Six failure modes to recognize">#</a>Six failure modes to recognize</h2>
+<div class="doc-table-wrap"><table class="doc-table"><thead><tr><th>What you see</th><th>What it usually is</th><th>What to do</th></tr></thead><tbody><tr><td>0% success on every task</td><td>an infrastructure fault swallowed somewhere and counted as failures</td><td>look for a broad <code>except</code> around an episode; the runner must let <code>InfrastructureError</code> out</td></tr><tr><td>vision calls return nothing, programs fail quietly</td><td>the perception server is down or unreachable</td><td><code>Vision</code> with no backend raises <code>InfrastructureError</code>; check <code>XHARNESS_PERCEPTION_URL</code> and the server's <code>/health</code></td></tr><tr><td>plausible but wrong actions, low success</td><td>a different checkpoint behind the right address</td><td>pin the server's identity: RoboMME's client and Real YAM's profile check the server's metadata</td></tr><tr><td>a server "fails to start" or a client talks to the wrong one</td><td>two jobs on one machine chose the same port</td><td>bind port 0 and read the port back (<code>--ready-file</code>), or give each job its own port</td></tr><tr><td>a test passes on one Python and fails on another</td><td>version differences (for example <code>threading.Thread</code> internals changed between 3.11 and 3.13)</td><td>do not name attributes after library internals; the suite has run on 3.13 only</td></tr><tr><td>a program hangs the run</td><td>a deadline that cannot fire</td><td>off the main thread a call cannot be interrupted: the host stops waiting and refuses later calls (<code>host.stuck</code>); run episodes on the main thread when you can</td></tr></tbody></table></div>
+<h2 id="how-to-work-here"><a class="anchor-link" href="#how-to-work-here" aria-label="Link to How to work here">#</a>How to work here</h2>
+<ul><li>Match the surrounding code: small modules, docstrings that state facts and units, no decorative comments.</li><li>Keep documentation honest: a status of "Adapter ready (needs external sim)" means not run here. Do not write that something is verified unless a test in this repository runs it.</li><li>Numbers in the README come from <code>results/paper_tables.json</code> through <code>scripts/render_tables.py --write</code>. Never type a result into a document.</li><li>When you add a module, add its test, then run the whole suite.</li><li>Before you finish: <code>pytest -q</code>, <code>python scripts/render_tables.py --check</code>, and <code>git status</code> shows no stray files.</li></ul>
+<hr />
+<h2 id="agent-handoff-schemas"><a class="anchor-link" href="#agent-handoff-schemas">#</a>Agent Handoff: Schemas &amp; Playbooks</h2>
+<p>For a coding agent that has to change this repository. <a href="agents.html">AGENTS.md</a> has the invariants; this file has the exact shapes and seven step-by-step playbooks. Every path is relative to the repository root.</p>
+<h2 id="1-schemas"><a class="anchor-link" href="#1-schemas" aria-label="Link to 1. Schemas">#</a>1. Schemas</h2>
+<h3 id="program-policy-code"><a class="anchor-link" href="#program-policy-code" aria-label="Link to Program (policy code)">#</a>Program (policy code)</h3>
+<div class="doc-code"><div class="doc-code-bar"><span class="doc-code-lang">python</span><button class="doc-copy-btn" type="button">Copy</button></div><pre><code>class Program:                                        # built without arguments, one instance per episode
+    def set_task(self, instruction, obs, vision): ... # once
+    def get_action(self) -&gt; dict: ...                 # the next action
+    def update_step(self, outcome, obs, vision): ...  # after every action</code></pre></div>
+<p>Source: <code>x_harness/program/contract.py</code> (<code>METHODS</code>, <code>CONTROLS</code>, <code>CONTRACT_TEXT</code>, <code>check_action_shape</code>).</p>
+<h3 id="obs"><a class="anchor-link" href="#obs" aria-label="Link to obs">#</a>obs</h3>
+<p>Built by the benchmark's <code>Episode.observe()</code>. Common keys:</p>
+<div class="doc-table-wrap"><table class="doc-table"><thead><tr><th>Key</th><th>Value</th></tr></thead><tbody><tr><td><code>cameras</code></td><td><code>{name: {&quot;rgb&quot;: uint8 (H, W, 3), &quot;depth&quot;: int16 (H, W) millimetres, 0 unknown, or None, &quot;K&quot;: 3x3, &quot;T_w2c&quot;: 3x4 or 4x4}}</code></td></tr><tr><td><code>tcp</code></td><td><code>{&quot;xyz&quot;: [x, y, z], &quot;gripper_opening_m&quot;, &quot;holding&quot;, &quot;gripper_command&quot;, angles...}</code>; two-arm robots: per arm</td></tr><tr><td><code>controls</code></td><td>the control names this robot accepts</td></tr><tr><td><code>xyz_bounds</code></td><td><code>[[x0, x1], [y0, y1], [z0, z1]]</code> of positions in actions</td></tr><tr><td><code>remaining_steps</code>, <code>env_step</code></td><td>ints</td></tr><tr><td><code>demo_frames</code></td><td>list of uint8 <code>(H, W, 3)</code> RGB frames (RoboMME video-demo tasks only)</td></tr></tbody></table></div>
+<p>Real YAM differs (no depth, no calibration): <code>images</code>, <code>state</code>, <code>left</code>, <code>right</code>, <code>valid_prompts</code>, <code>phase_hint</code> (<code>x_harness/benchmarks/real_yam/env.py: program_obs</code>).</p>
+<h3 id="action"><a class="anchor-link" href="#action" aria-label="Link to Action">#</a>Action</h3>
+<p><code>{&quot;control&quot;: name, ...fields, &quot;note&quot;?: str}</code>. The union over benchmarks:</p>
+<div class="doc-table-wrap"><table class="doc-table"><thead><tr><th>Control</th><th>Fields</th><th>Notes</th></tr></thead><tbody><tr><td><code>move</code></td><td><code>xyz</code>, <code>yaw_deg</code>?, <code>pitch_deg</code>?, <code>roll_deg</code>?, <code>gripper</code>?</td><td>angles relative to a top-down gripper</td></tr><tr><td><code>pick</code>, <code>place</code></td><td><code>xyz</code>, angles?</td><td>macros: approach, descend, close or open, lift</td></tr><tr><td><code>push</code></td><td><code>xyz</code>, <code>xyz_end</code>, angles?, <code>gripper</code>?</td><td></td></tr><tr><td><code>gripper</code></td><td><code>value</code> in [-1, 1]</td><td>+1 open, -1 closed</td></tr><tr><td><code>hold</code></td><td><code>steps</code></td><td></td></tr><tr><td><code>policy</code></td><td><code>instruction</code>, <code>steps</code></td><td>the base policy drives; RoboMME allows <code>instruction: None</code></td></tr><tr><td><code>done</code></td><td></td><td>the program says the task is complete</td></tr><tr><td><code>move_both</code></td><td><code>left: {...}</code>, <code>right: {...}</code></td><td>RoboTwin only; arm controls there also need <code>&quot;arm&quot;</code></td></tr><tr><td><code>abort</code></td><td></td><td>Real YAM only: refuse the episode</td></tr></tbody></table></div>
+<p>Each benchmark's subset, bounds and caps: <code>x_harness/benchmarks/&lt;name&gt;/contract.py</code>. The check is shared: <code>x_harness/benchmarks/base.py: ActionContract.validate</code>.</p>
+<h3 id="outcome"><a class="anchor-link" href="#outcome" aria-label="Link to Outcome">#</a>Outcome</h3>
+<p>A dict with at least <code>control</code> and <code>status</code>. Mock: <code>status</code> in <code>reached</code>, <code>unreachable</code>, <code>done</code>; plus <code>steps</code>, <code>env_step</code>, <code>success</code>, <code>tcp_xyz</code>, <code>holding</code>. Simulator packages add their own keys (each <code>facts.py</code> lists them in <code>OUTCOME_TEXT</code>).</p>
+<h3 id="episode-result-runepisode-one-row-of-evaluate"><a class="anchor-link" href="#episode-result-runepisode-one-row-of-evaluate" aria-label="Link to Episode result ( run episode , one row of evaluate )">#</a>Episode result (<code>run_episode</code>, one row of <code>evaluate</code>)</h3>
+<p><code>status</code> (<code>success</code>, <code>done</code>, <code>failed</code>, <code>step_limit</code>, <code>program_error</code>, <code>rescue_done</code>, <code>rescue_exhausted</code>, <code>aborted</code>), <code>success</code>, <code>steps</code>, <code>budget</code>, <code>actions</code>, <code>program_error</code>, <code>vlm_calls</code>, <code>rescue</code> (summary or None), <code>latency</code>, <code>vision</code>, <code>tier</code>, <code>program_sha256</code>; in <code>evaluate</code> also <code>seed</code>, <code>progress</code>, optionally <code>trace</code> (when <code>trace=True</code>, public camera frames, TCP/gripper state, actions, outcomes, rescue triggers — never <code>diagnostics</code>), and on the train split <code>diagnostics</code>.</p>
+<h3 id="rescue-record"><a class="anchor-link" href="#rescue-record" aria-label="Link to Rescue record">#</a>Rescue record</h3>
+<p><code>{&quot;kind&quot;, &quot;rescue_mode&quot;, &quot;trigger&quot;, &quot;turn&quot;, &quot;outcome&quot;, &quot;env_step&quot;, ...}</code> with <code>kind</code> in <code>trigger</code>, <code>turn</code>, <code>handback</code>, <code>exhausted</code>, <code>predone_check</code>, <code>progress_check</code>, <code>layer1_end</code>. <code>rescue.check_records(records, mode)</code> returns the problems of an episode's records.</p>
+<h3 id="frozenjson"><a class="anchor-link" href="#frozenjson" aria-label="Link to FROZEN.json">#</a>FROZEN.json</h3>
+<p>See <a href="https://github.com/google-research/x-as-policies/blob/main/programs/README.md" target="_blank" rel="noopener">programs/README.md <span class="ext-arrow" aria-hidden="true">&#8599;</span></a>. Read with <code>evolution.load_frozen(path)</code>, write with <code>evolution.write_frozen</code> / <code>freeze_file</code> / <code>EvolutionLoop(out=...)</code>.</p>
+<h3 id="benchmarkspec"><a class="anchor-link" href="#benchmarkspec" aria-label="Link to BenchmarkSpec">#</a>BenchmarkSpec</h3>
+<p><code>name</code>, <code>display_name</code>, <code>robot</code>, <code>engine</code>, <code>cameras</code>, <code>depth</code>, <code>controls</code>, <code>train_seeds</code>, <code>test_seeds</code>, <code>shipped_tasks</code>, <code>paper_tasks</code>, <code>status</code>, <code>requires</code>, <code>setup</code>, <code>policies</code>, <code>example_tasks</code>, <code>notes</code> (<code>x_harness/benchmarks/base.py</code>). <code>status</code> is one of four strings (<code>STATUSES</code>).</p>
+<h3 id="errors"><a class="anchor-link" href="#errors" aria-label="Link to Errors">#</a>Errors</h3>
+<div class="doc-table-wrap"><table class="doc-table"><thead><tr><th>Class</th><th>Meaning</th><th>Handling</th></tr></thead><tbody><tr><td><code>ProgramError</code></td><td>the policy code is at fault</td><td>the episode fails (or a rescue takes over)</td></tr><tr><td><code>AuditError</code> (a <code>ValueError</code>)</td><td>a program source the audit refuses</td><td>before anything runs</td></tr><tr><td><code>InfrastructureError</code></td><td>simulator, server, network, model endpoint</td><td>propagates; never scored</td></tr><tr><td><code>ToolInputError</code> (a <code>ValueError</code>)</td><td>a tool call with bad arguments</td><td>inside the program: the program's fault</td></tr><tr><td><code>SplitViolation</code></td><td>a seed used outside its split, or test access without permission</td><td>propagates</td></tr></tbody></table></div>
+<h2 id="2-symbols-by-task"><a class="anchor-link" href="#2-symbols-by-task" aria-label="Link to 2. Symbols by task">#</a>2. Symbols by task</h2>
+<div class="doc-table-wrap"><table class="doc-table"><thead><tr><th>I need to...</th><th>Use</th></tr></thead><tbody><tr><td>build a benchmark</td><td><code>x_harness.make_benchmark(name, policy=..., allow_test=..., **options)</code></td></tr><tr><td>run guided setup &amp; preflight</td><td><code>xharness wizard</code> (or <code>xharness wizard --non-interactive --json</code>)</td></tr><tr><td>run a program over seeds</td><td><code>x_harness.evaluate(benchmark, source, task, seeds, split=, tier=, vlm=, trace=)</code></td></tr><tr><td>run one episode</td><td><code>x_harness.run_episode(host, episode, vision, rescue=None, trace=None)</code></td></tr><tr><td>export browser HTML replay</td><td><code>x_harness.export_replay(episodes, path, benchmark=, task=)</code> or <code>xharness run ... --replay out.html</code></td></tr><tr><td>load and audit a program</td><td><code>x_harness.ProgramHost(source, form=)</code>; <code>audit_source(source)</code> for the problems only</td></tr><tr><td>get the model's prompt</td><td><code>x_harness.harness.context.build_context(benchmark, task, form=)</code></td></tr><tr><td>call a model</td><td><code>x_harness.make_vlm(provider, model=, effort=)</code>; <code>.generate(contents, system=, effort=)</code> -&gt; <code>.text</code></td></tr><tr><td>script a model in a test</td><td><code>x_harness.ScriptedVLM([reply, ...])</code> or <code>ScriptedVLM(lambda contents, system: reply)</code></td></tr><tr><td>evolve</td><td><code>x_harness.EvolutionLoop(benchmark, task, vlm, rounds=, out=, effort=, skill_library=).run()</code></td></tr><tr><td>rescue</td><td><code>x_harness.Rescue(vlm, mode=, thresholds=, effort=)</code> passed to <code>run_episode</code></td></tr><tr><td>register a tool</td><td><code>@x_harness.register_tool(category=)</code></td></tr><tr><td>register a benchmark</td><td><code>x_harness.register_benchmark(name, factory, spec)</code></td></tr><tr><td>compare two arms statistically</td><td><code>x_harness.core.stats.paired_table</code>, <code>pair_stats</code>, <code>holm</code></td></tr></tbody></table></div>
+<h2 id="3-playbooks"><a class="anchor-link" href="#3-playbooks" aria-label="Link to 3. Playbooks">#</a>3. Playbooks</h2>
+<p>Each ends with the same check: <code>pytest -q</code> passes and <code>git status</code> shows only the files you meant to change.</p>
+<h3 id="31-add-a-benchmark"><a class="anchor-link" href="#31-add-a-benchmark" aria-label="Link to 3.1 Add a benchmark">#</a>3.1 Add a benchmark</h3>
+<ol><li><code>cp -r x_harness/benchmarks/_template x_harness/benchmarks/&lt;name&gt;</code>.</li><li><code>tasks.py</code>: the task table, <code>TRAIN_SEEDS</code>, <code>TEST_SEEDS</code> (disjoint). Standard library only.</li><li><code>contract.py</code>: an <code>ActionContract</code> with your controls, bounds and caps; <code>validate_action(action, robot)</code>.</li><li><code>env.py</code>: an <code>Episode</code> subclass: <code>observe</code>, <code>execute</code> (validate first; raise <code>InfrastructureError</code> for faults of the simulator), <code>over</code>, <code>success</code>, <code>diagnostics</code> (call <code>super().diagnostics()</code> first). Import the simulator here, not in <code>tasks.py</code> or <code>contract.py</code>.</li><li><code>__init__.py</code>: a <code>BenchmarkSpec</code> with an honest <code>status</code>, and <code>make(**options)</code>.</li><li>Register it in <code>x_harness/benchmarks/__init__.py</code> (<code>BUILT_IN</code>), or call <code>register_benchmark</code> from your code.</li><li>Tests: a contract test (accepted and refused actions), and an episode test if it runs on a CPU. Add the name to the lists in <code>tests/test_benchmarks.py</code> and <code>tests/test_import_hygiene.py</code> that it belongs to.</li><li><code>python scripts/render_tables.py --write</code> updates the README's benchmark table.</li></ol>
+<h3 id="32-add-a-policy-server"><a class="anchor-link" href="#32-add-a-policy-server" aria-label="Link to 3.2 Add a policy server">#</a>3.2 Add a policy server</h3>
+<ol><li>In-process policy: any object with <code>predict(obs, instruction)</code> (and optionally <code>reset(seed)</code>), or a function. Pass it as <code>make_benchmark(&quot;mock&quot;, policy=...)</code>.</li><li>Over HTTP: <code>x_harness.policies.transports.serve_policy_http(policy, port=...)</code> serves <code>POST /act</code>; the client side is <code>HTTPPolicy(url)</code> or the address as <code>policy=</code>.</li><li>An OpenPI websocket server: <code>OpenPIWebSocketTransport(url)</code>; needs the <code>ws</code> extra.</li><li>For a simulator benchmark the observation is built by that package's <code>primitives.py</code> (<code>VLAClient</code>); the address comes from <code>make_benchmark(name, policy=&quot;ws://...&quot;)</code> or <code>XHARNESS_POLICY_URL</code>. To serve another checkpoint, write a server that answers that package's request format (documented in its <code>primitives.py</code> or <code>vla_server.py</code>).</li><li>Every transport fault must raise <code>InfrastructureError</code>.</li></ol>
+<h3 id="33-add-a-tool"><a class="anchor-link" href="#33-add-a-tool" aria-label="Link to 3.3 Add a tool">#</a>3.3 Add a tool</h3>
+<ol><li>Write a pure function in <code>x_harness/tools/</code> (or your own module) and decorate it with <code>@register_tool(category=...)</code>. The first paragraph of its docstring is what the model reads.</li><li>Inputs: plain arrays and the camera dict of <code>obs</code>. Pixels are (row, col). Raise <code>ToolInputError</code> for bad input.</li><li>No simulator state, no file or network access unless that is the tool's purpose (then say so).</li><li>Test it on synthetic data with a known answer (<code>tests/test_tools.py</code>).</li></ol>
+<h3 id="34-add-a-code-form"><a class="anchor-link" href="#34-add-a-code-form" aria-label="Link to 3.4 Add a code form">#</a>3.4 Add a code form</h3>
+<ol><li>In <code>x_harness/program/forms.py</code>: add the name to <code>FORMS</code>, a <code>GUIDE[name]</code> text for the model, and an interpreter class with <code>set_task</code>, <code>get_action</code>, <code>update_step</code> built from the program's namespace.</li><li>Add it to <code>INTERPRETERS</code>; give <code>form_problems</code> a static check if the form has rules a parser can check.</li><li>One runnable test in <code>tests/test_forms.py</code>: a small program in the form, driven through <code>ProgramHost</code>.</li></ol>
+<h3 id="35-add-a-rescue-trigger"><a class="anchor-link" href="#35-add-a-rescue-trigger" aria-label="Link to 3.5 Add a rescue trigger">#</a>3.5 Add a rescue trigger</h3>
+<ol><li>A physical trigger: subclass <code>Watchdog</code> (or pass <code>arms_of=</code> and a <code>Thresholds</code>) in <code>x_harness/harness/rescue.py</code>; return the trigger's name from <code>observe</code>.</li><li>Add the name to <code>TRIGGERS</code>. If it should be gated by a question, add it to <code>PROGRESS_TRIGGERS</code> and ask in <code>Rescue.after_step</code>.</li><li>Extend <code>check_records</code> so a finished episode's records can be verified.</li><li>Tests in <code>tests/test_rescue.py</code>: the trigger fires on synthetic outcomes, does not fire on healthy ones, and an end-to-end episode with <code>ScriptedVLM</code>.</li></ol>
+<h3 id="36-change-the-selection-gate"><a class="anchor-link" href="#36-change-the-selection-gate" aria-label="Link to 3.6 Change the selection gate">#</a>3.6 Change the selection gate</h3>
+<ol><li><code>SelectionGate(max_regressions=..., ungated=...)</code> covers the paper's variants. For another rule, subclass and override <code>decide(champion, candidate) -&gt; {&quot;accept&quot;, &quot;verdict&quot;, &quot;fixed&quot;, &quot;regressed&quot;}</code>.</li><li>Add the verdict's sentence to <code>verdict_text</code> (the model reads it in the next round).</li><li>Test the rule alone on stand-in evaluations and once in the loop (<code>tests/test_evolution.py</code>).</li><li>Never let a gate read test episodes: <code>EvolutionLoop</code> only has training seeds, keep it that way.</li></ol>
+<h3 id="37-reproduce-one-cell-of-the-results-table"><a class="anchor-link" href="#37-reproduce-one-cell-of-the-results-table" aria-label="Link to 3.7 Reproduce one cell of the results table">#</a>3.7 Reproduce one cell of the results table</h3>
+<p>This needs what the repository does not ship: the simulator, the checkpoint behind a policy server, a perception server, and a model endpoint.</p>
+<ol><li><code>xharness doctor &lt;benchmark&gt;</code>; install what is missing.</li><li>Start the policy server and the perception server (<code>xharness serve-perception</code>); set <code>XHARNESS_POLICY_URL</code> and <code>XHARNESS_PERCEPTION_URL</code>.</li><li>Baseline first: run the policy-alone wrapper on the training seeds of one task (<code>EvolutionLoop.wrapper_source()</code> gives the program). If this fails with <code>InfrastructureError</code>, fix the setup before anything else.</li><li><code>xharness evolve --benchmark &lt;name&gt; --task &lt;task&gt; --vlm-model &lt;id&gt; --cache replies.jsonl --out programs/&lt;name&gt;/&lt;task&gt;/&lt;model&gt;.py</code>.</li><li><code>xharness run --program programs/&lt;name&gt;/&lt;task&gt;/&lt;model&gt;.py --split test --allow-test</code>.</li><li>Compare with the paper using the same task set and seeds; the task tables here are subsets for most benchmarks (see <a href="benchmarks.html">benchmarks.md</a>), so a single task does not reproduce a table cell.</li></ol>
+<hr />
+<h2 id="bundled-quickstart-skill"><a class="anchor-link" href="#bundled-quickstart-skill">#</a>Bundled Quickstart Skill (SKILL.md)</h2>
+<p>Follow this workflow when onboarding a user or setting up an X-Harness experiment.</p>
+<h2 id="1-read-invariants-before-changing-code"><a class="anchor-link" href="#1-read-invariants-before-changing-code" aria-label="Link to 1. Read invariants before changing code">#</a>1. Read invariants before changing code</h2>
+<ul><li>Read <a href="agents.html">AGENTS.md</a> for the 11 architectural invariants (single <code>Program</code> contract, <code>(row, col)</code> pixel coordinates, int16 millimetre depth, <code>+1</code> open / <code>-1</code> closed gripper sign, train/test split discipline, <code>ProgramError</code> vs <code>InfrastructureError</code> separation, NumPy-only core).</li><li>Use <a href="agents.html">docs/AGENT_HANDOFF.md</a> for exact symbol signatures and extension playbooks.</li><li>Use <a href="human-guide.html">docs/HUMAN_GUIDE.md</a> for the 15-minute CPU walkthrough.</li></ul>
+<h2 id="2-install-and-run-preflight"><a class="anchor-link" href="#2-install-and-run-preflight" aria-label="Link to 2. Install and run preflight">#</a>2. Install and run preflight</h2>
+<div class="doc-code"><div class="doc-code-bar"><span class="doc-code-lang">bash</span><button class="doc-copy-btn" type="button">Copy</button></div><pre><code>pip install -e .
+xharness doctor
+xharness list</code></pre></div>
+<ul><li><code>mock</code> is always ready on CPU with NumPy alone.</li><li>External simulators report their exact missing packages and setup instructions via <code>xharness doctor &lt;benchmark&gt;</code>.</li></ul>
+<h2 id="3-pick-a-harness-recipe-with-the-wizard"><a class="anchor-link" href="#3-pick-a-harness-recipe-with-the-wizard" aria-label="Link to 3. Pick a harness recipe with the wizard">#</a>3. Pick a harness recipe with the wizard</h2>
+<p>Run the interactive setup wizard (or pass flags directly for scripting):</p>
+<div class="doc-code"><div class="doc-code-bar"><span class="doc-code-lang">bash</span><button class="doc-copy-btn" type="button">Copy</button></div><pre><code>xharness wizard
+# Non-interactive example:
+xharness wizard --non-interactive --benchmark mock --task button_unmask_swap --vla shift --vlm frontier --tier semi_online</code></pre></div>
+<p>The wizard runs preflight checks, maps the user's robot regime through <code>x_harness.recommend_tier(...)</code>, and prints ready-to-run <code>xharness run</code> and <code>xharness evolve</code> commands.</p>
+<h2 id="4-run-and-visually-inspect-an-episode"><a class="anchor-link" href="#4-run-and-visually-inspect-an-episode" aria-label="Link to 4. Run and visually inspect an episode">#</a>4. Run and visually inspect an episode</h2>
+<div class="doc-code"><div class="doc-code-bar"><span class="doc-code-lang">bash</span><button class="doc-copy-btn" type="button">Copy</button></div><pre><code>xharness run --program programs/mock/button_unmask_swap/policy_alone.py --seeds 1000
+xharness run --program programs/mock/button_unmask_swap/reference.py --seeds 1000 --replay replay.html
+python examples/01_quickstart.py   # compares Offline vs. triggered Semi-online rescue</code></pre></div>
+<p>Opening <code>replay.html</code> in a browser renders camera frames, TCP and gripper state, actions, outcomes, errors, and triggered rescue steps without requiring a server or extra packages. Pass <code>--tier semi_online --vlm-model &lt;model-id&gt;</code> to <code>xharness run</code> to enable live triggered rescue.</p>
+<h2 id="5-verify-before-finishing-any-repo-edit"><a class="anchor-link" href="#5-verify-before-finishing-any-repo-edit" aria-label="Link to 5. Verify before finishing any repo edit">#</a>5. Verify before finishing any repo edit</h2>
+<div class="doc-code"><div class="doc-code-bar"><span class="doc-code-lang">bash</span><button class="doc-copy-btn" type="button">Copy</button></div><pre><code>pytest -q
+python scripts/render_tables.py --check</code></pre></div>
+      </div>
+      <nav class="docs-pager" aria-label="Page navigation">
+        <a class="pager-btn pager-prev" href="extending.html"><span class="pager-dir">&larr; Previous</span><strong>Extending X-Harness</strong></a>
+        
+      </nav>
+    </article>
+  </main>
+
+  <aside class="docs-toc" aria-label="On this page">
+    <div class="toc-inner">
+      <div class="toc-heading">On this page</div>
+      <nav class="toc-links" id="toc-links">
+        <a class="toc-link lvl-2" href="#what-this-repository-is">What this repository is</a>
+<a class="toc-link lvl-2" href="#commands">Commands</a>
+<a class="toc-link lvl-2" href="#file-map">File map</a>
+<a class="toc-link lvl-2" href="#the-eleven-invariants">The eleven invariants</a>
+<a class="toc-link lvl-2" href="#six-failure-modes-to-recognize">Six failure modes to recognize</a>
+<a class="toc-link lvl-2" href="#how-to-work-here">How to work here</a>
+<a class="toc-link lvl-2" href="#agent-handoff-schemas">Schemas &amp; Playbooks</a>
+<a class="toc-link lvl-2" href="#1-schemas">1. Schemas</a>
+<a class="toc-link lvl-2" href="#2-symbols-by-task">2. Symbols by task</a>
+<a class="toc-link lvl-2" href="#3-playbooks">3. Playbooks</a>
+<a class="toc-link lvl-2" href="#bundled-quickstart-skill">Bundled Quickstart Skill</a>
+      </nav>
+    </div>
+  </aside>
+</div>
+
+<div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+
+<!-- Instant Search Modal (Ctrl+K / Cmd+K) -->
+<div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-label="Search documentation" hidden>
+  <div class="search-dialog">
+    <div class="search-input-row">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input id="search-input" type="search" placeholder="Search guides, CLI flags, benchmarks, invariants..." autocomplete="off" spellcheck="false" />
+      <kbd>Esc</kbd>
+    </div>
+    <div class="search-results" id="search-results"></div>
+    <div class="search-foot">
+      <span><kbd>&uarr;</kbd><kbd>&darr;</kbd> Navigate</span>
+      <span><kbd>Enter</kbd> Open</span>
+      <span><kbd>Esc</kbd> Close</span>
+    </div>
+  </div>
+</div>
+
+<script src="docs.js"></script>
+</body>
+</html>

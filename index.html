@@ -13,6 +13,12 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/styles.css" />
+  <script>
+    try {
+      var t = localStorage.getItem("xh-theme");
+      if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t);
+    } catch (e) {}
+  </script>
 </head>
 <body>
 
@@ -58,6 +64,10 @@
       <a href="#start">Quickstart</a>
     </nav>
     <div class="nav-actions">
+      <a class="nav-action-pill nav-action-docs" href="docs/index.html" title="Browse searchable documentation">
+        <svg class="nav-svg nav-svg-stroke" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        <span>Docs</span>
+      </a>
       <a class="nav-action-pill" href="https://arxiv.org/pdf/2611.34778" target="_blank" rel="noopener" title="Read arXiv PDF">
         <svg class="nav-svg nav-svg-arxiv" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.8423 0a1.0037 1.0037 0 0 0-.922.6078c-.1536.3687-.0438.6275.2938 1.1113l6.9185 8.3597-1.0223 1.1058a1.0393 1.0393 0 0 0 .003 1.4229l1.2292 1.3135-5.4391 6.4444c-.2803.299-.4538.823-.2971 1.1986a1.0253 1.0253 0 0 0 .9585.635.9133.9133 0 0 0 .6891-.3405l5.783-6.126 7.4902 8.0051a.8527.8527 0 0 0 .6835.2597.9575.9575 0 0 0 .8777-.6138c.1577-.377-.017-.7502-.306-1.1407l-7.0518-8.3418 1.0632-1.13a.9626.9626 0 0 0 .0089-1.3165L4.6336.4639s-.3733-.4535-.768-.463zm0 .272h.0166c.2179.0052.4874.2715.5644.3639l.005.006.0052.0055 10.169 10.9905a.6915.6915 0 0 1-.0072.945l-1.0666 1.133-1.4982-1.7724-8.5994-10.39c-.3286-.472-.352-.6183-.2592-.841a.7307.7307 0 0 1 .6704-.4401Zm14.341 1.5701a.877.877 0 0 0-.6554.2418l-5.6962 6.1584 1.6944 1.8319 5.3089-6.5138c.3251-.4335.479-.6603.3247-1.0292a1.1205 1.1205 0 0 0-.9763-.689zm-7.6557 12.2823 1.3186 1.4135-5.7864 6.1295a.6494.6494 0 0 1-.4959.26.7516.7516 0 0 1-.706-.4669c-.1119-.2682.0359-.6864.2442-.9083l.0051-.0055.0047-.0055z"/></svg>
         <span>arXiv</span>
@@ -104,18 +114,6 @@
             <svg class="btn-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>
             <span>GitHub</span>
           </a>
-        </div>
-        <div class="hero-stats hero-anim" style="--d:320ms" aria-label="Study scale">
-          <div class="stat"><span class="stat-val" data-count="470" data-suffix="K+">470K+</span><span class="stat-lbl">Robot rollouts</span></div>
-          <div class="stat"><span class="stat-val" data-count="4000" data-comma="1" data-suffix="+">4,000+</span><span class="stat-lbl">Tested settings</span></div>
-          <div class="stat"><span class="stat-val" data-count="267" data-suffix="">267</span><span class="stat-lbl">Tasks</span></div>
-          <div class="stat"><span class="stat-val" data-count="8" data-suffix="">8</span><span class="stat-lbl">Benchmarks</span></div>
-        </div>
-        <div class="hero-compute hero-anim" style="--d:370ms" aria-label="Study compute and cost">
-          <div class="cstat"><span class="cstat-val" data-count="55000" data-comma="1" data-suffix="+">55,000+</span><span class="cstat-lbl">Task runs</span></div>
-          <div class="cstat"><span class="cstat-val" data-count="28000" data-comma="1" data-suffix="+">28,000+</span><span class="cstat-lbl">H100 GPU-hrs</span></div>
-          <div class="cstat"><span class="cstat-val" data-count="42" data-suffix="B+">42B+</span><span class="cstat-lbl">VLM tokens</span></div>
-          <div class="cstat"><span class="cstat-val" data-prefix="$" data-count="120" data-suffix="K+">$120K+</span><span class="cstat-lbl">VLM API cost</span></div>
         </div>
       </div>
 
@@ -192,6 +190,23 @@
             <text x="517" y="57" text-anchor="middle" class="hl-node-txt">VLA + primitives</text>
           </svg>
         </div>
+      </div>
+    </div>
+
+    <!-- Clean Full-Width Study Scale & Compute Spec Strip -->
+    <div class="container hero-spec-band hero-anim" style="--d:310ms" aria-label="Study scale and compute">
+      <div class="spec-group">
+        <div class="stat"><span class="stat-val" data-count="470" data-suffix="K+">470K+</span><span class="stat-lbl">Robot rollouts</span></div>
+        <div class="stat"><span class="stat-val" data-count="4000" data-comma="1" data-suffix="+">4,000+</span><span class="stat-lbl">Tested settings</span></div>
+        <div class="stat"><span class="stat-val" data-count="267" data-suffix="">267</span><span class="stat-lbl">Tasks</span></div>
+        <div class="stat"><span class="stat-val" data-count="8" data-suffix="">8</span><span class="stat-lbl">Benchmarks</span></div>
+      </div>
+      <div class="spec-divider" aria-hidden="true"></div>
+      <div class="spec-group spec-group-sub">
+        <div class="cstat"><span class="cstat-val" data-count="55000" data-comma="1" data-suffix="+">55,000+</span><span class="cstat-lbl">Task runs</span></div>
+        <div class="cstat"><span class="cstat-val" data-count="28000" data-comma="1" data-suffix="+">28,000+</span><span class="cstat-lbl">H100 GPU-hrs</span></div>
+        <div class="cstat"><span class="cstat-val" data-count="42" data-suffix="B+">42B+</span><span class="cstat-lbl">VLM tokens</span></div>
+        <div class="cstat"><span class="cstat-val" data-prefix="$" data-count="120" data-suffix="K+">$120K+</span><span class="cstat-lbl">VLM API cost</span></div>
       </div>
     </div>
   </section>
@@ -386,26 +401,23 @@
     </div>
   </section>
 
-  <!-- ACT 4 (Apple Studio Gray): PLUG-IN SOCKETS + HARNESS RECIPE CONFIGURATOR -->
+  <!-- ACT 4: HARNESS RECIPE CONFIGURATOR + EXTENSIBILITY OVERVIEW -->
   <section class="section band-silver" id="plug">
     <div class="container">
       <div class="sec-head reveal">
         <div class="sec-title-stack">
-          <h2>Plug in your own stack.</h2>
-          <p class="sec-lead">Five drop-in Python extension contracts and a live harness recipe configurator.</p>
+          <h2>Configure your harness recipe.</h2>
+          <p class="sec-lead">Match policy use, code form, and runtime tier to your robot — then plug in your own tools or simulator.</p>
         </div>
-        <span class="sec-hint">Select any socket to inspect its contract</span>
+        <a class="text-action" href="docs/extending.html">Explore full extension docs &#8599;</a>
       </div>
-
-      <div class="socket-strip reveal" id="socket-strip" role="tablist" aria-label="Extension sockets"></div>
-      <div class="socket-code-panel reveal" id="socket-code-panel" aria-live="polite"></div>
 
       <!-- Interactive Harness Decision Flowchart & Recipe Configurator -->
       <div class="recipe-card reveal" id="recipe-configurator">
         <div class="recipe-head">
           <div>
-            <h3>Configure your harness recipe</h3>
-            <p class="recipe-sub">Interactive decision logic from Studies 1 to 7 &middot; matches <code>xh.recommend_tier(...)</code></p>
+            <h3>Interactive decision guide</h3>
+            <p class="recipe-sub">Distilled from Studies 1 to 7 &middot; matches <code>xh.recommend_tier(...)</code> &amp; <code>xharness wizard</code></p>
           </div>
           <span class="recipe-evidence" id="recipe-evidence"></span>
         </div>
@@ -524,16 +536,37 @@
 
           <div class="recipe-output">
             <div class="recipe-spec" id="recipe-spec" aria-live="polite"></div>
-            <div class="code-sheet">
-              <div class="code-bar">
-                <span class="code-label">Generated x_harness 0.3.0 recipe</span>
-                <button class="copy-btn" id="recipe-copy" type="button">Copy</button>
+            <div class="recipe-cli-strip">
+              <div class="recipe-cli-meta">
+                <span class="recipe-cli-tag">CLI Wizard</span>
+                <code id="recipe-cli-cmd"></code>
               </div>
-              <pre class="code-pre" id="recipe-code"></pre>
+              <button class="copy-btn" id="recipe-cli-copy" type="button">Copy</button>
             </div>
+            <details class="code-drawer" id="recipe-code-drawer">
+              <summary>Show generated Python recipe</summary>
+              <div class="code-sheet">
+                <div class="code-bar">
+                  <span class="code-label">Generated x_harness 0.3.0 recipe</span>
+                  <button class="copy-btn" id="recipe-copy" type="button">Copy</button>
+                </div>
+                <pre class="code-pre" id="recipe-code"></pre>
+              </div>
+            </details>
           </div>
         </div>
       </div>
+
+      <!-- Clean Pastel Extension Capability Row -->
+      <div class="ext-subhead reveal">
+        <div>
+          <h3>Plug in your own stack</h3>
+          <p>Five modular Python extension points — click any card to preview its snippet or read the guide in Docs.</p>
+        </div>
+        <a class="text-action" href="docs/extending.html">All 7 extension recipes in Docs &#8599;</a>
+      </div>
+      <div class="socket-strip reveal" id="socket-strip" role="list" aria-label="Extension capabilities"></div>
+      <div class="socket-code-panel" id="socket-code-panel" aria-live="polite" hidden></div>
     </div>
   </section>
 
@@ -587,28 +620,69 @@
     </div>
   </section>
 
-  <!-- ACT 7 (Pure Gallery White): COMPACT 60S QUICKSTART + BIBTEX -->
+  <!-- ACT 7: EFFORTLESS 3-STEP QUICKSTART + DOCS PORTAL + BIBTEX -->
   <section class="section section-tight band-white" id="start">
     <div class="container">
       <div class="sec-head reveal">
         <div class="sec-title-stack">
           <h2>Start in sixty seconds.</h2>
-          <p class="sec-lead">Pure-NumPy foundation core with zero required ML framework dependencies.</p>
+          <p class="sec-lead">Pure-NumPy core, interactive setup wizard, and zero-dependency browser replay.</p>
         </div>
         <span class="sec-hint">Python 3.10+ &middot; Apache 2.0</span>
       </div>
 
       <div class="start-grid reveal">
-        <div class="code-sheet">
-          <div class="code-bar">
-            <div class="seg seg-compact" id="qs-tabs" role="tablist">
-              <button class="seg-btn active" data-qs="cli" type="button">60s CLI</button>
-              <button class="seg-btn" data-qs="sdk" type="button">Python SDK</button>
-              <button class="seg-btn" data-qs="agent" type="button">Coding agents</button>
+        <div class="onboard-card">
+          <div class="onboard-step">
+            <span class="step-num tone-sky">1</span>
+            <div class="step-body">
+              <div class="step-top">
+                <strong>Install on CPU</strong>
+                <span class="step-note">NumPy only &middot; zero GPU needed</span>
+              </div>
+              <div class="step-cmd-row">
+                <code id="cmd-step1">git clone https://github.com/google-research/x-as-policies.git &amp;&amp; cd x-as-policies &amp;&amp; pip install -e .</code>
+                <button class="copy-btn" data-copy="cmd-step1" type="button">Copy</button>
+              </div>
             </div>
-            <button class="copy-btn" data-copy="qs-pre" type="button">Copy</button>
           </div>
-          <pre class="code-pre" id="qs-pre"></pre>
+
+          <div class="onboard-step">
+            <span class="step-num tone-mint">2</span>
+            <div class="step-body">
+              <div class="step-top">
+                <strong>Run the guided setup wizard</strong>
+                <span class="step-note">Preflight check + recipe + starter</span>
+              </div>
+              <div class="step-cmd-row">
+                <code id="cmd-step2">xharness wizard</code>
+                <button class="copy-btn" data-copy="cmd-step2" type="button">Copy</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="onboard-step">
+            <span class="step-num tone-amber">3</span>
+            <div class="step-body">
+              <div class="step-top">
+                <strong>Run &amp; inspect browser replay</strong>
+                <span class="step-note">Self-contained HTML episode viewer</span>
+              </div>
+              <div class="step-cmd-row">
+                <code id="cmd-step3">xharness run --program programs/mock/button_unmask_swap/reference.py --replay replay.html</code>
+                <button class="copy-btn" data-copy="cmd-step3" type="button">Copy</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="onboard-links">
+            <a class="onboard-primary-link" href="docs/index.html">Open searchable Docs portal &rarr;</a>
+            <div class="onboard-sub-links">
+              <a href="docs/human-guide.html">15-Min Guide</a>
+              <a href="docs/extending.html">Extend Stack</a>
+              <a href="docs/agents.html">AI Agents &amp; Skill</a>
+            </div>
+          </div>
         </div>
 
         <div class="code-sheet">
@@ -641,10 +715,11 @@
   <div class="container footer-inner">
     <span><strong>X-Harness</strong> &middot; Apache 2.0 &middot; CC-BY 4.0 &middot; Not an officially supported Google product.</span>
     <div class="footer-links">
+      <a href="docs/index.html">Docs</a>
+      <a href="docs/human-guide.html">Human guide</a>
+      <a href="docs/agents.html">AI Agents &amp; Skill</a>
       <a href="https://arxiv.org/abs/2611.34778" target="_blank" rel="noopener">arXiv:2611.34778</a>
       <a href="https://github.com/google-research/x-as-policies" target="_blank" rel="noopener">GitHub</a>
-      <a href="https://github.com/google-research/x-as-policies/blob/main/docs/HUMAN_GUIDE.md" target="_blank" rel="noopener">Human guide</a>
-      <a href="https://github.com/google-research/x-as-policies/blob/main/AGENTS.md" target="_blank" rel="noopener">AGENTS.md</a>
     </div>
   </div>
 </footer>

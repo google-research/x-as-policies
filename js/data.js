@@ -41,8 +41,14 @@ window.XH_DATA = {
   layers: {
     L1: {
       id: "L1", tone: "blue", title: "Perception and 3D tools",
-      line: "Budgeted detection, video tracking, depth, and pure-NumPy geometry.",
+      line: "Gives policy code grounded 3D scene understanding before a single motor command runs.",
+      bullets: [
+        "Unified vision facade for detection, masks, video tracking, and depth",
+        "Strict per-step (16) and per-episode (200) call budgets",
+        "Pure-NumPy 3D geometry tools with zero simulator state leakage"
+      ],
       slot: "@register_tool", file: "x_harness/tools/{vision,toolbox}.py",
+      docUrl: "docs/policies-and-tools.html#tools", docLabel: "Tools & Vision docs",
       takeaways: ["T2"],
       code: `@xh.register_tool(category="geometry")
 def highest_point(camera):
@@ -53,8 +59,14 @@ def highest_point(camera):
     },
     L2: {
       id: "L2", tone: "blue", title: "Policy code, six forms, and ToolBank",
-      line: "One three-method contract across free-form Python, coroutines, rules, behavior trees, PDDL, and ReKep.",
+      line: "Turns VLM reasoning into compact, auditable state machines under one three-method interface.",
+      bullets: [
+        "Uniform set_task / get_action / update_step contract across all robots",
+        "Free-form Python for frontier VLMs; 5 symbolic templates for lighter VLMs",
+        "Reusable cross-task Skill Cards and four-hook ToolBank extensions"
+      ],
       slot: "Program / ToolBank", file: "x_harness/program/forms.py",
+      docUrl: "docs/human-guide.html#step-3-understand-the-3-method-contract-2-min", docLabel: "Program contract docs",
       takeaways: ["T1", "T4"],
       code: `class Program:
     def set_task(self, instr, obs, vision): ...
@@ -65,8 +77,14 @@ def highest_point(camera):
     },
     L3: {
       id: "L3", tone: "blue", title: "Audited host and episode loop",
-      line: "Static AST audit, call deadlines, and strict separation of ProgramError from InfrastructureError.",
+      line: "Executes frozen policy code locally at 16.7–25 Hz with zero in-loop VLM latency.",
+      bullets: [
+        "Static AST import allowlist, guarded builtins, and per-call deadlines",
+        "Strict split: ProgramError scores 0% while InfrastructureError halts loudly",
+        "Zero-dependency --replay export to inspect every frame in a browser"
+      ],
       slot: "ProgramHost", file: "x_harness/{program/host,harness/runner}.py",
+      docUrl: "docs/agents.html#the-eleven-invariants", docLabel: "Runtime & safety docs",
       takeaways: ["T3"],
       code: `host = xh.ProgramHost(source, form="freeform")
 res = xh.run_episode(host, episode, vision)
@@ -75,8 +93,14 @@ res = xh.run_episode(host, episode, vision)
     },
     L4: {
       id: "L4", tone: "blue", title: "Base policies and unified benchmarks",
-      line: "One Episode interface, seed-locked SplitGuard, and unified runners across all eight benchmarks.",
+      line: "Connects any VLA server or motion primitive suite behind one validated action contract.",
+      bullets: [
+        "Supports OpenPI WebSocket, HTTP /act, or in-process Python policies",
+        "Validates bounds and control schemas before touching any simulator",
+        "Enforces disjoint train/test seeds with logged test-split access"
+      ],
       slot: "make_benchmark", file: "x_harness/{policies,benchmarks}/",
+      docUrl: "docs/benchmarks.html", docLabel: "Benchmarks & protocols",
       takeaways: ["T1", "T5"],
       code: `bench = xh.make_benchmark("libero", policy="ws://gpu:8000")
 ep = bench.make_episode("libero_10_t1", seed=1000)
@@ -84,8 +108,14 @@ out = ep.execute({"control": "pick", "xyz": [0.1, 0.0, 0.04]})`
     },
     L5: {
       id: "L5", tone: "teal", title: "Pre-test evolution and selection gate",
-      line: "Four-part regression gate on training seeds only, freezing SHA-pinned policy code.",
+      line: "Iteratively repairs policy code on training seeds only, then freezes winners with SHA manifests.",
+      bullets: [
+        "4-part gate: strict train gain, <=2 regressions, progress tie-break, diff feedback",
+        "Auto-starts from policy_alone when the base VLA beats round-0 code",
+        "Never touches held-out test seeds; caches VLM replies for free resumes"
+      ],
       slot: "SelectionGate", file: "x_harness/harness/evolution.py",
+      docUrl: "docs/human-guide.html#step-5-evolve-a-program-under-the-selection-gate-3-min", docLabel: "Evolution & gate docs",
       takeaways: ["T6"],
       code: `loop = xh.EvolutionLoop(
     bench, task, vlm, rounds=8, effort="high",
@@ -95,8 +125,14 @@ out = ep.execute({"control": "pick", "xyz": [0.1, 0.0, 0.04]})`
     },
     L6: {
       id: "L6", tone: "amber", title: "Watchdog and bounded rescue",
-      line: "Task-neutral physical triggers invoke multi-turn VLM rescue with clean handback.",
+      line: "Keeps native speed on normal steps and calls a VLM only when a physical fault triggers.",
+      bullets: [
+        "Task-neutral triggers: empty jaw, drops, blocked moves, and stagnation",
+        "Multi-turn observation-grounded takeover capped at 24 VLM turns",
+        "Clean handback to frozen code once recovery succeeds (+11.7 pp on RoboCasa)"
+      ],
       slot: "Watchdog / Rescue", file: "x_harness/harness/rescue.py",
+      docUrl: "docs/extending.html#6-rescue-thresholds-and-triggers", docLabel: "Watchdog & rescue docs",
       takeaways: ["T7"],
       code: `rescue = xh.Rescue(vlm, mode="full_watchdog",
                    thresholds=xh.PRESETS["robocasa"],
@@ -173,7 +209,9 @@ res = xh.run_episode(host, ep, vision, rescue=rescue)`
 
   sockets: [
     {
-      id: "tool", title: "Add tool", path: "@register_tool",
+      id: "tool", title: "Perception & 3D Tools", path: "@register_tool", tone: "sky",
+      desc: "Decorate any pure Python geometry function and expose it automatically to VLM prompts.",
+      docUrl: "docs/extending.html#2-a-tool",
       icon: "M6 18L18 6M8 6h10v10",
       code: `import x_harness as xh
 
@@ -184,7 +222,9 @@ def grasp_yaw(camera, mask):
     return obb["grasp_yaw_deg"] if obb["ok"] else None`
     },
     {
-      id: "policy", title: "Add policy", path: "predict(obs, instr)",
+      id: "policy", title: "Base VLA Policies", path: "predict(obs, instr)", tone: "mint",
+      desc: "Plug in a Python function, HTTP /act endpoint, or OpenPI WebSocket policy server.",
+      docUrl: "docs/extending.html#1-a-base-policy",
       icon: "M4 12h16M12 4v16",
       code: `def my_policy(obs, instruction):
     return [dx, dy, dz, gripper_open]  # (D,) or (N, D)
@@ -194,7 +234,9 @@ bench = xh.make_benchmark("mock", policy=my_policy)
 # CLI: xharness serve-policy --policy mock --port 8000`
     },
     {
-      id: "bench", title: "Add benchmark", path: "_template/",
+      id: "bench", title: "Custom Simulators", path: "_template/", tone: "lavender",
+      desc: "Copy 4 template files to wrap any MuJoCo, SAPIEN, or Isaac environment with SplitGuard.",
+      docUrl: "docs/extending.html#3-a-benchmark",
       icon: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
       code: `# cp -r x_harness/benchmarks/_template x_harness/benchmarks/my_robot
 class MyEpisode(xh.Episode):
@@ -204,14 +246,18 @@ class MyEpisode(xh.Episode):
         return self._step_sim(clean)`
     },
     {
-      id: "form", title: "Add code form", path: "program/forms.py",
+      id: "form", title: "Code Forms", path: "program/forms.py", tone: "amber",
+      desc: "Run free-form Python or 5 structured templates (BT, coroutines, rules, PDDL, ReKep).",
+      docUrl: "docs/extending.html#5-a-code-form",
       icon: "M4 7h16M4 12h10M4 17h13",
       code: `# Six built-in forms: freeform, coro, rules, bt, pddl, rekep
 host = xh.ProgramHost(source, form="bt")
 # Extend: add interpreter class + GUIDE[name] in forms.py`
     },
     {
-      id: "rescue", title: "Add rescue trigger", path: "harness/rescue.py",
+      id: "rescue", title: "Rescue Watchdogs", path: "harness/rescue.py", tone: "rose",
+      desc: "Define custom force, slip, or stagnation thresholds that wake multi-turn VLM recovery.",
+      docUrl: "docs/extending.html#6-rescue-thresholds-and-triggers",
       icon: "M12 3L2 20h20L12 3zM12 10v4M12 17h.01",
       code: `class ForceWatchdog(xh.Watchdog):
     def observe(self, outcome, obs, step_lim=None):
@@ -328,12 +374,10 @@ host = xh.ProgramHost(source, form="bt")
     cli: `git clone https://github.com/google-research/x-as-policies.git
 cd x-as-policies && pip install -e .   # numpy only
 
-xharness list
-xharness run \\
-  --program programs/mock/pick_cube/paper_example.py
+xharness wizard                        # preflight check + recipe
 xharness run \\
   --program programs/mock/button_unmask_swap/reference.py \\
-  --split test --allow-test`,
+  --replay replay.html                 # zero-dep browser replay`,
     sdk: `import x_harness as xh
 
 bench = xh.make_benchmark("mock")
@@ -343,7 +387,8 @@ res = xh.EvolutionLoop(
     bench, "button_unmask_swap", vlm, rounds=8
 ).run()
 print(res["evaluation"]["rate"])`,
-    agent: `# Point your AI coding agent at two files:
+    agent: `# Bundled standard Agent Skill + invariants:
+#   .agents/skills/xharness-quickstart/SKILL.md
 #   AGENTS.md             -> 11 architectural invariants
 #   docs/AGENT_HANDOFF.md -> exact schemas and 7 playbooks
 

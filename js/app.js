@@ -161,12 +161,18 @@
     reveals.forEach((el) => el.classList.add("is-visible"));
   }
 
-  // ---- Theme Toggle ----
+  // ---- Theme Toggle (synced with /docs/ portal) ----
   const themeBtn = $("#theme-toggle");
-  themeBtn.onclick = () => {
+  function syncThemeBtn() {
     const dark = document.documentElement.getAttribute("data-theme") === "dark";
-    document.documentElement.setAttribute("data-theme", dark ? "light" : "dark");
-    themeBtn.textContent = dark ? "Dark" : "Light";
+    themeBtn.textContent = dark ? "Light" : "Dark";
+  }
+  syncThemeBtn();
+  themeBtn.onclick = () => {
+    const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    try { localStorage.setItem("xh-theme", next); } catch (e) {}
+    syncThemeBtn();
   };
 
   // ---- Lightbox ----
@@ -262,6 +268,7 @@
   function renderLayerDrawer(id) {
     const item = D.layers[id];
     $$(".node").forEach((n) => n.classList.toggle("is-selected", n.dataset.layer === id));
+    const bulletsHtml = (item.bullets || []).map((b) => `<li>${escapeHtml(b)}</li>`).join("");
     layerDrawer.innerHTML = `
       <div class="insp-head">
         <span class="insp-layer ${item.tone}">${item.id}</span>
@@ -271,14 +278,21 @@
       </div>
       <h3>${item.title}</h3>
       <p class="insp-line">${item.line}</p>
+      <ul class="insp-bullets">${bulletsHtml}</ul>
       <div class="insp-slot"><strong>${item.slot}</strong><span>${item.file}</span></div>
-      <div class="code-sheet">
-        <div class="code-bar">
-          <span class="code-label">${item.file}</span>
-          <button class="copy-btn" id="drawer-copy" type="button">Copy</button>
+      <div class="insp-links">
+        <a class="insp-doc-link" href="${item.docUrl}">${item.docLabel} &#8599;</a>
+      </div>
+      <details class="code-drawer">
+        <summary>Show Python contract</summary>
+        <div class="code-sheet">
+          <div class="code-bar">
+            <span class="code-label">${item.file}</span>
+            <button class="copy-btn" id="drawer-copy" type="button">Copy</button>
+          </div>
+          <pre class="code-pre" id="drawer-code">${escapeHtml(item.code)}</pre>
         </div>
-        <pre class="code-pre" id="drawer-code">${escapeHtml(item.code)}</pre>
-      </div>`;
+      </details>`;
     layerDrawer.querySelectorAll(".tk-jump").forEach((b) => {
       b.onclick = () => {
         setLabMode("focus");
@@ -452,32 +466,65 @@
   }
   renderLabStage();
 
-  // ---- Act 4: Plug-In Sockets + Harness Recipe Configurator ----
+  // ---- Act 4: De-coded Extension Capability Cards + Optional Code Preview ----
   const socketStrip = $("#socket-strip");
   const socketPanel = $("#socket-code-panel");
+  let openSocketId = null;
 
   socketStrip.innerHTML = D.sockets.map((s, i) => `
-    <button class="socket-btn${i === 0 ? " active" : ""}" data-id="${s.id}" style="--stagger:${i}" type="button">
-      <svg class="socket-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${s.icon}"/></svg>
+    <article class="socket-btn tone-${s.tone}" data-id="${s.id}" style="--stagger:${i}" role="listitem">
+      <div class="socket-top">
+        <span class="socket-icon-wrap tone-${s.tone}">
+          <svg class="socket-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${s.icon}"/></svg>
+        </span>
+        <code>${s.path}</code>
+      </div>
       <strong>${s.title}</strong>
-      <code>${s.path}</code>
-    </button>`).join("");
+      <p class="socket-desc">${s.desc}</p>
+      <div class="socket-foot">
+        <button class="socket-preview-btn" data-id="${s.id}" type="button">Code snippet</button>
+        <a class="socket-doc-link" href="${s.docUrl}">Docs &#8599;</a>
+      </div>
+    </article>`).join("");
 
-  function renderSocket(id) {
+  function toggleSocketPreview(id) {
+    if (openSocketId === id) {
+      openSocketId = null;
+      socketPanel.hidden = true;
+      socketStrip.querySelectorAll(".socket-btn").forEach((b) => b.classList.remove("active"));
+      return;
+    }
+    openSocketId = id;
     const s = D.sockets.find((x) => x.id === id);
     socketStrip.querySelectorAll(".socket-btn").forEach((b) => b.classList.toggle("active", b.dataset.id === id));
+    socketPanel.hidden = false;
     socketPanel.innerHTML = `
       <div class="code-sheet">
         <div class="code-bar">
           <span class="code-label">${s.title} &middot; ${s.path}</span>
-          <button class="copy-btn" id="sock-copy" type="button">Copy</button>
+          <div class="code-bar-actions">
+            <a class="text-action" href="${s.docUrl}">Full recipe &#8599;</a>
+            <button class="copy-btn" id="sock-copy" type="button">Copy</button>
+            <button class="copy-btn" id="sock-close" type="button">Hide</button>
+          </div>
         </div>
         <pre class="code-pre">${escapeHtml(s.code)}</pre>
       </div>`;
     $("#sock-copy").onclick = () => copyText(s.code, $("#sock-copy"));
+    $("#sock-close").onclick = () => toggleSocketPreview(id);
   }
-  socketStrip.querySelectorAll(".socket-btn").forEach((b) => { b.onclick = () => renderSocket(b.dataset.id); });
-  renderSocket("tool");
+  socketStrip.querySelectorAll(".socket-preview-btn").forEach((b) => {
+    b.onclick = (e) => {
+      e.stopPropagation();
+      toggleSocketPreview(b.dataset.id);
+    };
+  });
+  socketStrip.querySelectorAll(".socket-btn").forEach((card) => {
+    card.onclick = (e) => {
+      if (e.target.closest("a, button")) return;
+      toggleSocketPreview(card.dataset.id);
+    };
+  });
 
   // ---- Interactive Harness Decision Flowchart & Recipe Configurator ----
   const decisionSvg = $("#decision-svg");
@@ -624,6 +671,12 @@ host = xh.ProgramHost(out["source"], form="${v.form}")
 ${rescueBlock}`;
     }
     $("#recipe-code").textContent = code;
+    const vlaFlag = rcState.base === "id" ? "in_dist" : (rcState.base === "novla" ? "none" : "shift");
+    const vlmFlag = rcState.vlm === "light" ? "lighter" : "frontier";
+    const tierFlag = rcState.tier === "semi" ? "semi_online" : "offline";
+    const cliCmd = `xharness wizard --non-interactive --vla ${vlaFlag} --vlm ${vlmFlag} --tier ${tierFlag}`;
+    const cliEl = $("#recipe-cli-cmd");
+    if (cliEl) cliEl.textContent = cliCmd;
   }
 
   function setRecipeState(base, vlm, tier) {
@@ -637,6 +690,8 @@ ${rescueBlock}`;
   $$("#rc-vlm .seg-btn").forEach((b) => { b.onclick = () => setRecipeState(null, b.dataset.val, null); });
   $$("#rc-tier .seg-btn").forEach((b) => { b.onclick = () => setRecipeState(null, null, b.dataset.val); });
   $("#recipe-copy").onclick = () => copyText($("#recipe-code").textContent, $("#recipe-copy"));
+  const rcCliCopy = $("#recipe-cli-copy");
+  if (rcCliCopy) rcCliCopy.onclick = () => copyText($("#recipe-cli-cmd").textContent, rcCliCopy);
 
   L.initDecisionParticles(decisionSvg);
   renderRecipe();
@@ -759,20 +814,12 @@ ${rescueBlock}`;
   // Initial settle for all spring-sliding segmented pill thumbs
   requestAnimationFrame(() => syncAllSegs(true));
 
-  // ---- Act 7: Quickstart + Copy ----
-  function renderQs(key) {
-    $("#qs-pre").textContent = D.quickstart[key];
-  }
-  $$("#qs-tabs .seg-btn").forEach((b) => {
-    b.onclick = () => {
-      $$("#qs-tabs .seg-btn").forEach((x) => x.classList.toggle("active", x === b));
-      renderQs(b.dataset.qs);
-    };
-  });
-  renderQs("cli");
-
+  // ---- Act 7: Copy buttons ----
   $$(".copy-btn[data-copy]").forEach((b) => {
-    b.onclick = () => copyText($("#" + b.dataset.copy).textContent, b);
+    b.onclick = () => {
+      const target = $("#" + b.dataset.copy);
+      if (target) copyText(target.textContent, b);
+    };
   });
 
   function copyText(text, btn) {
