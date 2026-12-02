@@ -102,7 +102,7 @@
     "pageTitle": "Benchmarks & Protocols",
     "id": "",
     "heading": "",
-    "text": "Ten benchmarks behind one interface ( x harness/benchmarks/base.py ): xharness list prints the table below; xharness doctor <name says what a benchmark needs on your machine."
+    "text": "Ten benchmarks behind one interface ( x harness/benchmarks/base.py ): xharness list prints the table below; xharness doctor <name says what a benchmark needs on your machine. <!-- benchmarks:begin -- mock Mock tabletop (built in) point gripper pure numpy 3 / \u2013 10 / 20 Verified (CPU) robomme RoboMME Franka Panda SAPIEN (ManiSkill) 14 / 16 5 / 20 Adapter ready (needs external sim) libero LIBERO / LIBERO-PRO Franka Panda robosuite + MuJoCo 8 / 40 5 / 20 Adapter ready (needs external sim) maniskill ManiSkill3 Franka Panda SAPIEN 3 8 / 14 5 / 20 Adapter ready (needs external sim) robotwin RoboTwin 2.0 two-arm aloha-agilex SAPIEN 3 8 / 50 5 / 20 Ad"
   },
   {
     "page": "benchmarks.html",
@@ -245,6 +245,20 @@
     "text": "The two modules below are clean standalone reference implementations aligned with the report's methodology and verified on synthetic data. They are not the exact experiment scripts that produced the paper's numbers. x harness/tools/metric depth.py : metric depth for a camera without a depth sensor. A monocular model gives inverse depth up to scale and shift; 1/Z = a d + b is fitted (RANSAC, then Huber-reweighted least squares) to anchors from a table plane, known robot points, and two-view triangulation (rays within 3 cm; or a search along the ray with patch correlation of at least 0.7). x harness/tools/tool bank.py : a four-hook tool bank ar"
   },
   {
+    "page": "results.html",
+    "pageTitle": "Results & 7 Takeaways",
+    "id": "",
+    "heading": "",
+    "text": "All numbers below are generated directly from results/paper tables.json via python scripts/render tables.py --write (and verified by tests/test release hygiene.py )."
+  },
+  {
+    "page": "results.html",
+    "pageTitle": "Results & 7 Takeaways",
+    "id": "results-across-eight-benchmarks",
+    "heading": "Results across eight benchmarks",
+    "text": "Single-VLM reference recipe across all eight benchmarks (267 tasks) RoboMME (16) memory MME-VLA\u2020 44.5 50.0 64.7 77.8 89.7 +39.7 LIBERO-PRO (40 x 4 shifts) four shifts, pooled pi0.5 \u2013 58.6 82.2 89.3 95.4 +36.8 LIBERO, standard (40) in-distribution pi0.5 \u2013 97.2 96.6 97.5 96.1 \u22121.1 RoboTwin 2.0 (50) two arms pi0.5 70.7 76.6 75.9 83.4 88.6 +12.0 RoboCasa365, fixed base (37) kitchen tasks pi0.5 16.9\u2021 29.1 31.1 33.4 37.6 +8.5 RoboCasa365, mobile base (13) kitchen, mobile base pi0.5 16.9\u2021 6.2 8.8 20.0 28.8 +22.7 RoboDojo (42) five skill axes pi0.5 6.9 9.6 17.1 18.8 28.1 +18.5 RoboDojo (42) five skill axes DM0.5 19.3 19.6 21.1 21.6 31.1 +11.4 VLABenc"
+  },
+  {
     "page": "extending.html",
     "pageTitle": "Extending X-Harness",
     "id": "",
@@ -354,7 +368,7 @@
     "pageTitle": "AI Agents & Skill",
     "id": "how-to-work-here",
     "heading": "How to work here",
-    "text": "Match the surrounding code: small modules, docstrings that state facts and units, no decorative comments. Keep documentation honest: a status of \"Adapter ready (needs external sim)\" means not run here. Do not write that something is verified unless a test in this repository runs it. Numbers in the README come from results/paper tables.json through scripts/render tables.py --write . Never type a result into a document. When you add a module, add its test, then run the whole suite. Before you finish: pytest -q , python scripts/render tables.py --check , and git status shows no stray files."
+    "text": "Match the surrounding code: small modules, docstrings that state facts and units, no decorative comments. Keep documentation honest: a status of \"Adapter ready (needs external sim)\" means not run here. Do not write that something is verified unless a test in this repository runs it. Numbers in README.md , docs/results.md , and docs/benchmarks.md come from results/paper tables.json and benchmark specs through scripts/render tables.py --write . Never type a result into a document. When you add a module, add its test, then run the whole suite. Before you finish: pytest -q , python scripts/render tables.py --check , and git status shows no stray "
   },
   {
     "page": "agents.html",
