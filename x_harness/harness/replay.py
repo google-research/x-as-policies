@@ -161,6 +161,8 @@ def _json_safe(value):
 def _downsample_frames(frames, max_frames):
     if not max_frames or len(frames) <= max_frames:
         return list(frames), False
+    if max_frames == 1:
+        return [frames[0]], True
     keep = {0, len(frames) - 1}
     for i, fr in enumerate(frames):
         if isinstance(fr, dict) and fr.get("source") in ("rescue", "program_error"):

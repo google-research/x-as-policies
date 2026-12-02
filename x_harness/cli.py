@@ -293,7 +293,7 @@ def _starter_source(bench, task, spec, vla):
         '{"control": "policy", "instruction": self.instruction, "steps": 4}'
         if use_policy else '{"control": "hold", "steps": 1}'
     )
-    note = "" if use_policy else "  # replace with vision.get_scene_graph(...) + 3D primitives\n"
+    note = "" if use_policy else "        # replace with vision.get_scene_graph(...) + 3D primitives\n"
     return (
         f'"""Starter X-Harness policy program ({bench} / {task})."""\n\n\n'
         'class Program:\n'
@@ -383,12 +383,13 @@ def cmd_wizard(args):
     if not budget:
         budget = _ask_choice("5. Test-time budget (offline / semi_online)", ("offline", "semi_online"), "semi_online") if interactive else "semi_online"
 
+    has_accurate_depth = bool(spec.depth and not str(spec.depth).strip().lower().startswith("none"))
     use_semi = (budget == "semi_online" and vla != "in_dist")
     rec = recommend_tier(
         has_policy=(vla != "none"),
         in_distribution=(vla == "in_dist"),
         needs_memory_or_logic=(vla != "in_dist"),
-        accurate_depth=bool(spec.depth),
+        accurate_depth=has_accurate_depth,
         train_episodes=0 if vla == "in_dist" else 10,
         offline_success=0.6 if use_semi else 0.95,
         vlm_at_test_time=use_semi,
@@ -427,17 +428,21 @@ def cmd_wizard(args):
     else:
         if starter:
             run_prog = shlex.quote(starter)
+            starter_hint = ""
         elif bench == "mock":
             run_prog = shlex.quote(f"programs/mock/{task}/reference.py")
+            starter_hint = ""
         else:
-            run_prog = "<program.py>  # pass --write-starter starter.py to generate one"
+            run_prog = "<program.py>"
+            starter_hint = "  # pass --write-starter starter.py to generate one"
+        out_path = shlex.quote(f"programs/{bench}/{task}/evolved.py")
         commands = {
             "preflight": f"xharness doctor {bench}",
             "run_with_replay": (f"xharness run --benchmark {bench} --task {shlex.quote(task)} "
-                                f"--program {run_prog}{policy_flag}{tier_flag}{seed_flag} --replay replay.html"),
+                                f"--program {run_prog}{policy_flag}{tier_flag}{seed_flag} --replay replay.html{starter_hint}"),
             "evolve": (f"xharness evolve --benchmark {bench} --task {shlex.quote(task)} --form {form}{policy_flag} "
                        f"--vlm-model <model-id> --vlm-effort {effort_hint} --rounds {max(4, rec['evolve_rounds']) or 8} "
-                       f"--cache replies.jsonl --out programs/{bench}/{task}/evolved.py"),
+                       f"--cache replies.jsonl --out {out_path}"),
         }
     plan = {
         "benchmark": bench,

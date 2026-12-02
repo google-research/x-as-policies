@@ -38,21 +38,21 @@ TIERS = ("offline", "semi_online", "full_online")
 MAX_ACTIONS_PER_STEP = 4        # a program that makes this many actions per budgeted step without ending is stuck
 
 
+def _clone_value(val):
+    if isinstance(val, dict):
+        return {k: _clone_value(v) for k, v in val.items()}
+    if isinstance(val, list):
+        return [_clone_value(x) for x in val]
+    if hasattr(val, "copy") and hasattr(val, "shape") and hasattr(val, "dtype"):
+        return val.copy()
+    return val
+
+
 def _clone_obs(obs):
-    """Shallow-isolate observation containers so untrusted policy code cannot mutate runner/rescue state."""
+    """Deep-isolate observation containers and array buffers so policy code cannot mutate runner/rescue state."""
     if not isinstance(obs, dict):
         return obs
-    out = dict(obs)
-    for key in ("cameras", "images", "tcp", "left", "right"):
-        val = out.get(key)
-        if isinstance(val, dict):
-            out[key] = {k: (dict(v) if isinstance(v, dict) else (list(v) if isinstance(v, list) else v))
-                        for k, v in val.items()}
-    for key in ("controls", "xyz_bounds", "valid_prompts"):
-        val = out.get(key)
-        if isinstance(val, list):
-            out[key] = [list(x) if isinstance(x, list) else x for x in val]
-    return out
+    return _clone_value(obs)
 
 
 def _result(status, episode, **more):

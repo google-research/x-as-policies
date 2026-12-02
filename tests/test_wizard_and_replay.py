@@ -304,3 +304,42 @@ def test_wizard_interactive_mixed_case_errors_and_special_benchmarks(capsys, mon
     code_bad, _, err_bad = run_cli(capsys, "run", "--benchmark", "mock", "--task", "pick_cube",
                                    "--program", "programs/mock/pick_cube/reference.py", "--seeds", "1000-999")
     assert code_bad == 1 and "empty seed range" in err_bad
+
+
+def test_audit_regressions_wizard_clone_replay_and_pyproject(capsys):
+    from pathlib import Path
+    from x_harness.harness.replay import _downsample_frames
+    from x_harness.harness.runner import _clone_obs
+
+    # 1. External simulator run_with_replay never puts '#' comment before CLI flags
+    code, out, _ = run_cli(capsys, "wizard", "--non-interactive", "--benchmark", "libero", "--vla", "shift", "--json")
+    assert code == 0
+    cmd = json.loads(out)["commands"]["run_with_replay"]
+    code_part = cmd.split("#", 1)[0]
+    assert "--replay replay.html" in code_part and "--seeds " in code_part
+
+    # 2. RGB-only benchmarks (real_yam, robodojo) are treated as accurate_depth=False
+    for rgb_bench in ("real_yam", "robodojo"):
+        rc, bout, _ = run_cli(capsys, "wizard", "--non-interactive", "--benchmark", rgb_bench, "--vla", "shift", "--json")
+        assert rc == 0
+        rec = json.loads(bout)["recommendation"]
+        assert "3D primitives" not in rec["policy_use"]
+
+    # 3. _clone_obs deep-isolates NumPy array buffers and two-arm nested lists
+    orig = {
+        "cameras": {"front": {"rgb": np.full((4, 4, 3), 7, dtype=np.uint8)}},
+        "tcp": {"left": {"xyz": [0.1, 0.2, 0.3]}, "right": {"xyz": [0.4, 0.5, 0.6]}},
+    }
+    cloned = _clone_obs(orig)
+    cloned["cameras"]["front"]["rgb"][:] = 0
+    cloned["tcp"]["left"]["xyz"][0] = 999.0
+    assert int(orig["cameras"]["front"]["rgb"].min()) == 7
+    assert orig["tcp"]["left"]["xyz"][0] == 0.1
+
+    # 4. _downsample_frames handles max_frames=1 by keeping frame 0
+    kept, trimmed = _downsample_frames([{"step": 0}, {"step": 1}, {"step": 2}], max_frames=1)
+    assert trimmed is True and kept == [{"step": 0}]
+
+    # 5. PEP 639 pyproject.toml does not mix SPDX license expression with deprecated License classifier
+    pyproject = (Path(__file__).resolve().parents[1] / "pyproject.toml").read_text(encoding="utf-8")
+    assert 'license = "Apache-2.0"' in pyproject and "License :: OSI Approved" not in pyproject
