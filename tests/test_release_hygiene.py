@@ -180,20 +180,23 @@ def test_markdown_links_and_images_resolve(path):
 def test_documents_exist_and_old_ones_are_gone():
     for name in ("README.md", "AGENTS.md", "CONTRIBUTING.md", "THIRD_PARTY_NOTICES.md", "programs/README.md",
                  "docs/HUMAN_GUIDE.md", "docs/AGENT_HANDOFF.md", "docs/benchmarks.md", "docs/policies_and_tools.md",
-                 "docs/extending.md", ".env.example", "results/paper_tables.json"):
+                 "docs/extending.md", "docs/results.md", ".env.example", "results/paper_tables.json"):
         assert (ROOT / name).is_file(), name
     for gone in ("docs/AGENT_REFERENCE.md", "docs/architecture.md", "docs/quickstart.md", "avo_vla"):
         assert not (ROOT / gone).exists(), gone
     readme = read("README.md")
-    order = ["## 1. What this is", "## 2. What runs in five minutes", "## 3. Install", "## 4. The harness and the",
-             "## 5. The three run-time tiers", "## 6. Benchmarks and their status", "## 7. Results of the paper",
-             "## 8. The seven takeaways", "## 9. How to extend", "## 10. Limitations", "## 11. Citation"]
+    results_doc = read("docs/results.md")
+    order = ["## Quickstart", "## Architecture & Program Contract", "## Documentation", "## Citation",
+             "## License and disclaimer"]
     places = [readme.index(title) for title in order]
     assert places == sorted(places)
-    for figure in ("fig1_overview.png", "fig2_harness.png", "fig_action.png", "fig_context.png", "fig_online.png",
-                   "fig_forms.png", "fig_runtime.png", "fig_improve.png", "fig_where.png", "fig_supp_validation.png",
-                   "fig_qualitative_rd.jpg", "fig_qualitative_rc.jpg", "fig_real_yam.jpg"):
+    assert "assets/x-harness-mark.svg" in readme and (ROOT / "assets" / "x-harness-mark.svg").is_file()
+    for figure in ("fig1_overview.png", "fig2_harness.png"):
         assert f"assets/{figure}" in readme and (ROOT / "assets" / figure).is_file(), figure
+    for figure in ("fig_action.png", "fig_context.png", "fig_online.png", "fig_forms.png", "fig_runtime.png",
+                   "fig_improve.png", "fig_where.png", "fig_supp_validation.png",
+                   "fig_qualitative_rd.jpg", "fig_qualitative_rc.jpg", "fig_real_yam.jpg"):
+        assert f"../assets/{figure}" in results_doc and (ROOT / "assets" / figure).is_file(), figure
     human_guide = read("docs/HUMAN_GUIDE.md")
     for figure in ("fig1_overview.png", "fig2_harness.png"):
         assert f"../assets/{figure}" in human_guide, figure
@@ -211,19 +214,21 @@ def render_tables():
 
 def test_readme_numbers_are_the_results_file():
     module = render_tables()
-    readme, rendered = read("README.md"), module.blocks()
+    rendered = module.blocks()
     for name in module.BLOCKS:
-        assert module.split(readme, name)[1] == rendered[name], f"README block {name} differs: run " \
-                                                               "python scripts/render_tables.py --write"
+        doc_text = module.TARGETS[name].read_text(encoding="utf-8")
+        assert module.split(doc_text, name)[1] == rendered[name], f"block {name} in {module.TARGETS[name].name} " \
+                                                                  "differs: run python scripts/render_tables.py --write"
+    results_doc = read("docs/results.md")
     data = json.loads(read("results/paper_tables.json"))
     table = data["table2"]
     assert len(table["top"]) == 11 and len(table["bottom"]) == 5 and len(data["table1"]["rows"]) == 7
     assert set(table["footnotes"]) == {"†", "‡", "§", "¶", "‖"} and set(data["table1"]["takeaways"]) == {
         f"T{i}" for i in range(1, 8)}
-    for row in table["top"]:                             # every value of the file is printed in the README
+    for row in table["top"]:                             # every value of the file is printed in docs/results.md
         for key in ("official", "rerun", "flash", "sonnet", "opus"):
             if row[key] is not None:
-                assert f"{row[key]:.1f}" in readme, (row["benchmark"], key)
+                assert f"{row[key]:.1f}" in results_doc, (row["benchmark"], key)
         best = max((row[k], k) for k in ("flash", "sonnet", "opus"))[1]
         assert row["best"] == best, row["benchmark"]
         if row["gain"] is not None and row["rerun"] is not None:        # Gain: Opus minus Rerun, unrounded
@@ -242,11 +247,11 @@ def test_readme_numbers_are_the_results_file():
 
 def test_benchmark_statuses_in_documents_match_the_code():
     from x_harness.benchmarks import STATUSES, list_specs
-    readme, guide = read("README.md"), read("docs/benchmarks.md")
+    guide = read("docs/benchmarks.md")
     for status in STATUSES:
-        assert status in readme and status in guide, status
+        assert status in guide, status
     for spec in list_specs():
-        assert (f"`{spec.name}`" in readme) and (f"`{spec.name}`" in guide or spec.name in guide), spec.name
+        assert (f"`{spec.name}`" in guide or spec.name in guide), spec.name
         tasks = importlib.import_module(f"x_harness.benchmarks.{spec.name}.tasks").TASKS
         assert set(spec.example_tasks) <= set(tasks), spec.name
 

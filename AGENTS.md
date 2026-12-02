@@ -53,7 +53,7 @@ Run the whole suite before you call a change done. Tests in other files scan the
 | `x_harness/cli.py` | the `xharness` command (`list`, `doctor`, `wizard`, `run`, `evolve`) |
 | `.agents/skills/xharness-quickstart/SKILL.md` | standard coding-agent onboarding skill |
 | `programs/` | frozen programs and `FROZEN.json` manifests |
-| `results/paper_tables.json` | the numbers the README prints |
+| `results/paper_tables.json` | source of truth for rendered tables in `README.md`, `docs/results.md`, and `docs/benchmarks.md` |
 | `tests/` | the suite; `tests/golden/characterization.json` holds recorded behavior |
 
 ## The eleven invariants
@@ -109,7 +109,6 @@ Break none of these. Each has a test; do not weaken the test to pass.
 - Match the surrounding code: small modules, docstrings that state facts and units, no decorative comments.
 - Keep documentation honest: a status of "Adapter ready (needs external sim)" means not run here. Do not write
   that something is verified unless a test in this repository runs it.
-- Numbers in the README come from `results/paper_tables.json` through `scripts/render_tables.py --write`.
-  Never type a result into a document.
+- Numbers in `README.md`, `docs/results.md`, and `docs/benchmarks.md` come from `results/paper_tables.json` and benchmark specs through `scripts/render_tables.py --write`. Never type a result into a document.
 - When you add a module, add its test, then run the whole suite.
 - Before you finish: `pytest -q`, `python scripts/render_tables.py --check`, and `git status` shows no stray files.

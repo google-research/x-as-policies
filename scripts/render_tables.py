@@ -12,14 +12,17 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-"""Render the README's paper tables from results/paper_tables.json, so the numbers are never typed twice.
+"""Render the documentation's paper tables from results/paper_tables.json, so numbers are never typed twice.
 
     python scripts/render_tables.py              # print the blocks
-    python scripts/render_tables.py --write      # rewrite the blocks in README.md between their markers
-    python scripts/render_tables.py --check      # exit 1 when README.md differs from the file
+    python scripts/render_tables.py --write      # rewrite blocks across README.md, docs/benchmarks.md, docs/results.md
+    python scripts/render_tables.py --check      # exit 1 when any rendered block differs from its source
 
-A block sits in README.md between <!-- NAME:begin --> and <!-- NAME:end --> for NAME in scale, table1, table2
-(from results/paper_tables.json) and benchmarks (from the benchmark specs in x_harness/benchmarks).
+Each block sits between <!-- NAME:begin --> and <!-- NAME:end --> in its target document:
+  scale      -> README.md
+  benchmarks -> docs/benchmarks.md
+  table1     -> docs/results.md
+  table2     -> docs/results.md
 """
 import json
 import sys
@@ -29,6 +32,12 @@ ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "results" / "paper_tables.json"
 README = ROOT / "README.md"
 BLOCKS = ("scale", "benchmarks", "table1", "table2")
+TARGETS = {
+    "scale": ROOT / "README.md",
+    "benchmarks": ROOT / "docs" / "benchmarks.md",
+    "table1": ROOT / "docs" / "results.md",
+    "table2": ROOT / "docs" / "results.md",
+}
 
 
 def num(value):
@@ -110,10 +119,10 @@ def blocks(data=None):
 
 
 def split(text, name):
-    """(before, block, after) of README text around a block's markers."""
+    """(before, block, after) of document text around a block's markers."""
     begin, end = f"<!-- {name}:begin -->", f"<!-- {name}:end -->"
     if text.count(begin) != 1 or text.count(end) != 1:
-        raise ValueError(f"README.md needs exactly one {begin} and one {end}")
+        raise ValueError(f"document needs exactly one {begin} and one {end}")
     head, rest = text.split(begin)
     block, tail = rest.split(end)
     return head + begin, block.strip("\n"), end + tail
@@ -125,19 +134,21 @@ def main(argv):
         for name in BLOCKS:
             print(f"<!-- {name}:begin -->\n{rendered[name]}\n<!-- {name}:end -->\n")
         return 0
-    text = README.read_text(encoding="utf-8")
+    texts = {path: path.read_text(encoding="utf-8") for path in set(TARGETS.values())}
     stale = []
     for name in BLOCKS:
-        head, block, tail = split(text, name)
+        path = TARGETS[name]
+        head, block, tail = split(texts[path], name)
         if block != rendered[name]:
             stale.append(name)
-            text = f"{head}\n{rendered[name]}\n{tail}"
+            texts[path] = f"{head}\n{rendered[name]}\n{tail}"
     if argv[0] == "--write":
-        README.write_text(text, encoding="utf-8")
-        print("README.md: " + (f"rewrote {stale}" if stale else "already current"))
+        for path, text in texts.items():
+            path.write_text(text, encoding="utf-8")
+        print("tables: " + (f"rewrote {stale}" if stale else "already current"))
         return 0
     if argv[0] == "--check":
-        print("README.md: " + (f"blocks differ from results/paper_tables.json: {stale}" if stale else "current"))
+        print("tables: " + (f"blocks differ from source: {stale}" if stale else "current"))
         return 1 if stale else 0
     print(__doc__)
     return 2

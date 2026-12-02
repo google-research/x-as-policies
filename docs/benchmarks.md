@@ -11,6 +11,21 @@ outcome = episode.execute({"control": "pick", "xyz": [0.5, 0.0, 0.05]})
 
 `xharness list` prints the table below; `xharness doctor <name>` says what a benchmark needs on your machine.
 
+<!-- benchmarks:begin -->
+| Benchmark | Robot | Simulator | Tasks here / in the paper | Train / test seeds | Status |
+|---|---|---|---|---|---|
+| `mock` Mock tabletop (built in) | point gripper | pure numpy | 3 / – | 10 / 20 | Verified (CPU) |
+| `robomme` RoboMME | Franka Panda | SAPIEN (ManiSkill) | 14 / 16 | 5 / 20 | Adapter ready (needs external sim) |
+| `libero` LIBERO / LIBERO-PRO | Franka Panda | robosuite + MuJoCo | 8 / 40 | 5 / 20 | Adapter ready (needs external sim) |
+| `maniskill` ManiSkill3 | Franka Panda | SAPIEN 3 | 8 / 14 | 5 / 20 | Adapter ready (needs external sim) |
+| `robotwin` RoboTwin 2.0 | two-arm aloha-agilex | SAPIEN 3 | 8 / 50 | 5 / 20 | Adapter ready (needs external sim) |
+| `robocasa` RoboCasa365 | mobile Panda (PandaOmron) | robosuite + MuJoCo | 8 / 50 | 5 / 20 | Adapter ready (needs external sim) |
+| `robodojo` RoboDojo | two-arm ARX-X5 | Isaac Sim 5.1 | 0 / 42 | 20 / 20 | Specification / external checkout |
+| `simpler` SimplerEnv | WidowX 250 / Google robot | SAPIEN 2 (ManiSkill2_real2sim) | 6 / 6 | 10 / 20 | Adapter ready (needs external sim) |
+| `vlabench` VLABench | Franka Panda | dm_control + MuJoCo | 50 / 49 | 10 / 20 | Adapter ready (needs external sim) |
+| `real_yam` Real YAM (two-arm robot) | two-arm YAM, 14 joint encoders | real robot / recorded episodes | 2 / – | by recording | Replay + live client |
+<!-- benchmarks:end -->
+
 ## Status
 
 | Status | What it means here |
