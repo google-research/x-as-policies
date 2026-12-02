@@ -15,7 +15,8 @@
 
     xharness list                                   the benchmarks and their status
     xharness doctor [benchmark ...]                 what this machine can run, and what is missing
-    xharness run --program <file>                   run policy code on training (default) or test seeds
+    xharness wizard                                 guided setup: preflight check, harness recipe, and commands
+    xharness run --program <file> [--replay out.html] run policy code (optionally export HTML replay)
     xharness evolve --benchmark mock --task ...     evolve policy code on training seeds and freeze it
     xharness freeze --program <file> ...            score a program on training seeds and record it in FROZEN.json
     xharness serve-policy --policy mock             serve a Python policy over HTTP (POST /act)
@@ -30,19 +31,22 @@ Exit status: 0 when the command ran (whatever the success rate), 1 on an error (
 program, a split violation), 2 on a usage error.
 """
 import argparse
+import importlib
 import importlib.util
 import json
 import os
+import shlex
 import sys
 
 import numpy as np
 
 import x_harness
-from x_harness.benchmarks import check_requirements, list_specs, make_benchmark
+from x_harness.benchmarks import check_requirements, get_spec, list_specs, make_benchmark
 from x_harness.core.errors import InfrastructureError, ProgramError, SplitViolation
 from x_harness.harness import rescue as R
 from x_harness.harness.evolution import EvolutionLoop, SelectionGate, freeze_file, load_frozen
-from x_harness.harness.runner import TIERS, evaluate
+from x_harness.harness.replay import export_replay
+from x_harness.harness.runner import TIERS, evaluate, recommend_tier
 from x_harness.program.host import AuditError
 
 OPTIONAL = (("websockets", "OpenPI websocket policy servers (extra: ws)"),
@@ -69,9 +73,14 @@ def _seeds(text):
         part = part.strip()
         if "-" in part[1:]:
             lo, hi = part.split("-", 1) if not part.startswith("-") else (part, part)
-            out += list(range(int(lo), int(hi) + 1))
+            lo_i, hi_i = int(lo), int(hi)
+            if hi_i < lo_i:
+                raise ValueError(f"empty seed range: {part!r} (start {lo_i} > end {hi_i})")
+            out += list(range(lo_i, hi_i + 1))
         elif part:
             out.append(int(part))
+    if not out:
+        raise ValueError(f"no seeds parsed from {text!r}")
     return out
 
 
@@ -172,12 +181,19 @@ def cmd_run(args):
         rescue_options = dict(rescue_options or {}, effort=args.vlm_effort)
     try:
         report = evaluate(benchmark, None if args.tier == "full_online" else source, task, seeds, split=args.split,
-                          tier=args.tier, form=form or "freeform", vlm=vlm, rescue_options=rescue_options)
+                          tier=args.tier, form=form or "freeform", vlm=vlm, rescue_options=rescue_options,
+                          trace=bool(args.replay))
     finally:
         benchmark.close()
+    replay_path = None
+    if args.replay:
+        replay_path = str(export_replay(report, args.replay, benchmark=name, task=task))
     if args.json:
-        rows = [{k: v for k, v in r.items() if k != "diagnostics"} for r in report["episodes"]]
-        print(json.dumps(dict(report, episodes=rows, benchmark=name), indent=2, default=str))
+        rows = [{k: v for k, v in r.items() if k not in ("diagnostics", "trace")} for r in report["episodes"]]
+        payload = dict(report, episodes=rows, benchmark=name)
+        if replay_path:
+            payload["replay"] = replay_path
+        print(json.dumps(payload, indent=2, default=str))
         return 0
     tag = f", program {args.program}" if (args.program and args.tier != "full_online") else ""
     print(f"{name} / {task}, {args.split} split, {args.tier} tier{tag}")
@@ -189,6 +205,8 @@ def cmd_run(args):
             line += f"  {r['program_error'][:90]}"
         print(line)
     print(f"success {report['successes']}/{report['n']} ({100 * report['rate']:.1f}%)")
+    if replay_path:
+        print(f"replay written to {replay_path}")
     return 0
 
 
@@ -221,6 +239,234 @@ def cmd_freeze(args):
         benchmark.close()
     final = entry["scores"]["final"]
     print(f"frozen {args.program}: {final['successes']}/{final['n']} training episodes, sha256 {entry['sha256'][:12]}")
+    return 0
+
+
+def _starter_source(bench, task, spec, vla):
+    """Build a contract-valid starter Program source for the selected benchmark and regime."""
+    use_policy = (vla != "none") and ("policy" in spec.controls)
+    if bench == "real_yam":
+        if use_policy:
+            return (
+                f'"""Starter X-Harness policy program ({bench} / {task})."""\n\n\n'
+                'class Program:\n'
+                '    def set_task(self, instruction, obs, vision):\n'
+                '        prompts = obs.get("valid_prompts") or []\n'
+                '        self.subgoal = prompts[0] if prompts else None\n'
+                '        self.step_count = 0\n\n'
+                '    def get_action(self):\n'
+                '        self.step_count += 1\n'
+                '        if self.step_count > 12 or not self.subgoal:\n'
+                '            return {"control": "done"}\n'
+                '        return {"control": "policy", "subgoal": self.subgoal, "steps": 15}\n\n'
+                '    def update_step(self, outcome, obs, vision):\n'
+                '        self.last_outcome = outcome\n'
+            )
+        return (
+            f'"""Starter X-Harness policy program ({bench} / {task})."""\n\n\n'
+            'class Program:\n'
+            '    def set_task(self, instruction, obs, vision):\n'
+            '        self.step_count = 0\n\n'
+            '    def get_action(self):\n'
+            '        self.step_count += 1\n'
+            '        if self.step_count > 4:\n'
+            '            return {"control": "done"}\n'
+            '        return {"control": "hold", "steps": 1}\n\n'
+            '    def update_step(self, outcome, obs, vision):\n'
+            '        self.last_outcome = outcome\n'
+        )
+    if bench == "robodojo":
+        act = '{"control": "policy", "steps": 10}' if use_policy else '{"control": "hold", "steps": 1}'
+        return (
+            f'"""Starter X-Harness policy program ({bench} / {task})."""\n\n\n'
+            'class Program:\n'
+            '    def set_task(self, instruction, obs, vision):\n'
+            '        self.instruction = instruction\n'
+            '        self.step_count = 0\n\n'
+            '    def get_action(self):\n'
+            '        self.step_count += 1\n'
+            f'        return {act}\n\n'
+            '    def update_step(self, outcome, obs, vision):\n'
+            '        self.last_outcome = outcome\n'
+        )
+    action_line = (
+        '{"control": "policy", "instruction": self.instruction, "steps": 4}'
+        if use_policy else '{"control": "hold", "steps": 1}'
+    )
+    note = "" if use_policy else "  # replace with vision.get_scene_graph(...) + 3D primitives\n"
+    return (
+        f'"""Starter X-Harness policy program ({bench} / {task})."""\n\n\n'
+        'class Program:\n'
+        '    def set_task(self, instruction, obs, vision):\n'
+        '        self.instruction = instruction\n'
+        '        self.step_count = 0\n\n'
+        '    def get_action(self):\n'
+        '        self.step_count += 1\n'
+        '        if self.step_count > 12:\n'
+        '            return {"control": "done"}\n'
+        f'{note}        return {action_line}\n\n'
+        '    def update_step(self, outcome, obs, vision):\n'
+        '        self.last_outcome = outcome\n'
+    )
+
+
+def _known_tasks(bench):
+    try:
+        mod = importlib.import_module(f"x_harness.benchmarks.{bench}.tasks")
+        tasks = getattr(mod, "TASKS", None)
+        if isinstance(tasks, dict):
+            return list(tasks.keys())
+    except ImportError:
+        pass
+    return []
+
+
+def _ask_choice(prompt, choices, default):
+    lookup = {str(c).lower(): c for c in choices}
+    shown = "/".join(f"[{c}]" if c == default else c for c in choices)
+    while True:
+        try:
+            raw = input(f"{prompt} ({shown}): ").strip()
+        except (EOFError, KeyboardInterrupt):
+            raise SystemExit("xharness wizard: cancelled")
+        if not raw:
+            return default
+        hit = lookup.get(raw.lower())
+        if hit is not None:
+            return hit
+        print(f"  please choose one of: {', '.join(choices)}")
+
+
+def cmd_wizard(args):
+    specs = list_specs()
+    bench_names = [s.name for s in specs]
+    interactive = not args.non_interactive and sys.stdin.isatty()
+
+    bench = args.benchmark
+    if not bench:
+        bench = _ask_choice("1. Benchmark", bench_names, "mock") if interactive else "mock"
+    if bench not in bench_names:
+        raise ValueError(f"unknown benchmark {bench!r}; choose from {', '.join(bench_names)}")
+    spec = get_spec(bench)
+    preflight = check_requirements(bench)
+    known = _known_tasks(bench)
+
+    default_task = spec.example_tasks[0] if spec.example_tasks else (known[0] if known else "<task>")
+    task = args.task
+    if not task:
+        if interactive and spec.example_tasks:
+            task = _ask_choice("2. Task", list(spec.example_tasks), default_task)
+        else:
+            task = default_task
+    elif known and task not in known:
+        lookup = {k.lower(): k for k in known}
+        if task.lower() in lookup:
+            task = lookup[task.lower()]
+        else:
+            sample = ", ".join(known[:6]) + ("..." if len(known) > 6 else "")
+            raise ValueError(f"unknown task {task!r} for benchmark {bench!r}; known tasks include: {sample}")
+
+    vla = args.vla
+    if not vla:
+        if "policy" not in spec.controls:
+            vla = "none"
+        else:
+            vla = _ask_choice("3. Base policy regime (in_dist / shift / none)", ("in_dist", "shift", "none"), "shift") if interactive else "shift"
+    elif "policy" not in spec.controls and vla != "none":
+        vla = "none"
+
+    vlm_tier = args.vlm
+    if not vlm_tier:
+        vlm_tier = _ask_choice("4. VLM coder (frontier / lighter)", ("frontier", "lighter"), "frontier") if interactive else "frontier"
+
+    budget = args.tier
+    if not budget:
+        budget = _ask_choice("5. Test-time budget (offline / semi_online)", ("offline", "semi_online"), "semi_online") if interactive else "semi_online"
+
+    use_semi = (budget == "semi_online" and vla != "in_dist")
+    rec = recommend_tier(
+        has_policy=(vla != "none"),
+        in_distribution=(vla == "in_dist"),
+        needs_memory_or_logic=(vla != "in_dist"),
+        accurate_depth=bool(spec.depth),
+        train_episodes=0 if vla == "in_dist" else 10,
+        offline_success=0.6 if use_semi else 0.95,
+        vlm_at_test_time=use_semi,
+    )
+    form = "freeform" if vlm_tier == "frontier" else "bt"
+    tier = rec["tier"]
+    effort_hint = "high" if vlm_tier == "frontier" else "medium"
+    starter = args.write_starter
+    if starter:
+        target = os.path.abspath(starter)
+        if os.path.exists(target):
+            raise ValueError(f"starter file already exists and will not be overwritten: {starter}")
+        parent = os.path.dirname(target)
+        if parent:
+            os.makedirs(parent, exist_ok=True)
+        with open(target, "w", encoding="utf-8") as f:
+            f.write(_starter_source(bench, task, spec, vla))
+
+    seed_flag = f" --seeds {spec.train_seeds[0]}" if spec.train_seeds else ""
+    policy_flag = " --policy none" if (vla == "none" and "policy" in spec.controls) else ""
+    tier_flag = " --tier semi_online --vlm-model <model-id>" if tier == "semi_online" else ""
+    if bench == "real_yam":
+        prog_ref = shlex.quote(starter) if starter else "<program.py>"
+        commands = {
+            "preflight": f"xharness doctor {bench}",
+            "run_with_replay": (f"python -m x_harness.benchmarks.real_yam.run --task {shlex.quote(task)} "
+                                f"--program {prog_ref} --profile <profile.json> --replay <episode.npz> --no-policy"),
+            "evolve": "See docs/benchmarks.md#real-yam (real-robot dry run and safety gates)",
+        }
+    elif bench == "robodojo":
+        commands = {
+            "preflight": f"xharness doctor {bench}",
+            "run_with_replay": "RoboDojo runs inside its external evaluation stack (see docs/benchmarks.md#robodojo)",
+            "evolve": "Integrate ProgramHost inside your RoboDojo stack (see x_harness/benchmarks/robodojo/env.py)",
+        }
+    else:
+        if starter:
+            run_prog = shlex.quote(starter)
+        elif bench == "mock":
+            run_prog = shlex.quote(f"programs/mock/{task}/reference.py")
+        else:
+            run_prog = "<program.py>  # pass --write-starter starter.py to generate one"
+        commands = {
+            "preflight": f"xharness doctor {bench}",
+            "run_with_replay": (f"xharness run --benchmark {bench} --task {shlex.quote(task)} "
+                                f"--program {run_prog}{policy_flag}{tier_flag}{seed_flag} --replay replay.html"),
+            "evolve": (f"xharness evolve --benchmark {bench} --task {shlex.quote(task)} --form {form}{policy_flag} "
+                       f"--vlm-model <model-id> --vlm-effort {effort_hint} --rounds {max(4, rec['evolve_rounds']) or 8} "
+                       f"--cache replies.jsonl --out programs/{bench}/{task}/evolved.py"),
+        }
+    plan = {
+        "benchmark": bench,
+        "task": task,
+        "preflight": preflight,
+        "regime": {"vla": vla, "vlm": vlm_tier, "budget": budget},
+        "recommendation": dict(rec, tier=tier, form=form),
+        "starter_written": starter,
+        "commands": commands,
+    }
+    if args.json:
+        print(json.dumps(plan, indent=2))
+        return 0
+    state = "ready" if preflight["ok"] else ("needs " + ", ".join(preflight["missing"]) if preflight["missing"] else "setup required")
+    print(f"X-Harness setup plan: {bench} / {task}")
+    print(f"  Preflight   : {preflight['status']} ({state})")
+    if not preflight["ok"] and preflight["setup"]:
+        print(f"  Setup hint  : {preflight['setup']}")
+    print(f"  Policy use  : {rec['policy_use']}")
+    print(f"  Code form   : {form} ({'frontier VLM' if vlm_tier == 'frontier' else 'lighter VLM template lift'})")
+    print(f"  Runtime tier: {tier}")
+    for line in rec["why"]:
+        print(f"    - {line}")
+    if starter:
+        print(f"  Starter file: {starter}")
+    print("\nNext commands:")
+    print(f"  1. {commands['run_with_replay']}")
+    if vla != "in_dist" and bench not in ("real_yam", "robodojo"):
+        print(f"  2. {commands['evolve']}")
     return 0
 
 
@@ -260,6 +506,17 @@ def build_parser():
     p.add_argument("--json", action="store_true")
     p.set_defaults(fn=cmd_doctor)
 
+    p = sub.add_parser("wizard", help="guided setup: preflight check, harness recipe, and ready commands")
+    p.add_argument("--benchmark", help="benchmark name (default: mock)")
+    p.add_argument("--task", help="task name (default: benchmark's first example task)")
+    p.add_argument("--vla", choices=("in_dist", "shift", "none"), help="base policy regime")
+    p.add_argument("--vlm", choices=("frontier", "lighter"), help="VLM coder strength")
+    p.add_argument("--tier", choices=("offline", "semi_online"), help="test-time runtime budget")
+    p.add_argument("--write-starter", metavar="FILE", help="write a new starter Program file to this path")
+    p.add_argument("--non-interactive", action="store_true", help="do not prompt; use flags and defaults")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(fn=cmd_wizard)
+
     def common(p):
         p.add_argument("--benchmark", help="a registered benchmark (xharness list)")
         p.add_argument("--task")
@@ -285,6 +542,8 @@ def build_parser():
     p.add_argument("--test-log", default="test_access.jsonl", help="the append-only log of test episodes")
     p.add_argument("--tier", choices=TIERS, default="offline")
     p.add_argument("--rescue-mode", choices=R.MODES, default=R.MODES[0], help="semi_online tier only")
+    p.add_argument("--replay", metavar="HTML",
+                   help="export a self-contained HTML replay viewer (overwrites existing file)")
     p.add_argument("--json", action="store_true")
     p.set_defaults(fn=cmd_run)
 

@@ -35,6 +35,7 @@ from x_harness.benchmarks import (Benchmark, BenchmarkSpec, Episode, check_requi
 from x_harness.core.errors import InfrastructureError, ProgramError, SplitViolation, ToolInputError
 from x_harness.core.split_guard import SplitGuard
 from x_harness.harness.evolution import EvolutionLoop, SelectionGate, load_frozen
+from x_harness.harness.replay import export_replay
 from x_harness.harness.rescue import Rescue, Thresholds, Watchdog
 from x_harness.harness.runner import evaluate, recommend_tier, run_episode, run_full_online
 from x_harness.harness.vlm import CachedVLM, ReplyCache, ScriptedVLM, make_vlm
@@ -51,7 +52,7 @@ __all__ = [
     "ColorPerception", "Episode", "EvolutionLoop", "HTTPPolicy", "InfrastructureError", "MockPolicy",
     "POLICY_CATALOG", "PolicySpec", "ProgramError", "ProgramHost", "ReplyCache", "Rescue", "ScriptedVLM",
     "SelectionGate", "SkillCardLibrary", "SplitGuard", "SplitViolation", "Thresholds", "ToolBank", "ToolBox",
-    "ToolInputError", "Vision", "Watchdog", "audit_source", "check_requirements", "evaluate", "get_spec",
-    "list_policies", "list_specs", "load_frozen", "make_benchmark", "make_policy", "make_vlm", "recommend_tier",
-    "register_benchmark", "register_tool", "run_episode", "run_full_online",
+    "ToolInputError", "Vision", "Watchdog", "audit_source", "check_requirements", "evaluate", "export_replay",
+    "get_spec", "list_policies", "list_specs", "load_frozen", "make_benchmark", "make_policy", "make_vlm",
+    "recommend_tier", "register_benchmark", "register_tool", "run_episode", "run_full_online",
 ]

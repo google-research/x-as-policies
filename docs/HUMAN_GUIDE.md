@@ -14,11 +14,12 @@
 
 ```bash
 pip install -e .
+xharness wizard
 xharness list
 xharness doctor
 ```
 
-`xharness list` prints all 10 registered benchmarks and their status. Only `mock` is **Verified (CPU)**: it is a pure-NumPy tabletop sandbox (a point gripper over a table, one calibrated RGB-D camera, and a scripted reaching policy standing in for a VLA). Everything in this guide runs on `mock`; `xharness doctor` tells you what optional packages or external simulators are needed for the other suites.
+`xharness wizard` walks through benchmark preflight checks, maps your robot setup to a concrete harness recipe (policy use, code form, run-time tier), and prints ready-to-run commands (pass `--write-starter my_program.py` to scaffold a clean starter file, or `--non-interactive` in scripts). `xharness list` prints all 10 registered benchmarks and their status. Only `mock` is **Verified (CPU)**: it is a pure-NumPy tabletop sandbox (a point gripper over a table, one calibrated RGB-D camera, and a scripted reaching policy standing in for a VLA). Everything in this guide runs on `mock`; `xharness doctor` tells you what optional packages or external simulators are needed for the other suites.
 
 ---
 
@@ -26,13 +27,14 @@ xharness doctor
 
 ```bash
 xharness run --program programs/mock/button_unmask_swap/policy_alone.py
-xharness run --program programs/mock/button_unmask_swap/reference.py
+xharness run --program programs/mock/button_unmask_swap/reference.py --replay replay.html
 ```
 
 **What is happening:** in `button_unmask_swap`, a cube is visible on frame 0, then two identical covers hide both slots and swap positions. Success requires closing the gripper over the cover hiding the cube.
 
 - **`policy_alone.py`** delegates blindly to the reactive base policy, which cannot remember frame 0 and solves **0 / 10**.
 - **`reference.py`** adds ~30 lines of stateful policy code that remember the initial detection and track the swap—solving **10 / 10** with **0 test-time model calls**.
+- **`--replay replay.html`** exports a self-contained single-file HTML viewer (camera frames, TCP state, actions, outcomes, and Semi-online rescue markers) using only Python's standard library + NumPy. Open `replay.html` in your browser to scrub step-by-step.
 
 Open [`programs/mock/button_unmask_swap/reference.py`](../programs/mock/button_unmask_swap/reference.py): that single file captures the core idea of a policy harness.
 

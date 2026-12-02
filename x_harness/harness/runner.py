@@ -30,11 +30,29 @@ evaluate(...) runs a program over seeds and returns one row per episode.
 """
 from x_harness.core.errors import ProgramError
 from x_harness.harness import rescue as R
+from x_harness.harness.replay import capture_frame
 from x_harness.program.contract import check_action_shape
 from x_harness.program.host import ProgramHost
 
 TIERS = ("offline", "semi_online", "full_online")
 MAX_ACTIONS_PER_STEP = 4        # a program that makes this many actions per budgeted step without ending is stuck
+
+
+def _clone_obs(obs):
+    """Shallow-isolate observation containers so untrusted policy code cannot mutate runner/rescue state."""
+    if not isinstance(obs, dict):
+        return obs
+    out = dict(obs)
+    for key in ("cameras", "images", "tcp", "left", "right"):
+        val = out.get(key)
+        if isinstance(val, dict):
+            out[key] = {k: (dict(v) if isinstance(v, dict) else (list(v) if isinstance(v, list) else v))
+                        for k, v in val.items()}
+    for key in ("controls", "xyz_bounds", "valid_prompts"):
+        val = out.get(key)
+        if isinstance(val, list):
+            out[key] = [list(x) if isinstance(x, list) else x for x in val]
+    return out
 
 
 def _result(status, episode, **more):
@@ -44,50 +62,68 @@ def _result(status, episode, **more):
     return out
 
 
-def run_episode(host, episode, vision, *, rescue=None, tier=None):
+def run_episode(host, episode, vision, *, rescue=None, tier=None, trace=None):
     """Run policy code on one episode. host: a ProgramHost (or anything with new() / call()); rescue: a
-    x_harness.harness.rescue.Rescue for the Semi-online tier. Returns {"status", "success", "steps", "budget",
-    "actions", "program_error", "vlm_calls", "rescue", "latency", "vision", "tier"}.
+    x_harness.harness.rescue.Rescue for the Semi-online tier; trace: an optional list to append replay frames to.
+    Returns {"status", "success", "steps", "budget", "actions", "program_error", "vlm_calls", "rescue", "latency",
+    "vision", "tier"}.
 
     status: "success" (the benchmark's success check), "done" (the program said done without success),
     "failed" (the environment ended the episode in failure), "step_limit", "program_error", and from a rescue
     "rescue_done", "rescue_exhausted", "aborted"."""
     tier = tier or ("semi_online" if rescue is not None else "offline")
     actions, error, final = 0, None, None
+    active_trigger = None
     if hasattr(host, "reset_stats"):
         host.reset_stats()
+    init_obs = episode.observe()
+    if trace is not None:
+        trace.append(capture_frame(init_obs, step=episode.steps, source="init"))
     if rescue is not None:
         rescue.instruction = rescue.instruction or episode.instruction
-        rescue.see(episode.observe(), episode.steps, episode.budget)
+        rescue.see(init_obs, episode.steps, episode.budget)
 
     def act(action):                                    # one action of a rescue turn
-        outcome = episode.execute(check_action_shape(action))
-        rescue.see(episode.observe(), episode.steps, episode.budget)
+        clean = check_action_shape(action)
+        outcome = episode.execute(clean)
+        after = episode.observe()
+        rescue.see(after, episode.steps, episode.budget)
+        if trace is not None:
+            trace.append(capture_frame(after, step=episode.steps, source="rescue", action=clean, outcome=outcome,
+                                       trigger=active_trigger))
         return outcome
 
     def take_over(trigger, detail=None):
         """None: the program goes on (handback); else the final status."""
+        nonlocal active_trigger
+        active_trigger = trigger
         rescue.see(episode.observe(), episode.steps, episode.budget)
-        status = rescue.take_over(trigger, detail, act, lambda: episode.over)
+        try:
+            status = rescue.take_over(trigger, detail, act, lambda: episode.over)
+        finally:
+            active_trigger = None
         if status != "handback":
             return status
         note = {"control": "rescue", "status": "handback", "trigger": trigger, "env_step": episode.steps}
         try:
             vision.start_window()
-            host.call("update_step", note, episode.observe(), vision)
+            host.call("update_step", dict(note), _clone_obs(episode.observe()), vision)
         except ProgramError as exc:
             return take_over("program_error", str(exc))
         return None
 
-    def failed(exc):
+    def failed(exc, last_action=None):
         nonlocal error
         error = str(exc)
+        if trace is not None:
+            trace.append(capture_frame(episode.observe(), step=episode.steps, source="program_error",
+                                       action=last_action, error=error))
         return "program_error" if rescue is None else take_over("program_error", error)
 
     try:
         host.new()
         vision.start_window()
-        host.call("set_task", episode.instruction, episode.observe(), vision)
+        host.call("set_task", episode.instruction, _clone_obs(init_obs), vision)
     except ProgramError as exc:
         final = failed(exc)
     limit = MAX_ACTIONS_PER_STEP * max(1, int(episode.budget)) + 16
@@ -98,6 +134,7 @@ def run_episode(host, episode, vision, *, rescue=None, tier=None):
                 actions = 0
                 continue
             break
+        action = None
         try:
             vision.start_window()
             action = check_action_shape(host.call("get_action"))
@@ -110,13 +147,16 @@ def run_episode(host, episode, vision, *, rescue=None, tier=None):
             outcome = episode.execute(action)
             actions += 1
             obs = episode.observe()
+            if trace is not None:
+                trace.append(capture_frame(obs, step=episode.steps, source="program", action=action, outcome=outcome))
+            if rescue is not None and not episode.over:
+                rescue.see(obs, episode.steps, episode.budget)
             vision.start_window()
-            host.call("update_step", outcome, obs, vision)
+            host.call("update_step", dict(outcome) if isinstance(outcome, dict) else outcome, _clone_obs(obs), vision)
         except ProgramError as exc:
-            final = failed(exc)
+            final = failed(exc, last_action=action)
             continue
         if rescue is not None and not episode.over:
-            rescue.see(obs, episode.steps, episode.budget)
             trigger = rescue.after_step(action, outcome, obs)
             if trigger is not None:
                 final = take_over(trigger)
@@ -137,17 +177,25 @@ def run_episode(host, episode, vision, *, rescue=None, tier=None):
                    program_sha256=getattr(host, "sha256", None))
 
 
-def run_full_online(vlm, episode, vision=None, *, describe="", max_turns=None, **rescue_options):
+def run_full_online(vlm, episode, vision=None, *, describe="", max_turns=None, trace=None, **rescue_options):
     """The Full-online tier: no policy code; the model returns one action per turn from the first step, under the
     same turn deadline and episode budget as a rescue. max_turns defaults to the episode's step budget."""
     rescue = R.Rescue(vlm, describe=describe, instruction=episode.instruction, no_program=True,
                       max_turns=max_turns or max(1, int(episode.budget)), **rescue_options)
+    init_obs = episode.observe()
+    if trace is not None:
+        trace.append(capture_frame(init_obs, step=episode.steps, source="init"))
 
     def act(action):
-        outcome = episode.execute(check_action_shape(action))
-        rescue.see(episode.observe(), episode.steps, episode.budget)
+        clean = check_action_shape(action)
+        outcome = episode.execute(clean)
+        after = episode.observe()
+        rescue.see(after, episode.steps, episode.budget)
+        if trace is not None:
+            trace.append(capture_frame(after, step=episode.steps, source="rescue", action=clean, outcome=outcome,
+                                       trigger=R.ONLINE_TRIGGER))
         return outcome
-    rescue.see(episode.observe(), episode.steps, episode.budget)
+    rescue.see(init_obs, episode.steps, episode.budget)
     status = rescue.take_over(R.ONLINE_TRIGGER, "no program: you choose every action", act, lambda: episode.over)
     if episode.success:
         final = "success"
@@ -162,11 +210,12 @@ def run_full_online(vlm, episode, vision=None, *, describe="", max_turns=None, *
 
 
 def evaluate(benchmark, program, task, seeds, *, split="train", tier="offline", form="freeform", vlm=None,
-             rescue_options=None, make_host=None, diagnostics=True):
+             rescue_options=None, make_host=None, diagnostics=True, trace=False):
     """Run one program over seeds. program: source text, a ProgramHost, or None for the Full-online tier.
     Returns {"task", "split", "tier", "n", "successes", "rate", "progress", "episodes": [row per seed]}; a row is
     the run_episode result plus "seed" and, on the train split, "diagnostics" and "progress" (when the benchmark
-    reports one). InfrastructureError propagates; SplitViolation when a seed is not of the split."""
+    reports one). When trace=True, each episode row also includes "trace" frames suitable for export_replay().
+    InfrastructureError propagates; SplitViolation when a seed is not of the split."""
     if tier not in TIERS:
         raise ValueError(f"tier must be one of {TIERS}, got {tier!r}")
     if tier != "offline" and vlm is None:
@@ -182,15 +231,18 @@ def evaluate(benchmark, program, task, seeds, *, split="train", tier="offline", 
         try:
             vision = benchmark.make_vision(task)
             describe = episode.describe() if hasattr(episode, "describe") else benchmark.describe(task)
+            ep_trace = [] if trace else None
             if tier == "full_online":
-                row = run_full_online(vlm, episode, vision, describe=describe, **(rescue_options or {}))
+                row = run_full_online(vlm, episode, vision, describe=describe, trace=ep_trace, **(rescue_options or {}))
             else:
                 rescue = None
                 if tier == "semi_online":
                     rescue = R.Rescue(vlm, describe=describe, instruction=episode.instruction,
                                       **(rescue_options or {}))
-                row = run_episode(host, episode, vision, rescue=rescue, tier=tier)
+                row = run_episode(host, episode, vision, rescue=rescue, tier=tier, trace=ep_trace)
             row["seed"] = int(seed)
+            if trace:
+                row["trace"] = ep_trace
             if diagnostics and split == "train":
                 row["diagnostics"] = episode.diagnostics()
                 if isinstance(row["diagnostics"], dict) and "progress" in row["diagnostics"]:

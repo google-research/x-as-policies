@@ -14,9 +14,10 @@ rescues it, and improves it from training episodes.
 ```bash
 pip install -e ".[dev]"
 pytest -q                               # the whole suite: CPU only, no network, about a minute
+xharness wizard --non-interactive       # guided preflight + recipe recommendation
 xharness list                           # benchmarks and their status
 xharness doctor                         # what this machine can run
-xharness run --program programs/mock/pick_cube/reference.py
+xharness run --program programs/mock/pick_cube/reference.py --replay replay.html
 python examples/01_quickstart.py
 python scripts/render_tables.py --check # README tables against results/paper_tables.json
 ```
@@ -39,6 +40,7 @@ Run the whole suite before you call a change done. Tests in other files scan the
 | `x_harness/tools/skill_cards.py` | helper functions and lessons carried between tasks |
 | `x_harness/policies/` | policy interface and checkpoint catalog (`base.py`), `adapters.py`, `transports.py` |
 | `x_harness/harness/runner.py` | the one episode loop, the three tiers, `evaluate`, `recommend_tier` |
+| `x_harness/harness/replay.py` | pure-stdlib + NumPy PNG encoder and self-contained HTML episode replay viewer |
 | `x_harness/harness/rescue.py` | watchdog, rules, bounded take-over, records |
 | `x_harness/harness/evolution.py` | selection gate, evolution loop, frozen programs |
 | `x_harness/harness/context.py` | what a model is told; how its reply is read |
@@ -48,7 +50,8 @@ Run the whole suite before you call a change done. Tests in other files scan the
 | `x_harness/benchmarks/<name>/` | `tasks.py`, `contract.py`, and per benchmark `env.py`, `primitives.py`, `perception.py`, `facts.py` |
 | `x_harness/benchmarks/real_yam/` | real-robot client: `wire.py`, `env.py`, `runtime.py`, `run.py`, `profiles.py` |
 | `x_harness/core/` | `errors.py`, `split_guard.py`, `stats.py` |
-| `x_harness/cli.py` | the `xharness` command |
+| `x_harness/cli.py` | the `xharness` command (`list`, `doctor`, `wizard`, `run`, `evolve`) |
+| `.agents/skills/xharness-quickstart/SKILL.md` | standard coding-agent onboarding skill |
 | `programs/` | frozen programs and `FROZEN.json` manifests |
 | `results/paper_tables.json` | the numbers the README prints |
 | `tests/` | the suite; `tests/golden/characterization.json` holds recorded behavior |

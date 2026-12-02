@@ -61,7 +61,9 @@ A dict with at least `control` and `status`. Mock: `status` in `reached`, `unrea
 
 `status` (`success`, `done`, `failed`, `step_limit`, `program_error`, `rescue_done`, `rescue_exhausted`, `aborted`),
 `success`, `steps`, `budget`, `actions`, `program_error`, `vlm_calls`, `rescue` (summary or None), `latency`,
-`vision`, `tier`, `program_sha256`; in `evaluate` also `seed`, `progress`, and on the train split `diagnostics`.
+`vision`, `tier`, `program_sha256`; in `evaluate` also `seed`, `progress`, optionally `trace` (when `trace=True`,
+public camera frames, TCP/gripper state, actions, outcomes, rescue triggers — never `diagnostics`), and on the train
+split `diagnostics`.
 
 ### Rescue record
 
@@ -95,8 +97,10 @@ See [programs/README.md](../programs/README.md). Read with `evolution.load_froze
 | I need to... | Use |
 |---|---|
 | build a benchmark | `x_harness.make_benchmark(name, policy=..., allow_test=..., **options)` |
-| run a program over seeds | `x_harness.evaluate(benchmark, source, task, seeds, split=, tier=, vlm=)` |
-| run one episode | `x_harness.run_episode(host, episode, vision, rescue=None)` |
+| run guided setup & preflight | `xharness wizard` (or `xharness wizard --non-interactive --json`) |
+| run a program over seeds | `x_harness.evaluate(benchmark, source, task, seeds, split=, tier=, vlm=, trace=)` |
+| run one episode | `x_harness.run_episode(host, episode, vision, rescue=None, trace=None)` |
+| export browser HTML replay | `x_harness.export_replay(episodes, path, benchmark=, task=)` or `xharness run ... --replay out.html` |
 | load and audit a program | `x_harness.ProgramHost(source, form=)`; `audit_source(source)` for the problems only |
 | get the model's prompt | `x_harness.harness.context.build_context(benchmark, task, form=)` |
 | call a model | `x_harness.make_vlm(provider, model=, effort=)`; `.generate(contents, system=, effort=)` -> `.text` |

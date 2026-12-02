@@ -13,6 +13,7 @@
 <sup>1</sup>Google · <sup>2</sup>Emory University · <sup>3</sup>University of Southern California · <sup>4</sup>University of Florida · <sup>5</sup>University of Chicago · <sup>6</sup>University of California, Santa Barbara · <sup>7</sup>Ohio State University · <sup>8</sup>University of Alabama at Birmingham
 
 [![Project Page](https://img.shields.io/badge/project-page-0D9488?style=flat-square)](https://google-research.github.io/x-as-policies/)
+[![Docs](https://img.shields.io/badge/docs-web%20portal-0969DA?style=flat-square)](https://google-research.github.io/x-as-policies/docs/)
 [![arXiv](https://img.shields.io/badge/arXiv-2611.34778-B31B1B?style=flat-square)](https://arxiv.org/abs/2611.34778)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white)](#3-install)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-2EA043?style=flat-square)](LICENSE)
@@ -29,9 +30,9 @@
 
 | Start here if you are... | Recommended entry point |
 |---|---|
-| **A researcher or developer** exploring agentic robotics | [docs/HUMAN_GUIDE.md](docs/HUMAN_GUIDE.md) — 15-minute hands-on tutorial + decision flowchart (CPU only) |
+| **A researcher or developer** exploring agentic robotics | Run `xharness wizard` or read [docs/HUMAN_GUIDE.md](docs/HUMAN_GUIDE.md) ([searchable Web Docs](https://google-research.github.io/x-as-policies/docs/)) — 15-minute hands-on walkthrough on CPU |
 | **Connecting your own simulator, policy, or tool** | [docs/benchmarks.md](docs/benchmarks.md) · [docs/policies_and_tools.md](docs/policies_and_tools.md) · [docs/extending.md](docs/extending.md) |
-| **An AI coding agent** modifying or extending this repo | [AGENTS.md](AGENTS.md) (11 architectural invariants) & [docs/AGENT_HANDOFF.md](docs/AGENT_HANDOFF.md) (exact schemas & 7 playbooks) |
+| **An AI coding agent** modifying or extending this repo | [AGENTS.md](AGENTS.md) (11 invariants), [docs/AGENT_HANDOFF.md](docs/AGENT_HANDOFF.md), and [`.agents/skills/xharness-quickstart/SKILL.md`](.agents/skills/xharness-quickstart/SKILL.md) |
 
 ---
 
@@ -67,11 +68,15 @@ git clone https://github.com/google-research/x-as-policies.git
 cd x-as-policies
 pip install -e .
 
+xharness wizard                                                              # guided setup, preflight check, and recipe
 xharness list                                                                # all 10 benchmarks and their status
 xharness run --program programs/mock/button_unmask_swap/policy_alone.py      # base policy alone:  0 / 10
-xharness run --program programs/mock/button_unmask_swap/reference.py         # frozen policy code: 10 / 10
+xharness run --program programs/mock/button_unmask_swap/reference.py \
+  --replay replay.html                                                       # frozen policy code: 10 / 10 + browser replay
 python examples/01_quickstart.py                                             # adds Semi-online rescue (scripted model)
 ```
+
+`--replay replay.html` writes a self-contained single-file HTML viewer (camera frames, TCP state, actions, outcomes, and rescue triggers—zero server or extra dependencies). Open it directly in any browser.
 
 `mock` is a pure-NumPy tabletop environment with a calibrated RGB-D camera and a scripted reaching policy acting as a VLA. Its third task (`button_unmask_swap`) hides a cube under two identical covers and swaps them after step 1. The base policy reacts only to the current frame and fails every episode; ~30 lines of stateful policy code remember the initial position and solve 10/10:
 

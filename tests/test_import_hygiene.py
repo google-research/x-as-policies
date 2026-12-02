@@ -27,7 +27,8 @@ GUARDED = ("XPolicyLab",)
 def tracked_python():
     """The Python files of the repository: git's list when this is a checkout, else every file below the root."""
     try:
-        out = subprocess.run(["git", "ls-files", "*.py"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
+        out = subprocess.run(["git", "ls-files", "--cached", "--others", "--exclude-standard", "*.py"],
+                             cwd=ROOT, capture_output=True, text=True, check=True).stdout
         files = [p for p in out.split() if (ROOT / p).is_file()]
     except (OSError, subprocess.CalledProcessError):
         files = []
@@ -71,7 +72,7 @@ LIGHT_MODULES = ["x_harness", "x_harness.cli", "x_harness.benchmarks.sim", "x_ha
                  "x_harness.benchmarks.real_yam.vision", "x_harness.tools.metric_depth", "x_harness.tools.tool_bank",
                  "x_harness.tools.geometry.active_geometry", "x_harness.tools.geometry.inhand_geometry",
                  "x_harness.tools.geometry.micro_search", "x_harness.tools.geometry.obb", "x_harness.core.stats",
-                 "x_harness.policies.transports", "x_harness.harness.vlm"]
+                 "x_harness.policies.transports", "x_harness.harness.vlm", "x_harness.harness.replay"]
 LIGHT_MODULES += [f"x_harness.benchmarks.{name}.{part}" for name in
                   ("mock", "libero", "maniskill", "robocasa", "robomme", "robotwin", "simpler", "vlabench", "robodojo",
                    "real_yam") for part in ("tasks", "contract")]
