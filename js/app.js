@@ -238,9 +238,11 @@
     $("#hero-video-sub").textContent = `${clip.bench} · ${clip.seed}`;
     if (heroGlassRow) {
       const leftDot = clip.isPair ? `<span class="glass-dot fail"></span>` : `<span class="glass-dot live"></span>`;
+      const leftShort = clip.leftShort || clip.leftLbl;
+      const rightShort = clip.rightShort || clip.rightLbl;
       heroGlassRow.innerHTML = `
-        <span class="vid-glass-pill">${leftDot}${escapeHtml(clip.leftLbl)}</span>
-        <span class="vid-glass-pill"><span class="glass-dot pass"></span>${escapeHtml(clip.rightLbl)}</span>`;
+        <span class="vid-glass-pill">${leftDot}<span class="pill-full">${escapeHtml(clip.leftLbl)}</span><span class="pill-short">${escapeHtml(leftShort)}</span></span>
+        <span class="vid-glass-pill"><span class="glass-dot pass"></span><span class="pill-full">${escapeHtml(clip.rightLbl)}</span><span class="pill-short">${escapeHtml(rightShort)}</span></span>`;
     }
     heroPills.querySelectorAll(".cinema-pill").forEach((p, i) => p.classList.toggle("active", i === idx));
   }
@@ -360,6 +362,12 @@
   let labMode = "focus";
   let labScrollLockUntil = 0;
 
+  function getLabStickyTop() {
+    if (!labStickyFrame) return 64;
+    const t = parseFloat(getComputedStyle(labStickyFrame).top);
+    return Number.isFinite(t) ? t : 64;
+  }
+
   function labScrollSpan() {
     if (!labScrollTrack) return 0;
     const frameH = labStickyFrame ? labStickyFrame.offsetHeight : window.innerHeight;
@@ -367,12 +375,15 @@
   }
 
   function isStickyScrollyActive() {
-    return (
-      labMode === "focus" &&
-      window.innerWidth > 980 &&
-      window.innerHeight >= 680 &&
-      labScrollSpan() > 200
-    );
+    if (labMode !== "focus" || window.innerWidth <= 980 || window.innerHeight < 680) {
+      if (labScrollTrack) labScrollTrack.classList.remove("is-static-fallback");
+      return false;
+    }
+    if (!labScrollTrack || !labStickyFrame) return false;
+    const stickyTop = getLabStickyTop();
+    const fitsViewport = labStickyFrame.offsetHeight + stickyTop <= window.innerHeight;
+    labScrollTrack.classList.toggle("is-static-fallback", !fitsViewport);
+    return fitsViewport && labScrollSpan() > 200;
   }
 
   function updateLabProgressUi(idx, ratio) {
@@ -391,21 +402,23 @@
     if (!isStickyScrollyActive()) return;
     const idx = TK_IDS.indexOf(id);
     if (idx < 0) return;
+    const stickyTop = getLabStickyTop();
     const trackTop = labScrollTrack.getBoundingClientRect().top + window.scrollY;
     const span = labScrollSpan();
     const frac = idx === 0 ? 0.01 : (idx === TK_IDS.length - 1 ? 0.98 : (idx + 0.45) / TK_IDS.length);
-    const targetY = Math.max(0, trackTop - 64 + frac * span);
+    const targetY = Math.max(0, trackTop - stickyTop + frac * span);
     labScrollLockUntil = performance.now() + (instant ? 120 : 1000);
     window.scrollTo({ top: targetY, behavior: instant ? "instant" : "smooth" });
   }
 
   function syncLabScroll() {
     if (!isStickyScrollyActive() || performance.now() < labScrollLockUntil) return;
+    const stickyTop = getLabStickyTop();
     const rect = labScrollTrack.getBoundingClientRect();
     const span = labScrollSpan();
     // Ignore when completely off-screen
     if (rect.top > window.innerHeight || rect.bottom < 0) return;
-    const raw = (64 - rect.top) / span;
+    const raw = (stickyTop - rect.top) / span;
     const clamped = Math.min(1, Math.max(0, raw));
     const idx = Math.min(TK_IDS.length - 1, Math.max(0, Math.floor(clamped * TK_IDS.length)));
     updateLabProgressUi(idx, clamped);
@@ -465,9 +478,13 @@
   function setLabMode(mode, opts) {
     const prevMode = labMode;
     labMode = mode;
+    const stickyTop = getLabStickyTop();
     const trackTopBefore = labScrollTrack ? labScrollTrack.getBoundingClientRect().top + window.scrollY : 0;
-    const wasPinned = labScrollTrack ? labScrollTrack.getBoundingClientRect().top < 64 : false;
-    if (labScrollTrack) labScrollTrack.classList.toggle("is-all-mode", mode === "all");
+    const wasPinned = labScrollTrack ? labScrollTrack.getBoundingClientRect().top < stickyTop : false;
+    if (labScrollTrack) {
+      labScrollTrack.classList.toggle("is-all-mode", mode === "all");
+      if (mode === "all") labScrollTrack.classList.remove("is-static-fallback");
+    }
     $$("#lab-mode-toggle .seg-btn").forEach((x) => x.classList.toggle("active", x.dataset.mode === mode));
     requestAnimationFrame(() => syncSeg($("#lab-mode-toggle"), false));
     if (mode === "all") {
@@ -477,7 +494,7 @@
       tkOverviewGrid.hidden = false;
       if (!tkOverviewGrid.children.length) renderOverviewGrid();
       if (prevMode !== "all" && wasPinned && (!opts || !opts.skipScrollAlign)) {
-        window.scrollTo({ top: Math.max(0, trackTopBefore - 64), behavior: "instant" });
+        window.scrollTo({ top: Math.max(0, trackTopBefore - stickyTop), behavior: "instant" });
       }
     } else {
       tkOverviewGrid.hidden = true;
@@ -542,6 +559,7 @@
     }
   }
   renderLabStage();
+  requestAnimationFrame(() => isStickyScrollyActive());
 
   // ---- Act 4: De-coded Extension Capability Cards + Optional Code Preview ----
   const socketStrip = $("#socket-strip");
@@ -723,25 +741,32 @@
       btn.onclick = () => jumpToLab(btn.dataset.tk);
     });
 
-    // Generate exact runnable x_harness 0.3.0 Python snippet
+    // Generate exact runnable x_harness Python snippet
     let code = "";
     if (rcState.base === "id") {
+      const semiSetup = rcState.tier === "semi"
+        ? `vlm = xh.make_vlm("auto", model="${v.modelHint}", effort="medium")\n`
+        : "";
+      const tierArgs = rcState.tier === "semi"
+        ? `tier="semi_online", vlm=vlm`
+        : `tier="offline"`;
       code = `import x_harness as xh
+from x_harness.harness.evolution import WRAPPER
 
 rec = xh.recommend_tier(has_policy=True,
                         in_distribution=True)
 # -> {"tier": "offline", "policy_use": "delegate"}
 bench = xh.make_benchmark("libero", policy="ws://gpu:8000")
-src = open("programs/policy_alone.py").read()
-rep = xh.evaluate(bench, src, task, bench.seeds("train"),
-    tier="${rcState.tier === "semi" ? "semi_online" : "offline"}"${rcState.tier === "semi" ? `, vlm=vlm` : ""})`;
+src = WRAPPER % 8
+${semiSetup}rep = xh.evaluate(bench, src, task, bench.seeds("train"),
+    ${tierArgs})`;
     } else {
       const benchLine = rcState.base === "novla"
-        ? `bench = xh.make_benchmark("maniskill3", policy=None)`
+        ? `bench = xh.make_benchmark("maniskill", policy=None)`
         : `bench = xh.make_benchmark("robocasa", policy="ws://gpu:8000")`;
       const rescueBlock = rcState.tier === "semi"
         ? `rescue = xh.Rescue(vlm, mode="full_watchdog", max_turns=24)\nres = xh.run_episode(host, ep, vision, rescue=rescue)`
-        : `res = xh.run_episode(host, ep, vision)  # 25 Hz · 0 calls`;
+        : `res = xh.run_episode(host, ep, vision)  # 16.7-25 Hz · 0 calls`;
       code = `import x_harness as xh
 
 ${benchLine}
@@ -848,12 +873,12 @@ ${rescueBlock}`;
   function renderResults(mode) {
     $("#results-title").textContent = mode === "top" ? D.table2.topTitle : D.table2.bottomTitle;
     L.renderResultsChart($("#results-chart"), $("#results-legend"), mode, D.table2);
-    const fmt = (v) => (v == null ? "-" : v.toFixed(1));
+    const fmt = (v, note = "") => (v == null ? "-" : v.toFixed(1) + (note || ""));
     if (mode === "top") {
       $("#raw-table-wrap").innerHTML = `<table class="data-table"><thead><tr>
         <th>Benchmark</th><th>Base VLA</th><th>Official</th><th>Rerun</th><th>Flash</th><th>Sonnet</th><th>Opus</th><th>Gain</th>
       </tr></thead><tbody>${D.table2.top.map((r) => `<tr>
-        <td>${r.name}</td><td>${r.vla}</td><td>${fmt(r.official)}</td><td>${fmt(r.rerun)}</td>
+        <td>${r.name}</td><td>${r.vla}</td><td>${fmt(r.official, r.officialNote)}</td><td>${fmt(r.rerun)}</td>
         <td>${fmt(r.flash)}</td><td class="${r.best === "sonnet" ? "best" : ""}">${fmt(r.sonnet)}</td>
         <td class="${r.best === "opus" ? "best" : ""}">${fmt(r.opus)}</td>
         <td>${r.gain == null ? "-" : (r.gain >= 0 ? "+" : "") + r.gain.toFixed(1)}</td>
@@ -863,7 +888,7 @@ ${rescueBlock}`;
         <th>Setting</th><th>Base VLA</th><th>Official</th><th>Offline</th><th>Semi-online</th><th>Full-online</th><th>Gain</th>
       </tr></thead><tbody>${D.table2.bottom.map((r) => `<tr>
         <td>${r.name}</td><td>${r.vla}</td><td>${fmt(r.official)}</td><td>${fmt(r.offline)}</td>
-        <td class="${r.best === "semi" ? "best" : ""}">${fmt(r.semi)}</td>
+        <td class="${r.best === "semi" ? "best" : ""}">${fmt(r.semi, r.semiNote)}</td>
         <td class="${r.best === "full" ? "best" : ""}">${fmt(r.full)}</td>
         <td>+${r.gain.toFixed(1)}</td>
       </tr>`).join("")}</tbody></table>`;

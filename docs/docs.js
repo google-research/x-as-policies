@@ -81,13 +81,13 @@
   }
 
   function highlight(text, terms) {
-    let out = esc(text);
-    for (const t of terms) {
-      if (t.length < 2) continue;
-      const re = new RegExp(`(${t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "ig");
-      out = out.replace(re, "<mark>$1</mark>");
-    }
-    return out;
+    const out = esc(text);
+    const clean = Array.from(new Set(terms.filter((t) => t.length >= 2)))
+      .sort((a, b) => b.length - a.length)
+      .map((t) => esc(t).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+    if (!clean.length) return out;
+    const re = new RegExp(`(${clean.join("|")})`, "ig");
+    return out.replace(re, "<mark>$1</mark>");
   }
 
   function renderResults(query) {

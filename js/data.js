@@ -1,10 +1,10 @@
-// Verified study data synced directly with results/paper_tables.json and x_harness 0.3.0
+// Verified study data synced directly with results/paper_tables.json and x_harness
 window.XH_DATA = {
   featuredVideos: [
-    { id: "ttt", cat: "robodojo", title: "Play Tic-Tac-Toe", bench: "RoboDojo", seed: "Matched Layout #20 · 5×", tag: "Gated evolution", isPair: true, leftLbl: "WALL-OSS-1.0-lite · Fail", rightLbl: "X-Harness · 19/20 Pass", src: "assets/videos/pairs/play_tic_tac_toe.mp4", poster: "assets/posters/robodojo_play_tic_tac_toe.jpg" },
-    { id: "pour", cat: "robodojo", title: "Pour By Language", bench: "RoboDojo", seed: "Matched Layout #20 · 4×", tag: "Shift routing", isPair: true, leftLbl: "WALL-OSS-1.0-lite · Fail", rightLbl: "X-Harness · 20/20 Pass", src: "assets/videos/pairs/pour_by_language.mp4", poster: "assets/posters/robodojo_pour_by_language.jpg" },
-    { id: "charger", cat: "robodojo", title: "Plug In Charger", bench: "RoboDojo", seed: "Matched Layout #20 · 2×", tag: "Watchdog rescue", isPair: true, leftLbl: "WALL-OSS-1.0-lite · Fail", rightLbl: "X-Harness · 17/20 Pass", src: "assets/videos/pairs/plug_in_charger.mp4", poster: "assets/posters/robodojo_plug_in_charger.jpg" },
-    { id: "dish", cat: "robocasa", title: "Load Dishwasher", bench: "RoboCasa365", seed: "Matched Seed #5 · 10×", tag: "Shift routing", isPair: true, leftLbl: "Awomo-0.5I Alone · Fail", rightLbl: "X-Harness · 15/20 Pass", src: "assets/videos/pairs/LoadDishwasher.mp4", poster: "assets/posters/robocasa_load_dishwasher.jpg" },
+    { id: "ttt", cat: "robodojo", title: "Play Tic-Tac-Toe", bench: "RoboDojo", seed: "Matched Layout #20 · 5×", tag: "Gated evolution", isPair: true, leftShort: "Base · Fail", rightShort: "X-Harness · 19/20", leftLbl: "WALL-OSS-1.0-lite · Fail", rightLbl: "X-Harness · 19/20 Pass", src: "assets/videos/pairs/play_tic_tac_toe.mp4", poster: "assets/posters/robodojo_play_tic_tac_toe.jpg" },
+    { id: "pour", cat: "robodojo", title: "Pour By Language", bench: "RoboDojo", seed: "Matched Layout #20 · 4×", tag: "Shift routing", isPair: true, leftShort: "Base · Fail", rightShort: "X-Harness · 20/20", leftLbl: "WALL-OSS-1.0-lite · Fail", rightLbl: "X-Harness · 20/20 Pass", src: "assets/videos/pairs/pour_by_language.mp4", poster: "assets/posters/robodojo_pour_by_language.jpg" },
+    { id: "charger", cat: "robodojo", title: "Plug In Charger", bench: "RoboDojo", seed: "Matched Layout #20 · 2×", tag: "Watchdog rescue", isPair: true, leftShort: "Base · Fail", rightShort: "X-Harness · 17/20", leftLbl: "WALL-OSS-1.0-lite · Fail", rightLbl: "X-Harness · 17/20 Pass", src: "assets/videos/pairs/plug_in_charger.mp4", poster: "assets/posters/robodojo_plug_in_charger.jpg" },
+    { id: "dish", cat: "robocasa", title: "Load Dishwasher", bench: "RoboCasa365", seed: "Matched Seed #5 · 10×", tag: "Shift routing", isPair: true, leftShort: "Base · Fail", rightShort: "X-Harness · 15/20", leftLbl: "Awomo-0.5I Alone · Fail", rightLbl: "X-Harness · 15/20 Pass", src: "assets/videos/pairs/LoadDishwasher.mp4", poster: "assets/posters/robocasa_load_dishwasher.jpg" },
   ],
 
   presets: {
@@ -50,12 +50,14 @@ window.XH_DATA = {
       slot: "@register_tool", file: "x_harness/tools/{vision,toolbox}.py",
       docUrl: "docs/policies-and-tools.html#tools", docLabel: "Tools & Vision docs",
       takeaways: ["T2"],
-      code: `@xh.register_tool(category="geometry")
+      code: `import numpy as np
+from x_harness.tools.toolbox import pixel_to_world
+
+@xh.register_tool(category="geometry")
 def highest_point(camera):
-    """World [x,y,z] of highest depth pixel."""
-    return vision.pixel_to_world(camera, r, c)
-# Built-in: detect, get_scene_graph, track,
-# analyze_demo_video, depth, object_obb_3d`
+    """World [x,y,z] of highest valid depth pixel."""
+    r, c = np.unravel_index(np.nanargmin(camera["depth"]), camera["depth"].shape)
+    return pixel_to_world(camera, int(r), int(c))`
     },
     L2: {
       id: "L2", tone: "blue", title: "Policy code, six forms, and ToolBank",
@@ -134,8 +136,10 @@ out = ep.execute({"control": "pick", "xyz": [0.1, 0.0, 0.04]})`
       slot: "Watchdog / Rescue", file: "x_harness/harness/rescue.py",
       docUrl: "docs/extending.html#6-rescue-thresholds-and-triggers", docLabel: "Watchdog & rescue docs",
       takeaways: ["T7"],
-      code: `rescue = xh.Rescue(vlm, mode="full_watchdog",
-                   thresholds=xh.PRESETS["robocasa"],
+      code: `from x_harness.harness.rescue import PRESETS
+
+rescue = xh.Rescue(vlm, mode="full_watchdog",
+                   thresholds=PRESETS["robocasa"],
                    max_turns=24, effort="medium")
 res = xh.run_episode(host, ep, vision, rescue=rescue)`
     },
@@ -163,7 +167,7 @@ res = xh.run_episode(host, ep, vision, rescue=rescue)`
     {
       id: "T3", short: "Speed", track: "Starting from VLMs",
       title: "Closed-loop policy code removes VLM stalls",
-      metric: "1.2 → 25 Hz", big: "25 Hz",
+      metric: "0.5–10 → 16.7–25 Hz", big: "16.7–25 Hz",
       brief: "CPU feedback loops run at native Hz with zero VLM wait.",
       thesis: "Run feedback loops in CPU policy code at native Hz; never block every step on a VLM call.",
       file: "x_harness/harness/runner.py", fig: "assets/figures/fig_online.png",
@@ -303,13 +307,13 @@ host = xh.ProgramHost(source, form="bt")
     frontier: {
       form: "freeform",
       formLabel: "Free-form Python (avoids -3.0 to -5.9 pp template tax)",
-      modelHint: "claude-opus",
+      modelHint: "<model-id>",
       effort: "high",
     },
     light: {
       form: "bt",
       formLabel: "Structured template: bt / rules / coro (+7.6 pp lift)",
-      modelHint: "gemini-flash",
+      modelHint: "<model-id>",
       effort: "medium",
     },
   },
@@ -346,8 +350,8 @@ host = xh.ProgramHost(source, form="bt")
       { name: "LIBERO-PRO (40×4)", vla: "pi0.5", official: null, rerun: 58.6, flash: 82.2, sonnet: 89.3, opus: 95.4, gain: 36.8, best: "opus" },
       { name: "LIBERO Std (40)", vla: "pi0.5", official: null, rerun: 97.2, flash: 96.6, sonnet: 97.5, opus: 96.1, gain: -1.1, best: "sonnet" },
       { name: "RoboTwin 2.0 (50)", vla: "pi0.5", official: 70.7, rerun: 76.6, flash: 75.9, sonnet: 83.4, opus: 88.6, gain: 12.0, best: "opus" },
-      { name: "RoboCasa Fixed (37)", vla: "pi0.5", official: 16.9, rerun: 29.1, flash: 31.1, sonnet: 33.4, opus: 37.6, gain: 8.5, best: "opus" },
-      { name: "RoboCasa Mobile (13)", vla: "pi0.5", official: 16.9, rerun: 6.2, flash: 8.8, sonnet: 20.0, opus: 28.8, gain: 22.7, best: "opus" },
+      { name: "RoboCasa Fixed (37)", vla: "pi0.5", official: 16.9, officialNote: "‡", rerun: 29.1, flash: 31.1, sonnet: 33.4, opus: 37.6, gain: 8.5, best: "opus" },
+      { name: "RoboCasa Mobile (13)", vla: "pi0.5", official: 16.9, officialNote: "‡", rerun: 6.2, flash: 8.8, sonnet: 20.0, opus: 28.8, gain: 22.7, best: "opus" },
       { name: "RoboDojo · pi0.5 (42)", vla: "pi0.5", official: 6.9, rerun: 9.6, flash: 17.1, sonnet: 18.8, opus: 28.1, gain: 18.5, best: "opus" },
       { name: "RoboDojo · DM0.5 (42)", vla: "DM0.5", official: 19.3, rerun: 19.6, flash: 21.1, sonnet: 21.6, opus: 31.1, gain: 11.4, best: "opus" },
       { name: "VLABench (49)", vla: "pi0.5", official: null, rerun: 25.5, flash: 36.3, sonnet: 52.1, opus: 68.3, gain: 42.8, best: "opus" },
@@ -357,16 +361,17 @@ host = xh.ProgramHost(source, form="bt")
     bottomTitle: "Stronger base policies and three-VLM pool scaling",
     bottom: [
       { name: "RoboCasa (50) · Argon", vla: "Awomo-0.5I¶", official: 64.4, offline: 65.0, semi: 65.7, full: 75.2, gain: 10.8, best: "full" },
-      { name: "RoboCasa (50) · Pool", vla: "Awomo-0.5I¶", official: 64.4, offline: 65.6, semi: 77.3, full: null, gain: 12.9, best: "semi" },
+      { name: "RoboCasa (50) · Pool", vla: "Awomo-0.5I¶", official: 64.4, offline: 65.6, semi: 77.3, semiNote: "‖", full: null, gain: 12.9, best: "semi" },
       { name: "RoboDojo (42) · Argon", vla: "Awomo-0.5I¶", official: 29.6, offline: 40.0, semi: 43.9, full: 49.2, gain: 19.6, best: "full" },
       { name: "RoboDojo (42) · Pool", vla: "Awomo-0.5I¶", official: 29.6, offline: 45.1, semi: 51.4, full: 53.2, gain: 23.6, best: "full" },
-      { name: "RoboDojo (42) · Pool", vla: "WALL-OSS¶", official: 35.0, offline: 57.0, semi: 62.2, full: null, gain: 27.2, best: "semi" },
+      { name: "RoboDojo (42) · Pool", vla: "WALL-OSS¶", official: 35.0, offline: 57.0, semi: 62.2, semiNote: "‖", full: null, gain: 27.2, best: "semi" },
     ],
     footnotes: [
       "† Harness calls sub-goal MME-VLA; Official and Rerun use the strongest memory variant.",
       "‡ RoboCasa official 16.9 covers all 50 tasks (Rerun 23.1; full-body 36.0 Opus offline).",
       "§ ManiSkill3 runs 3D primitives only with no base policy.",
-      "¶ Official leaderboard reference for matching checkpoints; Pool semi-online uses multi-turn rescue.",
+      "¶ Official leaderboard reference for matching checkpoints (Awomo-0.5I / WALL-OSS-1.0-lite).",
+      "‖ Multi-turn rescue stage (replaces Full-online); other rows use one-shot takeovers. WALL-OSS-1.0-lite reports five-axis macro mean (57.0, 62.4 pooled); Awomo-0.5I reports pooled success.",
     ],
   },
 

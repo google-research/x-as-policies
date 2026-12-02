@@ -594,8 +594,8 @@ window.XH_LABS = (() => {
       const vlmCalls = Math.min(5, Math.floor(elapsed / segDur) + 1);
 
       [
-        { y: h * 0.30, label: "Closed-loop policy code", hz: "25.0 Hz · 0 VLM calls", x: fastX, color: P.teal, bg: P.tealBg, ink: P.tealInk, bdr: P.tealBorder, done: pFast >= 1, stall: false },
-        { y: h * 0.72, label: "In-loop VLM reasoning", hz: `1.2 Hz · ${vlmCalls} VLM calls`, x: slowX, color: P.amber, bg: P.amberBg, ink: P.amberInk, bdr: P.amberBorder, done: elapsed >= 4 * segDur, stall: stalling },
+        { y: h * 0.30, label: "Closed-loop policy code", hz: "16.7–25 Hz · 0 VLM calls", x: fastX, color: P.teal, bg: P.tealBg, ink: P.tealInk, bdr: P.tealBorder, done: pFast >= 1, stall: false },
+        { y: h * 0.72, label: "In-loop VLM reasoning", hz: `0.5–10 Hz · ${vlmCalls} VLM calls`, x: slowX, color: P.amber, bg: P.amberBg, ink: P.amberInk, bdr: P.amberBorder, done: elapsed >= 4 * segDur, stall: stalling },
       ].forEach((lane) => {
         rrect(ctx, 24, lane.y - 52, w - 48, 104, 10);
         ctx.fillStyle = P.panelBg; ctx.fill();
@@ -1182,10 +1182,10 @@ window.XH_LABS = (() => {
       </svg>`,
       T3: `<svg viewBox="0 0 260 88" aria-hidden="true">
         <rect x="6" y="6" width="248" height="76" rx="6" fill="var(--vis-bg)" stroke="var(--vis-border)"/>
-        <text x="18" y="24" font-family="Inter,sans-serif" font-size="9" font-weight="600" fill="var(--vis-teal)">Policy code · 25 Hz</text>
+        <text x="18" y="24" font-family="Inter,sans-serif" font-size="9" font-weight="600" fill="var(--vis-teal)">Policy code · 16.7–25 Hz</text>
         <line x1="18" y1="35" x2="238" y2="35" stroke="var(--vis-teal)" stroke-width="3.6" stroke-linecap="round"/>
         <circle cx="238" cy="35" r="4.5" fill="var(--vis-teal)"/>
-        <text x="18" y="56" font-family="Inter,sans-serif" font-size="9" font-weight="600" fill="var(--vis-amber)">In-loop VLM · 1.2 Hz</text>
+        <text x="18" y="56" font-family="Inter,sans-serif" font-size="9" font-weight="600" fill="var(--vis-amber)">In-loop VLM · 0.5–10 Hz</text>
         <line x1="18" y1="67" x2="238" y2="67" stroke="var(--vis-border-strong)" stroke-width="3.6" stroke-linecap="round"/>
         <line x1="18" y1="67" x2="88" y2="67" stroke="var(--vis-amber)" stroke-width="3.6" stroke-dasharray="14 10" stroke-linecap="round"/>
         <circle cx="92" cy="67" r="4.5" fill="var(--vis-amber)"/>
