@@ -294,11 +294,7 @@
         </div>
       </details>`;
     layerDrawer.querySelectorAll(".tk-jump").forEach((b) => {
-      b.onclick = () => {
-        setLabMode("focus");
-        selectTakeaway(b.dataset.tk);
-        $("#lab").scrollIntoView({ behavior: "smooth" });
-      };
+      b.onclick = () => jumpToLab(b.dataset.tk);
     });
     const dc = $("#drawer-copy");
     if (dc) dc.onclick = () => copyText(item.code, dc);
@@ -347,24 +343,90 @@
   $("#arch-fig-btn").onclick = () => openImage("assets/figures/fig2_harness.png", "Figure 2: Six-layer X-Harness architecture");
   $("#results-fig-btn").onclick = () => openImage("assets/figures/fig1_overview.png", "Figure 1: X-Harness study overview across 8 benchmarks and 470,000+ rollouts");
 
-  // ---- Act 3: Seven Takeaways Live Lab + All-Seven Hairline Index ----
+  // ---- Act 3: Seven Takeaways Live Lab + Sticky Scrollytelling ----
+  const labScrollTrack = $("#lab-scroll-track");
+  const labStickyFrame = labScrollTrack ? labScrollTrack.querySelector(".lab-sticky-frame") : null;
   const tkNav = $("#tk-nav");
+  const tkScrollHint = $("#tk-scroll-hint");
+  const tkProgressFill = $("#tk-progress-fill");
   const labShell = $("#lab-shell");
   const tkOverviewGrid = $("#tk-overview-grid");
   const labViewport = $("#lab-viewport");
   const labControls = $("#lab-controls");
   const labRail = $("#lab-rail");
+  const TK_IDS = D.takeaways.map((t) => t.id);
   let currentTk = "T1";
   let labView = "sim";
   let labMode = "focus";
+  let labScrollLockUntil = 0;
+
+  function labScrollSpan() {
+    if (!labScrollTrack) return 0;
+    const frameH = labStickyFrame ? labStickyFrame.offsetHeight : window.innerHeight;
+    return Math.max(0, labScrollTrack.offsetHeight - frameH);
+  }
+
+  function isStickyScrollyActive() {
+    return (
+      labMode === "focus" &&
+      window.innerWidth > 980 &&
+      window.innerHeight >= 680 &&
+      labScrollSpan() > 200
+    );
+  }
+
+  function updateLabProgressUi(idx, ratio) {
+    if (tkProgressFill) {
+      const fill = ratio != null ? ratio : (idx + 1) / TK_IDS.length;
+      tkProgressFill.style.transform = `scaleX(${Math.max(1 / TK_IDS.length, Math.min(1, fill)).toFixed(4)})`;
+    }
+    if (tkScrollHint) {
+      tkScrollHint.textContent = idx === TK_IDS.length - 1
+        ? `7 / 7 · Keep scrolling ↓`
+        : `Scroll ↓ ${idx + 1} / ${TK_IDS.length}`;
+    }
+  }
+
+  function scrollToTakeawaySlot(id, instant) {
+    if (!isStickyScrollyActive()) return;
+    const idx = TK_IDS.indexOf(id);
+    if (idx < 0) return;
+    const trackTop = labScrollTrack.getBoundingClientRect().top + window.scrollY;
+    const span = labScrollSpan();
+    const frac = idx === 0 ? 0.01 : (idx === TK_IDS.length - 1 ? 0.98 : (idx + 0.45) / TK_IDS.length);
+    const targetY = Math.max(0, trackTop - 64 + frac * span);
+    labScrollLockUntil = performance.now() + (instant ? 120 : 1000);
+    window.scrollTo({ top: targetY, behavior: instant ? "instant" : "smooth" });
+  }
+
+  function syncLabScroll() {
+    if (!isStickyScrollyActive() || performance.now() < labScrollLockUntil) return;
+    const rect = labScrollTrack.getBoundingClientRect();
+    const span = labScrollSpan();
+    // Ignore when completely off-screen
+    if (rect.top > window.innerHeight || rect.bottom < 0) return;
+    const raw = (64 - rect.top) / span;
+    const clamped = Math.min(1, Math.max(0, raw));
+    const idx = Math.min(TK_IDS.length - 1, Math.max(0, Math.floor(clamped * TK_IDS.length)));
+    updateLabProgressUi(idx, clamped);
+    if (TK_IDS[idx] !== currentTk) {
+      selectTakeaway(TK_IDS[idx], { fromScroll: true });
+    }
+  }
+  const clearLabScrollLock = () => { labScrollLockUntil = 0; };
+  window.addEventListener("wheel", clearLabScrollLock, { passive: true });
+  window.addEventListener("touchstart", clearLabScrollLock, { passive: true });
+  window.addEventListener("scroll", syncLabScroll, { passive: true });
+  window.addEventListener("resize", syncLabScroll, { passive: true });
 
   tkNav.innerHTML = D.takeaways.map((t, i) =>
     `<button class="u-tab${i === 0 ? " active" : ""}" data-id="${t.id}" type="button"><span class="u-tab-id">${t.id}</span>${t.short}</button>`
   ).join("");
   tkNav.querySelectorAll(".u-tab").forEach((b) => {
     b.onclick = () => {
-      if (labMode !== "focus") setLabMode("focus");
-      selectTakeaway(b.dataset.id);
+      if (labMode !== "focus") setLabMode("focus", { skipScrollAlign: true });
+      selectTakeaway(b.dataset.id, { fromScroll: false });
+      scrollToTakeawaySlot(b.dataset.id);
     };
   });
 
@@ -387,8 +449,9 @@
       </article>`).join("");
     tkOverviewGrid.querySelectorAll(".tk-cell").forEach((card) => {
       card.onclick = () => {
-        setLabMode("focus");
-        selectTakeaway(card.dataset.id);
+        setLabMode("focus", { skipScrollAlign: true });
+        selectTakeaway(card.dataset.id, { fromScroll: false });
+        scrollToTakeawaySlot(card.dataset.id);
       };
     });
     tkOverviewGrid.querySelectorAll(".tk-card-fig").forEach((btn) => {
@@ -399,8 +462,12 @@
     });
   }
 
-  function setLabMode(mode) {
+  function setLabMode(mode, opts) {
+    const prevMode = labMode;
     labMode = mode;
+    const trackTopBefore = labScrollTrack ? labScrollTrack.getBoundingClientRect().top + window.scrollY : 0;
+    const wasPinned = labScrollTrack ? labScrollTrack.getBoundingClientRect().top < 64 : false;
+    if (labScrollTrack) labScrollTrack.classList.toggle("is-all-mode", mode === "all");
     $$("#lab-mode-toggle .seg-btn").forEach((x) => x.classList.toggle("active", x.dataset.mode === mode));
     requestAnimationFrame(() => syncSeg($("#lab-mode-toggle"), false));
     if (mode === "all") {
@@ -409,11 +476,18 @@
       tkNav.classList.add("is-muted");
       tkOverviewGrid.hidden = false;
       if (!tkOverviewGrid.children.length) renderOverviewGrid();
+      if (prevMode !== "all" && wasPinned && (!opts || !opts.skipScrollAlign)) {
+        window.scrollTo({ top: Math.max(0, trackTopBefore - 64), behavior: "instant" });
+      }
     } else {
       tkOverviewGrid.hidden = true;
       tkNav.classList.remove("is-muted");
       labShell.hidden = false;
       renderLabStage();
+      updateLabProgressUi(TK_IDS.indexOf(currentTk));
+      if (prevMode === "all" && (!opts || !opts.skipScrollAlign)) {
+        scrollToTakeawaySlot(currentTk, true);
+      }
     }
   }
   $$("#lab-mode-toggle .seg-btn").forEach((b) => {
@@ -428,9 +502,12 @@
     };
   });
 
-  function selectTakeaway(id) {
+  function selectTakeaway(id, opts) {
     currentTk = id;
     tkNav.querySelectorAll(".u-tab").forEach((b) => b.classList.toggle("active", b.dataset.id === id));
+    if (!opts || !opts.fromScroll) {
+      updateLabProgressUi(TK_IDS.indexOf(id));
+    }
     renderLabStage();
   }
 
@@ -531,9 +608,13 @@
   const rcState = { base: "shift", vlm: "frontier", tier: "semi" };
 
   function jumpToLab(tkId) {
-    setLabMode("focus");
-    selectTakeaway(tkId);
-    $("#lab").scrollIntoView({ behavior: "smooth" });
+    setLabMode("focus", { skipScrollAlign: true });
+    selectTakeaway(tkId, { fromScroll: false });
+    if (isStickyScrollyActive()) {
+      scrollToTakeawaySlot(tkId);
+    } else {
+      $("#lab").scrollIntoView({ behavior: "smooth" });
+    }
   }
 
   function renderRecipe() {

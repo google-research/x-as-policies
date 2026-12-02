@@ -359,44 +359,54 @@
     </div>
   </section>
 
-  <!-- ACT 3 (Pure Gallery White): SEVEN TAKEAWAYS LIVE VISUAL LAB -->
-  <section class="section band-white" id="lab">
-    <div class="container">
-      <div class="sec-head reveal">
-        <div class="sec-title-stack">
-          <h2>Seven takeaways, visualized live.</h2>
-          <p class="sec-lead">Interactive physics and control simulations distilled from 470,000+ rollouts.</p>
-        </div>
-        <div class="seg" id="lab-mode-toggle" role="tablist" aria-label="Takeaways display mode">
-          <button class="seg-btn active" data-mode="focus" type="button">Interactive lab</button>
-          <button class="seg-btn" data-mode="all" type="button">All seven</button>
-        </div>
-      </div>
-
-      <div class="underline-tabs reveal" id="tk-nav" role="tablist" aria-label="Seven study takeaways"></div>
-
-      <div class="lab-shell reveal" id="lab-shell">
-        <div class="lab-canvas-stage">
-          <div class="lab-topbar">
-            <div class="lab-title-group">
-              <span class="lab-id" id="lab-id">T1</span>
-              <h3 id="lab-title">Marked 2D sub-goals beat direct 3D poses</h3>
-              <span class="lab-metric" id="lab-metric">17.3% &rarr; 51.9%</span>
+  <!-- ACT 3 (Pure Gallery White): SEVEN TAKEAWAYS STICKY SCROLLYTELLING VISUAL LAB -->
+  <section class="section band-white lab-section" id="lab">
+    <div class="lab-scroll-track" id="lab-scroll-track">
+      <div class="lab-sticky-frame">
+        <div class="container">
+          <div class="sec-head reveal">
+            <div class="sec-title-stack">
+              <h2>Seven takeaways, visualized live.</h2>
+              <p class="sec-lead">Scroll down to step through T1 to T7, or click any pill directly.</p>
             </div>
-            <div class="seg seg-compact" id="lab-view-toggle" role="tablist" aria-label="Live visual or paper figure">
-              <button class="seg-btn active" data-view="sim" type="button">Live visual</button>
-              <button class="seg-btn" data-view="fig" type="button">Paper figure</button>
+            <div class="seg" id="lab-mode-toggle" role="tablist" aria-label="Takeaways display mode">
+              <button class="seg-btn active" data-mode="focus" type="button">Interactive lab</button>
+              <button class="seg-btn" data-mode="all" type="button">All seven</button>
             </div>
           </div>
 
-          <div class="lab-viewport" id="lab-viewport"></div>
-          <div class="lab-controls" id="lab-controls"></div>
+          <div class="tk-tabs-row reveal">
+            <div class="underline-tabs" id="tk-nav" role="tablist" aria-label="Seven study takeaways"></div>
+            <span class="tk-scroll-hint" id="tk-scroll-hint">Scroll &darr; 1 / 7</span>
+          </div>
+          <div class="tk-progress-rail reveal" id="tk-progress-rail" aria-hidden="true">
+            <span class="tk-progress-fill" id="tk-progress-fill"></span>
+          </div>
+
+          <div class="lab-shell reveal" id="lab-shell">
+            <div class="lab-canvas-stage">
+              <div class="lab-topbar">
+                <div class="lab-title-group">
+                  <span class="lab-id" id="lab-id">T1</span>
+                  <h3 id="lab-title">Marked 2D sub-goals beat direct 3D poses</h3>
+                  <span class="lab-metric" id="lab-metric">17.3% &rarr; 51.9%</span>
+                </div>
+                <div class="seg seg-compact" id="lab-view-toggle" role="tablist" aria-label="Live visual or paper figure">
+                  <button class="seg-btn active" data-view="sim" type="button">Live visual</button>
+                  <button class="seg-btn" data-view="fig" type="button">Paper figure</button>
+                </div>
+              </div>
+
+              <div class="lab-viewport" id="lab-viewport"></div>
+              <div class="lab-controls" id="lab-controls"></div>
+            </div>
+
+            <aside class="lab-spec-col" id="lab-rail" aria-live="polite"></aside>
+          </div>
+
+          <div class="tk-index-grid" id="tk-overview-grid" hidden></div>
         </div>
-
-        <aside class="lab-spec-col" id="lab-rail" aria-live="polite"></aside>
       </div>
-
-      <div class="tk-index-grid" id="tk-overview-grid" hidden></div>
     </div>
   </section>
 

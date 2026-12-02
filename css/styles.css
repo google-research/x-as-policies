@@ -1237,7 +1237,70 @@ img, video { display: block; max-width: 100%; }
 }
 .code-pre::-webkit-scrollbar { height: 0; width: 0; }
 
-/* Act 3: Borderless Apple Studio Sandbox (on Pure White Band) */
+/* Act 3: Sticky Scrollytelling Studio Sandbox (T1 -> T7 advances cleanly on scroll) */
+.lab-section {
+  padding: 0;
+}
+.lab-scroll-track {
+  position: relative;
+  min-height: 440vh;
+}
+.lab-sticky-frame {
+  position: sticky;
+  top: 64px;
+  padding: 36px 0 44px;
+}
+.lab-scroll-track.is-all-mode {
+  min-height: auto;
+}
+.lab-scroll-track.is-all-mode .lab-sticky-frame {
+  position: static;
+  padding: 88px 0;
+}
+.lab-section .sec-head {
+  margin-bottom: 22px;
+}
+.tk-tabs-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px 18px;
+  margin-bottom: 12px;
+}
+.tk-tabs-row .underline-tabs {
+  margin-bottom: 0;
+}
+.tk-scroll-hint {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink-subtle);
+  white-space: nowrap;
+}
+.tk-progress-rail {
+  width: 100%;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--tray-bg);
+  overflow: hidden;
+  margin-bottom: 20px;
+}
+.tk-progress-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent), var(--teal));
+  transform-origin: left center;
+  transform: scaleX(0.1428);
+  transition: transform 120ms linear;
+}
+.lab-scroll-track.is-all-mode .tk-scroll-hint,
+.lab-scroll-track.is-all-mode .tk-progress-rail {
+  display: none;
+}
+
 .lab-shell[hidden], .tk-index-grid[hidden] { display: none; }
 
 .lab-shell {
@@ -1958,6 +2021,11 @@ table.data-table td.best { font-weight: 700; color: var(--accent); }
 
 /* Responsive */
 .hero-grid > *, .arch-stage > *, .lab-shell > *, .start-grid > *, .recipe-body > * { min-width: 0; }
+@media (max-width: 980px), (max-height: 679px) {
+  .lab-scroll-track { min-height: auto; }
+  .lab-sticky-frame { position: static; padding: 72px 0; }
+  .tk-scroll-hint, .tk-progress-rail { display: none; }
+}
 @media (max-width: 980px) {
   .hero-grid, .arch-stage, .lab-shell, .start-grid, .recipe-body { grid-template-columns: 1fr; }
   .hero-spec-band { grid-template-columns: 1fr; gap: 16px; padding: 18px 20px; }
