@@ -495,7 +495,7 @@ img, video { display: block; max-width: 100%; }
   font-size: 0.82rem;
   font-weight: 500;
   color: var(--ink-muted);
-  margin-bottom: 24px;
+  margin-bottom: 10px;
 }
 .affil-item {
   display: inline-flex;
@@ -517,6 +517,29 @@ img, video { display: block; max-width: 100%; }
 }
 .affil-logo-sq {
   border-radius: 3.5px;
+}
+.author-note {
+  margin: 0 0 22px;
+  font-size: 0.79rem;
+  line-height: 1.5;
+  color: var(--ink-subtle);
+  overflow-wrap: anywhere;
+}
+.author-note sup {
+  font-size: 0.68rem;
+  margin-right: 2px;
+  color: var(--ink-muted);
+}
+.author-note a {
+  color: var(--ink-muted);
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 2px;
+  transition: color var(--t-fast) var(--ease), text-decoration-color var(--t-fast) var(--ease);
+}
+.author-note a:hover {
+  color: var(--accent);
+  text-decoration-color: var(--accent);
 }
 
 .cta-row {
