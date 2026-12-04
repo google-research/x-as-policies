@@ -14,8 +14,6 @@
 &nbsp;
 [![Web Docs](https://img.shields.io/badge/Web_Docs-2563EB?style=for-the-badge&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik00IDE5LjVBMi41IDIuNSAwIDAgMSA2LjUgMTdIMjAiLz48cGF0aCBkPSJNNi41IDJIMjB2MjBINi41QTIuNSAyLjUgMCAwIDEgNCAxOS41di0xNUEyLjUgMi41IDAgMCAxIDYuNSAyeiIvPjwvc3ZnPg%3D%3D)](https://google-research.github.io/x-as-policies/docs/)
 
-🌐 [Project Page](https://google-research.github.io/x-as-policies/) · 📄 [arXiv](https://arxiv.org/abs/2611.34778) · 🤗 [HF Dataset](https://huggingface.co/datasets/yuxianglai117/x-as-policies) · 📖 [Web Docs](https://google-research.github.io/x-as-policies/docs/)
-
 <sub>🚀 [Quickstart](#-quickstart) · 🤗 [Released Logs & Policies](#-2-verify--replay-released-policies-and-logs) · 🧩 [Architecture](#-architecture--program-contract) · 📚 [Documentation](#-documentation) · 📝 [Citation](#-citation)</sub>
 
 </div>
