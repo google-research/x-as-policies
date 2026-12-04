@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://google-research.github.io/x-as-policies/sitemap.xml

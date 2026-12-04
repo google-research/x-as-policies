@@ -102,7 +102,7 @@
     "pageTitle": "Benchmarks & Protocols",
     "id": "",
     "heading": "",
-    "text": "Ten benchmarks behind one interface ( x_harness/benchmarks/base.py ): xharness list prints the table below; xharness doctor <name says what a benchmark needs on your machine. <!-- benchmarks:begin -- mock Mock tabletop (built in) point gripper pure numpy 3 / \u2013 10 / 20 Verified (CPU) robomme RoboMME Franka Panda SAPIEN (ManiSkill) 14 / 16 5 / 20 Adapter ready (needs external sim) libero LIBERO / LIBERO-PRO Franka Panda robosuite + MuJoCo 8 / 40 5 / 20 Adapter ready (needs external sim) maniskill ManiSkill3 Franka Panda SAPIEN 3 8 / 14 5 / 20 Adapter ready (needs external sim) robotwin RoboTwin 2.0 two-arm aloha-agilex SAPIEN 3 8 / 50 5 / 20 Ad"
+    "text": "Ten benchmarks behind one interface ( x_harness/benchmarks/base.py ): xharness list prints the table below; xharness doctor <name says what a benchmark needs on your machine. <!-- benchmarks:begin -- mock Mock tabletop (built in) point gripper pure numpy 3 / \u2013 10 / 20 Verified (CPU) robomme RoboMME Franka Panda SAPIEN (ManiSkill) 14 / 16 5 / 20 Adapter ready (needs external sim) libero LIBERO / LIBERO-PRO Franka Panda robosuite + MuJoCo 40 / 40 5 / 20 Adapter ready (needs external sim) maniskill ManiSkill3 Franka Panda SAPIEN 3 14 / 14 5 / 20 Adapter ready (needs external sim) robotwin RoboTwin 2.0 two-arm aloha-agilex SAPIEN 3 50 / 50 5 / 20"
   },
   {
     "page": "benchmarks.html",
@@ -173,6 +173,41 @@
     "id": "adding-a-benchmark",
     "heading": "Adding a benchmark",
     "text": "Copy x_harness/benchmarks/ template/ and follow playbook 3.1 in AGENT_HANDOFF.md, or read examples/05_new_benchmark_demo.py for a complete one-file benchmark."
+  },
+  {
+    "page": "released-artifacts.html",
+    "pageTitle": "Released Policies & Logs",
+    "id": "",
+    "heading": "",
+    "text": "The companion Hugging Face Dataset yuxianglai117/x-as-policies ( https://huggingface.co/datasets/yuxianglai117/x-as-policies ) releases the evolved policy programs and per-episode simulation rollout logs backing our technical report (470,000+ core study rollouts across 8 simulation benchmarks, 4,025 cell-level configurations, Study 1\u20137 summary tables, and SHA-256 checksum manifests). This repository ( google-research/x-as-policies ) provides the harness runtime, benchmark adapters, and two CPU-ready CLI scripts to verify logs offline and replay released policies: scripts/verify_released_logs.py : verify SHA256SUMS.txt / MANIFEST.json , reconc"
+  },
+  {
+    "page": "released-artifacts.html",
+    "pageTitle": "Released Policies & Logs",
+    "id": "2-browse-and-dry-run-a-released-policy-on-cpu-zero-simulator",
+    "heading": "2. Browse and dry-run a released policy on CPU (zero simulator)",
+    "text": "If you prefer fetching on demand from Hugging Face Hub without downloading the full dataset first, replace --local-dir ./x-as-policies with --hf-repo yuxianglai117/x-as-policies (or export XHARNESS_HF_REPO=yuxianglai117/x-as-policies )."
+  },
+  {
+    "page": "released-artifacts.html",
+    "pageTitle": "Released Policies & Logs",
+    "id": "3-run-a-live-simulator-replay",
+    "heading": "3. Run a live simulator replay",
+    "text": "Once the target simulator, perception server, and base policy server are running: At completion, the script prints the live measured success rate alongside the reported_sr recorded in programs/manifest.json ."
+  },
+  {
+    "page": "released-artifacts.html",
+    "pageTitle": "Released Policies & Logs",
+    "id": "per-benchmark-replay-recipes",
+    "heading": "Per-Benchmark Replay Recipes",
+    "text": "Every adapted benchmark below has its task table, action contract, scene-graph filter, and prompt facts shipped in x_harness/benchmarks/<name / . See docs/benchmarks.md for simulator installation details and docs/policies_and_tools.md for the 15 base-policy checkpoints and transports. robomme 14 / 16 ROBOMME_POLICY_ROOT , XHARNESS_POLICY_URL , XHARNESS_PERCEPTION_URL MME-VLA sub-goal WebSocket server (from RoboMME checkout) python scripts/serve_perception.py --port 8010 14 Panda gripper tasks adapted; the 2 stick tasks ( PatternLock , RouteStick ) are archival only libero 40 / 40 XHARNESS_POLICY_URL , XHARNESS_PERCEPTION_URL openpi pi05_liber"
+  },
+  {
+    "page": "released-artifacts.html",
+    "pageTitle": "Released Policies & Logs",
+    "id": "compatibility-scope-notes",
+    "heading": "Compatibility & Scope Notes",
+    "text": "Runnable vs. archival program interfaces ( interface_version ): harness_program_v1 : standard 3-method class Program ( set_task , get_action , update_step ) compatible directly with ProgramHost and the shipped x_harness adapters (over 86% of released programs). skill_program_v1 : RoboCasa365 / RoboDojo multi-VLM skill-pool candidates subclassing SkillProgram (require the external skill-pool runtime rather than the standalone single-file ProgramHost ). legacy_robomme_tracker : early RoboMME perception-tracker studies preserved for transparency with inline compatibility shims (not directly runnable under class Program ). scripts/replay_released"
   },
   {
     "page": "policies-and-tools.html",
@@ -249,7 +284,7 @@
     "pageTitle": "Results & 7 Takeaways",
     "id": "",
     "heading": "",
-    "text": "All numbers below are generated directly from results/paper_tables.json via python scripts/render_tables.py --write (and verified by tests/test_release_hygiene.py )."
+    "text": "All numbers below are generated directly from results/paper_tables.json via python scripts/render_tables.py --write (and verified by tests/test_release_hygiene.py ). To verify the full released rollout log archive offline on CPU against these tables, run scripts/verify_released_logs.py (see docs/released_artifacts.md)."
   },
   {
     "page": "results.html",
@@ -291,7 +326,7 @@
     "pageTitle": "Results & 7 Takeaways",
     "id": "scope-and-limitations",
     "heading": "Scope and limitations",
-    "text": "External simulator adapters require local verification. Only mock executes end-to-end inside this repository's CPU test suite. For the seven simulator adapters, action contracts, scene graphs, prompt facts, and adapter wiring are covered by tests; run one task with the policy-alone wrapper on your simulator machine before large evaluations. Subset task tables & excluded archive. Shipped task tables are subsets for most suites, and the full archive of evaluated paper programs and rollout logs is not included\u2014reproducing full Table 2 numbers requires installing the simulators, checkpoints, and running evolution. RoboDojo is a specification. Rob"
+    "text": "External simulator adapters require local verification. Only mock executes end-to-end inside this repository's CPU test suite. For the seven simulator adapters, action contracts, scene graphs, prompt facts, and adapter wiring are covered by tests; run one task with the policy-alone wrapper on your simulator machine before large evaluations. Full task tables & companion artifact dataset. Shipped task tables cover all evaluated tasks for LIBERO (40/40), ManiSkill3 (14/14), RoboTwin 2.0 (50/50), RoboCasa365 (50/50), SimplerEnv (6/6), and VLABench (50/49), plus 14/16 gripper tasks for RoboMME. The full archive of evolved programs and rollout logs"
   },
   {
     "page": "extending.html",

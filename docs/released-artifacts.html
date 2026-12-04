@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Released Policies &amp; Rollout Logs — X-Harness Docs</title>
+  <meta name="description" content="Verify released rollout logs offline on CPU and dry-run or replay evolved policies from yuxianglai117/x-as-policies on Hugging Face." />
+  <link rel="canonical" href="https://google-research.github.io/x-as-policies/docs/released-artifacts.html" />
+  <link rel="icon" type="image/svg+xml" href="../assets/logos/x-harness-mark.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="docs.css" />
+  <script>
+    try {
+      var t = localStorage.getItem("xh-theme");
+      if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t);
+    } catch (e) {}
+  </script>
+</head>
+<body>
+
+<header class="docs-topbar">
+  <div class="docs-topbar-inner">
+    <div class="docs-top-left">
+      <button class="mobile-menu-btn" id="mobile-menu-btn" type="button" aria-label="Toggle navigation">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <a class="docs-brand" href="../">
+        <span class="docs-brand-mark"><svg viewBox="0 0 40 40" width="26" height="26" aria-hidden="true">
+  <rect width="40" height="40" rx="10" fill="#1D1D1F"/>
+  <g>
+    <rect x="6.2" y="29.8" width="7.6" height="3.0" rx="1.3" fill="#4DA3FF"/>
+    <line x1="10.0" y1="29.6" x2="26.6" y2="13.0" stroke="#4DA3FF" stroke-width="3.2" stroke-linecap="round"/>
+    <g transform="translate(27.4,12.2) rotate(45)">
+      <rect x="-2.7" y="-1.3" width="5.4" height="2.4" rx="0.9" fill="#4DA3FF"/>
+      <path d="M -2.2 -1.2 L -3.3 -4.5 L -1.4 -6.8" fill="none" stroke="#4DA3FF" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M 2.2 -1.2 L 3.3 -4.5 L 1.4 -6.8" fill="none" stroke="#4DA3FF" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <circle cx="15.0" cy="24.6" r="2.0" fill="#1D1D1F" stroke="#4DA3FF" stroke-width="1.45"/>
+  </g>
+  <g>
+    <rect x="26.2" y="29.8" width="7.6" height="3.0" rx="1.3" fill="#FFFFFF"/>
+    <line x1="23.6" y1="23.6" x2="16.4" y2="16.4" stroke="#1D1D1F" stroke-width="6.0" stroke-linecap="round"/>
+    <line x1="30.0" y1="29.6" x2="13.4" y2="13.0" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round"/>
+    <g transform="translate(12.6,12.2) rotate(-45)">
+      <rect x="-2.7" y="-1.3" width="5.4" height="2.4" rx="0.9" fill="#FFFFFF"/>
+      <path d="M -2.2 -1.2 L -3.3 -4.5 L -1.4 -6.8" fill="none" stroke="#FFFFFF" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M 2.2 -1.2 L 3.3 -4.5 L 1.4 -6.8" fill="none" stroke="#FFFFFF" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <circle cx="25.0" cy="24.6" r="2.0" fill="#1D1D1F" stroke="#FFFFFF" stroke-width="1.45"/>
+  </g>
+</svg></span>
+        <span class="docs-brand-name">X-Harness</span>
+      </a>
+      <span class="docs-slash" aria-hidden="true">/</span>
+      <a class="docs-crumb" href="index.html">Docs</a>
+    </div>
+
+    <div class="docs-top-right">
+      <button class="search-trigger" id="search-trigger" type="button" aria-label="Search documentation">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <span class="search-placeholder">Search docs...</span>
+        <kbd>Ctrl K</kbd>
+      </button>
+      <a class="top-pill" href="../">Project Page</a>
+      <a class="top-pill" href="https://arxiv.org/pdf/2611.34778" target="_blank" rel="noopener">arXiv PDF</a>
+      <a class="top-pill" href="https://huggingface.co/datasets/yuxianglai117/x-as-policies" target="_blank" rel="noopener">HF Dataset</a>
+      <a class="top-pill" href="https://github.com/google-research/x-as-policies" target="_blank" rel="noopener">GitHub</a>
+      <button class="theme-btn" id="docs-theme-toggle" type="button" aria-label="Toggle theme">Dark</button>
+    </div>
+  </div>
+</header>
+
+<div class="docs-shell">
+  <aside class="docs-sidebar" id="docs-sidebar" aria-label="Documentation navigation">
+    <nav class="side-nav">
+      <div class="side-group"><div class="side-group-lbl">Get Started</div>
+<a class="side-link" href="index.html">Overview &amp; Quickstart</a>
+<a class="side-link" href="human-guide.html">Human Guide (15 min)</a>
+</div>
+<div class="side-group"><div class="side-group-lbl">Run &amp; Configure</div>
+<a class="side-link" href="benchmarks.html">Benchmarks &amp; Protocols</a>
+<a class="side-link is-active" href="released-artifacts.html">Released Policies &amp; Logs</a>
+<a class="side-link" href="policies-and-tools.html">Policies, VLMs &amp; Tools</a>
+<a class="side-link" href="results.html">Results &amp; 7 Takeaways</a>
+</div>
+<div class="side-group"><div class="side-group-lbl">Extend &amp; AI Agents</div>
+<a class="side-link" href="extending.html">Extending X-Harness</a>
+<a class="side-link" href="agents.html">AI Agents &amp; Skill</a>
+</div>
+    </nav>
+    <div class="side-foot">
+      <a class="side-back-card" href="../#lab">
+        <span class="side-back-lbl">Interactive Visual Lab</span>
+        <strong>Explore 6 layers &amp; 7 takeaways &rarr;</strong>
+      </a>
+    </div>
+  </aside>
+
+  <main class="docs-main">
+    <article class="docs-article">
+      <header class="article-head">
+        <div class="article-meta-row">
+          <span class="article-eyebrow">Run &amp; Configure</span>
+          <a class="doc-src-link" href="https://github.com/google-research/x-as-policies/blob/main/docs/released_artifacts.md" target="_blank" rel="noopener">View source on GitHub &#8599;</a>
+        </div>
+        <h1>Released Policies &amp; Rollout Logs</h1>
+        <p class="article-lead">Verify released rollout logs offline on CPU and dry-run or replay evolved policies from yuxianglai117/x-as-policies on Hugging Face.</p>
+      </header>
+      <div class="article-body">
+        <p>The companion Hugging Face Dataset <strong><a href="https://huggingface.co/datasets/yuxianglai117/x-as-policies" target="_blank" rel="noopener">yuxianglai117/x-as-policies <span class="ext-arrow" aria-hidden="true">&#8599;</span></a></strong> (<code>https://huggingface.co/datasets/yuxianglai117/x-as-policies</code>) releases the evolved policy programs and per-episode simulation rollout logs backing our technical report (470,000+ core study rollouts across 8 simulation benchmarks, 4,025 cell-level configurations, Study 1–7 summary tables, and SHA-256 checksum manifests). This repository (<code>google-research/x-as-policies</code>) provides the harness runtime, benchmark adapters, and two CPU-ready CLI scripts to verify logs offline and replay released policies:</p>
+<ul><li><a href="https://github.com/google-research/x-as-policies/blob/main/scripts/verify_released_logs.py" target="_blank" rel="noopener"><code>scripts/verify_released_logs.py</code> <span class="ext-arrow" aria-hidden="true">&#8599;</span></a>: verify <code>SHA256SUMS.txt</code> / <code>MANIFEST.json</code>, reconcile totals against <a href="https://github.com/google-research/x-as-policies/blob/main/results/paper_tables.json" target="_blank" rel="noopener"><code>results/paper_tables.json</code> <span class="ext-arrow" aria-hidden="true">&#8599;</span></a>, and query cell summaries or per-episode rollout logs on CPU (no simulator needed).</li><li><a href="https://github.com/google-research/x-as-policies/blob/main/scripts/replay_released_policy.py" target="_blank" rel="noopener"><code>scripts/replay_released_policy.py</code> <span class="ext-arrow" aria-hidden="true">&#8599;</span></a>: browse <code>programs/manifest.json</code>, verify per-file SHA-256 integrity, dry-run preflight checks on CPU, and execute live replays with HTML replay export.</li></ul>
+<p>Both scripts work with a local downloaded dataset directory (<code>--local-dir ./x-as-policies</code>, pure stdlib + NumPy for JSON/JSONL.gz and policy replay; optional <code>pyarrow</code> for scanning Parquet shards directly) or directly against Hugging Face Hub (<code>--hf-repo yuxianglai117/x-as-policies</code> or <code>XHARNESS_HF_REPO=yuxianglai117/x-as-policies</code>, lazily importing optional <code>huggingface_hub</code>).</p>
+<hr />
+<h2 id="quickstart"><a class="anchor-link" href="#quickstart" aria-label="Link to Quickstart">#</a>Quickstart</h2>
+<h3 id="1-download-verify-rollout-logs-on-cpu-30-seconds-zero-simulator"><a class="anchor-link" href="#1-download-verify-rollout-logs-on-cpu-30-seconds-zero-simulator" aria-label="Link to 1. Download &amp; verify rollout logs on CPU (30 seconds, zero simulator)">#</a>1. Download &amp; verify rollout logs on CPU (30 seconds, zero simulator)</h3>
+<div class="doc-code"><div class="doc-code-bar"><span class="doc-code-lang">bash</span><button class="doc-copy-btn" type="button">Copy</button></div><pre><code># Optional extras for Parquet inspection and direct HF Hub downloads:
+# pip install pyarrow huggingface_hub
+
+# Download the dataset locally from https://huggingface.co/datasets/yuxianglai117/x-as-policies
+hf download yuxianglai117/x-as-policies --repo-type dataset --local-dir ./x-as-policies
+
+# Verify SHA-256 checksums and print the benchmark summary reconciled against results/paper_tables.json
+python scripts/verify_released_logs.py --local-dir ./x-as-policies --check-integrity --summary
+
+# Query cell summaries and sample episode records for a benchmark, task, or VLM
+python scripts/verify_released_logs.py --local-dir ./x-as-policies \
+  --query --benchmark libero --task libero_10_t1 --model claude-opus-5.5 --limit 10</code></pre></div>
+<h3 id="2-browse-and-dry-run-a-released-policy-on-cpu-zero-simulator"><a class="anchor-link" href="#2-browse-and-dry-run-a-released-policy-on-cpu-zero-simulator" aria-label="Link to 2. Browse and dry-run a released policy on CPU (zero simulator)">#</a>2. Browse and dry-run a released policy on CPU (zero simulator)</h3>
+<div class="doc-code"><div class="doc-code-bar"><span class="doc-code-lang">bash</span><button class="doc-copy-btn" type="button">Copy</button></div><pre><code># List runnable evolved policies for a benchmark
+python scripts/replay_released_policy.py --local-dir ./x-as-policies \
+  --list --benchmark libero --model claude-opus-5.5 --runnable-only
+
+# Verify SHA-256, Python AST, class Program contract, task lookup, and print runnable commands
+python scripts/replay_released_policy.py --local-dir ./x-as-policies \
+  --program-id &lt;program_id&gt; --dry-run</code></pre></div>
+<p>If you prefer fetching on demand from Hugging Face Hub without downloading the full dataset first, replace <code>--local-dir ./x-as-policies</code> with <code>--hf-repo yuxianglai117/x-as-policies</code> (or <code>export XHARNESS_HF_REPO=yuxianglai117/x-as-policies</code>).</p>
+<h3 id="3-run-a-live-simulator-replay"><a class="anchor-link" href="#3-run-a-live-simulator-replay" aria-label="Link to 3. Run a live simulator replay">#</a>3. Run a live simulator replay</h3>
+<p>Once the target simulator, perception server, and base policy server are running:</p>
+<div class="doc-code"><div class="doc-code-bar"><span class="doc-code-lang">bash</span><button class="doc-copy-btn" type="button">Copy</button></div><pre><code># Training split (default)
+python scripts/replay_released_policy.py --local-dir ./x-as-policies \
+  --program-id &lt;program_id&gt; --split train --seeds 1000,1001,1002 --html-replay replay_train.html
+
+# Held-out test split (requires --allow-test; preserves split-guard logging)
+python scripts/replay_released_policy.py --local-dir ./x-as-policies \
+  --program-id &lt;program_id&gt; --split test --allow-test --seeds 0,1,2 \
+  --test-log test_access.jsonl --html-replay replay_test.html</code></pre></div>
+<p>At completion, the script prints the live measured success rate alongside the <code>reported_sr</code> recorded in <code>programs/manifest.json</code>.</p>
+<hr />
+<h2 id="per-benchmark-replay-recipes"><a class="anchor-link" href="#per-benchmark-replay-recipes" aria-label="Link to Per-Benchmark Replay Recipes">#</a>Per-Benchmark Replay Recipes</h2>
+<p>Every adapted benchmark below has its task table, action contract, scene-graph filter, and prompt facts shipped in <code>x_harness/benchmarks/&lt;name&gt;/</code>. See <a href="benchmarks.html">docs/benchmarks.md</a> for simulator installation details and <a href="policies-and-tools.html">docs/policies_and_tools.md</a> for the 15 base-policy checkpoints and transports.</p>
+<div class="doc-table-wrap"><table class="doc-table"><thead><tr><th>Benchmark</th><th>Tasks shipped / paper</th><th>Required env vars</th><th>Base policy server</th><th>Perception server</th><th>Replay notes</th></tr></thead><tbody><tr><td><code>robomme</code></td><td>14 / 16</td><td><code>ROBOMME_POLICY_ROOT</code>, <code>XHARNESS_POLICY_URL</code>, <code>XHARNESS_PERCEPTION_URL</code></td><td>MME-VLA sub-goal WebSocket server (from RoboMME checkout)</td><td><code>python scripts/serve_perception.py --port 8010</code></td><td>14 Panda gripper tasks adapted; the 2 stick tasks (<code>PatternLock</code>, <code>RouteStick</code>) are archival only</td></tr><tr><td><code>libero</code></td><td>40 / 40</td><td><code>XHARNESS_POLICY_URL</code>, <code>XHARNESS_PERCEPTION_URL</code></td><td>openpi <code>pi05_libero</code> server (or HTTP adapter via <code>scripts/serve_policy.py</code>)</td><td><code>python scripts/serve_perception.py --port 8010</code></td><td>Pass `--condition std \</td><td>object \</td><td>swap \</td><td>lan \</td><td>task` for LIBERO-PRO shifts</td></tr><tr><td><code>maniskill</code></td><td>14 / 14</td><td><code>XHARNESS_PERCEPTION_URL</code></td><td>None (primitives only)</td><td><code>python scripts/serve_perception.py --port 8010</code></td><td>No policy server required; runs purely with perception tools and motion primitives</td></tr><tr><td><code>robotwin</code></td><td>50 / 50</td><td><code>ROBOTWIN_ROOT</code>, <code>XHARNESS_POLICY_URL</code>, <code>XHARNESS_PERCEPTION_URL</code></td><td><code>pi05_robotwin</code> server (<code>x_harness/benchmarks/robotwin/vla_server.py</code> or <code>scripts/serve_policy.py</code>)</td><td><code>python scripts/serve_perception.py --port 8010</code></td><td>Two-arm <code>aloha-agilex</code>; CuRobo + RoboTwin assets required under <code>ROBOTWIN_ROOT</code></td></tr><tr><td><code>robocasa</code></td><td>50 / 50</td><td><code>XHARNESS_POLICY_URL</code>, <code>XHARNESS_PERCEPTION_URL</code></td><td><code>pi05_robocasa</code> / <code>Awomo-0.5I</code> server (<code>x_harness/benchmarks/robocasa/vla_server.py</code> or <code>scripts/serve_policy.py</code>)</td><td><code>python scripts/serve_perception.py --port 8010</code></td><td>All 37 fixed-base + 13 mobile-base tasks indexed; shipped adapter keeps the mobile base fixed</td></tr><tr><td><code>simpler</code></td><td>6 / 6</td><td><code>XHARNESS_POLICY_URL</code>, <code>XHARNESS_PERCEPTION_URL</code></td><td><code>pi0</code> SimplerEnv Bridge / Google-robot server</td><td><code>python scripts/serve_perception.py --port 8010</code></td><td>4 WidowX Bridge tasks + 2 Google-robot tasks</td></tr><tr><td><code>vlabench</code></td><td>50 / 49</td><td><code>VLABENCH_ROOT</code>, <code>XHARNESS_POLICY_URL</code>, <code>XHARNESS_PERCEPTION_URL</code></td><td><code>pi05_vlabench</code> server</td><td><code>python scripts/serve_perception.py --port 8010</code></td><td>5 tracks x 10 tasks (49 scored in Table 2 plus <code>t2_insert_flower</code>)</td></tr><tr><td><code>robodojo</code></td><td>0 / 42 (<code>STATUS_SPEC</code>)</td><td>External Isaac Sim stack</td><td>External stack (<code>pi0.5</code>, <code>DM0.5</code>, <code>Awomo-0.5I</code>, <code>WALL-OSS-1.0-lite</code>)</td><td>External stack</td><td>Not runnable directly from <code>x_harness</code>; bind <code>ProgramHost</code> inside your RoboDojo stack (see <a href="benchmarks.html#robodojo">docs/benchmarks.md#robodojo</a>)</td></tr></tbody></table></div>
+<h3 id="example-per-benchmark-commands"><a class="anchor-link" href="#example-per-benchmark-commands" aria-label="Link to Example per-benchmark commands">#</a>Example per-benchmark commands</h3>
+<div class="doc-code"><div class="doc-code-bar"><span class="doc-code-lang">bash</span><button class="doc-copy-btn" type="button">Copy</button></div><pre><code># Shared perception server (one terminal, GPU)
+python scripts/serve_perception.py --host 127.0.0.1 --port 8010
+export XHARNESS_PERCEPTION_URL=http://127.0.0.1:8010
+
+# Optional Python policy HTTP server wrapper (for custom or mock Python policies)
+python scripts/serve_policy.py --policy mock --host 127.0.0.1 --port 8000
+
+# 1. RoboMME (requires ROBOMME_POLICY_ROOT and MME-VLA sub-goal server)
+export ROBOMME_POLICY_ROOT=/path/to/robomme_policy_learning
+export XHARNESS_POLICY_URL=ws://127.0.0.1:8000
+python scripts/replay_released_policy.py --local-dir ./x-as-policies \
+  --program-id &lt;robomme_program_id&gt; --split test --allow-test --seeds 0,1,2
+
+# 2. LIBERO / LIBERO-PRO (choose shift via --condition)
+export XHARNESS_POLICY_URL=ws://127.0.0.1:8000
+python scripts/replay_released_policy.py --local-dir ./x-as-policies \
+  --program-id &lt;libero_program_id&gt; --condition swap --split test --allow-test --seeds 0,1,2
+
+# 3. ManiSkill3 (primitives only — no policy server needed)
+python scripts/replay_released_policy.py --local-dir ./x-as-policies \
+  --program-id &lt;maniskill_program_id&gt; --split test --allow-test --seeds 0,1,2
+
+# 4. RoboTwin 2.0 (requires ROBOTWIN_ROOT + CuRobo + pi05_robotwin server)
+export ROBOTWIN_ROOT=/path/to/RoboTwin
+export XHARNESS_POLICY_URL=http://127.0.0.1:8000
+python scripts/replay_released_policy.py --local-dir ./x-as-policies \
+  --program-id &lt;robotwin_program_id&gt; --split test --allow-test --seeds 0,1,2
+
+# 5. RoboCasa365 (fixed-base adapter; pi05_robocasa or Awomo-0.5I server)
+export XHARNESS_POLICY_URL=http://127.0.0.1:8000
+python scripts/replay_released_policy.py --local-dir ./x-as-policies \
+  --program-id &lt;robocasa_program_id&gt; --split test --allow-test --seeds 0,1,2
+
+# 6. SimplerEnv (WidowX Bridge or Google robot pi0 server)
+export XHARNESS_POLICY_URL=http://127.0.0.1:8000
+python scripts/replay_released_policy.py --local-dir ./x-as-policies \
+  --program-id &lt;simpler_program_id&gt; --split test --allow-test --seeds 0,1,2
+
+# 7. VLABench (requires VLABENCH_ROOT + pi05_vlabench server)
+export VLABENCH_ROOT=/path/to/VLABench
+export XHARNESS_POLICY_URL=http://127.0.0.1:8000
+python scripts/replay_released_policy.py --local-dir ./x-as-policies \
+  --program-id &lt;vlabench_program_id&gt; --split test --allow-test --seeds 0,1,2</code></pre></div>
+<hr />
+<h2 id="compatibility-scope-notes"><a class="anchor-link" href="#compatibility-scope-notes" aria-label="Link to Compatibility &amp; Scope Notes">#</a>Compatibility &amp; Scope Notes</h2>
+<ul><li><strong>Runnable vs. archival program interfaces (<code>interface_version</code>):</strong></li><li><code>harness_program_v1</code>: standard 3-method <code>class Program</code> (<code>set_task</code>, <code>get_action</code>, <code>update_step</code>) compatible directly with <code>ProgramHost</code> and the shipped <code>x_harness</code> adapters (over 86% of released programs).</li><li><code>skill_program_v1</code>: RoboCasa365 / RoboDojo multi-VLM skill-pool candidates subclassing <code>SkillProgram</code> (require the external skill-pool runtime rather than the standalone single-file <code>ProgramHost</code>).</li><li><code>legacy_robomme_tracker</code>: early RoboMME perception-tracker studies preserved for transparency with inline compatibility shims (not directly runnable under <code>class Program</code>).</li><li><code>scripts/replay_released_policy.py</code> checks <code>interface_version</code> before execution and exits cleanly with an explicit explanation for archival entries.</li><li><strong>RoboMME stick tasks:</strong> <code>PatternLock</code> and <code>RouteStick</code> use <code>panda_stick</code> without a gripper and are not adapted in <code>x_harness/benchmarks/robomme/env.py</code>; their released programs and logs remain verifiable via <code>verify_released_logs.py</code> and inspectable as source code.</li><li><strong>RoboCasa365 mobile-base tasks:</strong> All 50 tasks are registered in <code>x_harness/benchmarks/robocasa/tasks.py</code> (37 fixed-base + 13 marked <code>mobile_base=True</code>). The shipped RoboCasa365 adapter keeps the mobile base fixed; replaying the 13 mobile-base tasks to full paper performance requires enabling mobile-base navigation controls in the simulator runtime.</li><li><strong>RoboDojo:</strong> Remains a contract and seed-protocol specification (<code>STATUS_SPEC</code>). Its 42 tasks' evolved programs and rollout logs are included in the Hugging Face dataset for inspection and external-stack integration; see <a href="benchmarks.html#robodojo">docs/benchmarks.md#robodojo</a> and <code>x_harness/benchmarks/robodojo/env.py</code>.</li><li><strong>Simulation-only dataset scope:</strong> The Hugging Face release covers the 8 simulation benchmarks only. Raw physical YAM robot recordings, hardware bridge configs, and checkpoints are excluded from the public dataset; offline replay of held-out Real YAM recordings is documented separately in <a href="benchmarks.html#real-yam">docs/benchmarks.md#real-yam</a>.</li><li><strong>Safety boundary:</strong> Released model-written programs are verified by SHA-256 and audited by <code>ProgramHost</code>, which catches accidental/buggy code but is not an OS sandbox. Run untrusted or modified programs inside an isolated container.</li></ul>
+      </div>
+      <nav class="docs-pager" aria-label="Page navigation">
+        <a class="pager-btn pager-prev" href="benchmarks.html"><span class="pager-dir">&larr; Previous</span><strong>Benchmarks &amp; Protocols</strong></a>
+        <a class="pager-btn pager-next" href="policies-and-tools.html"><span class="pager-dir">Next &rarr;</span><strong>Policies, VLMs &amp; Tools</strong></a>
+      </nav>
+    </article>
+  </main>
+
+  <aside class="docs-toc" aria-label="On this page">
+    <div class="toc-inner">
+      <div class="toc-heading">On this page</div>
+      <nav class="toc-links" id="toc-links">
+        <a class="toc-link lvl-2" href="#quickstart">Quickstart</a>
+<a class="toc-link lvl-3" href="#1-download-verify-rollout-logs-on-cpu-30-seconds-zero-simulator">1. Download &amp; verify rollout logs on CPU (30 seconds, zero simulator)</a>
+<a class="toc-link lvl-3" href="#2-browse-and-dry-run-a-released-policy-on-cpu-zero-simulator">2. Browse and dry-run a released policy on CPU (zero simulator)</a>
+<a class="toc-link lvl-3" href="#3-run-a-live-simulator-replay">3. Run a live simulator replay</a>
+<a class="toc-link lvl-2" href="#per-benchmark-replay-recipes">Per-Benchmark Replay Recipes</a>
+<a class="toc-link lvl-3" href="#example-per-benchmark-commands">Example per-benchmark commands</a>
+<a class="toc-link lvl-2" href="#compatibility-scope-notes">Compatibility &amp; Scope Notes</a>
+      </nav>
+    </div>
+  </aside>
+</div>
+
+<div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+
+<!-- Instant Search Modal (Ctrl+K / Cmd+K) -->
+<div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-label="Search documentation" hidden>
+  <div class="search-dialog">
+    <div class="search-input-row">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input id="search-input" type="search" placeholder="Search guides, CLI flags, benchmarks, invariants..." autocomplete="off" spellcheck="false" />
+      <kbd>Esc</kbd>
+    </div>
+    <div class="search-results" id="search-results"></div>
+    <div class="search-foot">
+      <span><kbd>&uarr;</kbd><kbd>&darr;</kbd> Navigate</span>
+      <span><kbd>Enter</kbd> Open</span>
+      <span><kbd>Esc</kbd> Close</span>
+    </div>
+  </div>
+</div>
+
+<script src="docs.js"></script>
+</body>
+</html>

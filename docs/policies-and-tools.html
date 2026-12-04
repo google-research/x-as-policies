@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Policies, VLMs &amp; Tools — X-Harness Docs</title>
   <meta name="description" content="Connect OpenPI WebSocket or HTTP base policies, configure cloud/local VLM backends, and call budgeted perception and 3D geometry tools." />
+  <link rel="canonical" href="https://google-research.github.io/x-as-policies/docs/policies-and-tools.html" />
   <link rel="icon" type="image/svg+xml" href="../assets/logos/x-harness-mark.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -64,6 +65,7 @@
       </button>
       <a class="top-pill" href="../">Project Page</a>
       <a class="top-pill" href="https://arxiv.org/pdf/2611.34778" target="_blank" rel="noopener">arXiv PDF</a>
+      <a class="top-pill" href="https://huggingface.co/datasets/yuxianglai117/x-as-policies" target="_blank" rel="noopener">HF Dataset</a>
       <a class="top-pill" href="https://github.com/google-research/x-as-policies" target="_blank" rel="noopener">GitHub</a>
       <button class="theme-btn" id="docs-theme-toggle" type="button" aria-label="Toggle theme">Dark</button>
     </div>
@@ -79,6 +81,7 @@
 </div>
 <div class="side-group"><div class="side-group-lbl">Run &amp; Configure</div>
 <a class="side-link" href="benchmarks.html">Benchmarks &amp; Protocols</a>
+<a class="side-link" href="released-artifacts.html">Released Policies &amp; Logs</a>
 <a class="side-link is-active" href="policies-and-tools.html">Policies, VLMs &amp; Tools</a>
 <a class="side-link" href="results.html">Results &amp; 7 Takeaways</a>
 </div>
@@ -162,7 +165,7 @@ def highest_point(camera):
 <ul><li><code>x_harness/tools/metric_depth.py</code>: metric depth for a camera without a depth sensor. A monocular model gives inverse depth up to scale and shift; <code>1/Z = a d + b</code> is fitted (RANSAC, then Huber-reweighted least squares) to anchors from a table plane, known robot points, and two-view triangulation (rays within 3 cm; or a search along the ray with patch correlation of at least 0.7).</li><li><code>x_harness/tools/tool_bank.py</code>: a four-hook tool bank around frozen policy code (episode initialization, detection refinement, action expansion, per-step hook). <code>BankedHost(host, bank)</code> has the host's interface, so the runner and the evolution loop take it unchanged.</li></ul>
       </div>
       <nav class="docs-pager" aria-label="Page navigation">
-        <a class="pager-btn pager-prev" href="benchmarks.html"><span class="pager-dir">&larr; Previous</span><strong>Benchmarks &amp; Protocols</strong></a>
+        <a class="pager-btn pager-prev" href="released-artifacts.html"><span class="pager-dir">&larr; Previous</span><strong>Released Policies &amp; Logs</strong></a>
         <a class="pager-btn pager-next" href="results.html"><span class="pager-dir">Next &rarr;</span><strong>Results &amp; 7 Takeaways</strong></a>
       </nav>
     </article>

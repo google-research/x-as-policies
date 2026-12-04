@@ -311,6 +311,7 @@ kbd {
   border-radius: 6px;
   background: var(--code-bg);
   color: var(--code-ink);
+  overflow-wrap: anywhere;
 }
 
 /* Code Blocks */
@@ -350,7 +351,7 @@ kbd {
   line-height: 1.62;
   color: var(--code-ink);
 }
-.doc-code pre code { background: transparent; padding: 0; font-size: inherit; }
+.doc-code pre code { background: transparent; padding: 0; font-size: inherit; overflow-wrap: normal; }
 
 /* Callouts & Quotes */
 .doc-callout {

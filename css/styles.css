@@ -582,6 +582,7 @@ img, video { display: block; max-width: 100%; }
   fill: currentColor;
   flex-shrink: 0;
 }
+.btn-svg-stroke { fill: none; }
 .btn-svg-arxiv-ink {
   fill: #FF6B6B;
 }
@@ -2103,6 +2104,8 @@ table.data-table td.best { font-weight: 700; color: var(--accent); }
   .rspec-row { grid-template-columns: 1fr auto; }
   .rspec-key { grid-column: 1 / -1; }
   .recipe-card, .results-card, .onboard-card { padding: 20px; }
+  .nav-actions { gap: 4px; }
+  .nav-action-pill { padding: 6px 8px; }
   .nav-action-pill span { display: none; }
   .pill-full { display: none; }
   .pill-short { display: inline; }
