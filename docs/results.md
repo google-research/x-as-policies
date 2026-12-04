@@ -1,6 +1,6 @@
 # Paper Results, Seven Takeaways & Scope
 
-All numbers below are generated directly from [`results/paper_tables.json`](../results/paper_tables.json) via `python scripts/render_tables.py --write` (and verified by `tests/test_release_hygiene.py`).
+All numbers below are generated directly from [`results/paper_tables.json`](../results/paper_tables.json) via `python scripts/render_tables.py --write` (and verified by `tests/test_release_hygiene.py`). To verify the full released rollout log archive offline on CPU against these tables, run [`scripts/verify_released_logs.py`](../scripts/verify_released_logs.py) (see [docs/released_artifacts.md](released_artifacts.md)).
 
 ## Results across eight benchmarks
 
@@ -115,7 +115,7 @@ Summary of the seven studies as a conditional design guide. Effect: alternative 
 ## Scope and limitations
 
 - **External simulator adapters require local verification.** Only `mock` executes end-to-end inside this repository's CPU test suite. For the seven simulator adapters, action contracts, scene graphs, prompt facts, and adapter wiring are covered by tests; run one task with the policy-alone wrapper on your simulator machine before large evaluations.
-- **Subset task tables & excluded archive.** Shipped task tables are subsets for most suites, and the full archive of evaluated paper programs and rollout logs is not included—reproducing full Table 2 numbers requires installing the simulators, checkpoints, and running evolution.
+- **Full task tables & companion artifact dataset.** Shipped task tables cover all evaluated tasks for LIBERO (40/40), ManiSkill3 (14/14), RoboTwin 2.0 (50/50), RoboCasa365 (50/50), SimplerEnv (6/6), and VLABench (50/49), plus 14/16 gripper tasks for RoboMME. The full archive of evolved programs and rollout logs is distributed in the companion Hugging Face dataset and verified/replayed via [`scripts/verify_released_logs.py`](../scripts/verify_released_logs.py) and [`scripts/replay_released_policy.py`](../scripts/replay_released_policy.py) (see [docs/released_artifacts.md](released_artifacts.md)); reproducing full Table 2 numbers live still requires installing the external simulators and base-policy checkpoints.
 - **RoboDojo is a specification.** RoboDojo runs inside its own external evaluation stack; this repository ships its task counts, seed protocol, and action contract only.
 - **Real YAM is the client stack only.** No hardware bridge, policy server, checkpoint, recording, or server profile ships. Quantitative tables in the report evaluate policy code on held-out *recordings* replayed offline under perturbations and controls plus live integration checks against unmodified adapted-$\pi_{0.5}$ servers on held-out replays, alongside qualitative live physical Bean Scooping rollouts shown below; this repository holds no physical multi-trial success-rate logs and claims none. Read [docs/benchmarks.md#real-yam](benchmarks.md#real-yam) before enabling `--execute-motion`.
 - **Reference modules.** `x_harness/tools/metric_depth.py` and `x_harness/tools/tool_bank.py` are clean standalone reference implementations aligned with the report's methodology and tested on synthetic data, not the exact experiment scripts behind the paper's numbers.

@@ -163,7 +163,7 @@ class Episode:
         self.origin_site = m.site_name2id("robot0_right_center")
         self.reach = RCH.measure(self)
         self.reach_max_m = self.reach["max_dist"]
-        if not raw_seed and (self.reach_max_m is None or self.reach_max_m > RCH.REACH_M):
+        if not raw_seed and not TASKS[task].get("mobile_base") and (self.reach_max_m is None or self.reach_max_m > RCH.REACH_M):
             from x_harness.core.errors import InfrastructureError
             raise InfrastructureError(
                 f"{task} logical seed {self.seed} (env seed {self.env_seed}): layout out of reach, "

@@ -27,7 +27,7 @@ SPEC = BenchmarkSpec(
     status=STATUS_ADAPTER, requires=("sapien", "yaml"),
     setup="Check out RoboTwin 2.0 with its assets and CuRobo, and set ROBOTWIN_ROOT to the checkout; serve a policy with vla_server.py or your own server.",
     policies=("pi05_robotwin",), example_tasks=("lift_pot", "handover_block", "beat_block_hammer"),
-    notes="8 of the 50 tasks.")
+    notes="All 50 tasks.")
 
 
 def make(**options):

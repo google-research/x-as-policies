@@ -30,7 +30,7 @@ key, and exist so that every command in this repository can be tried at once.
 | `mock/button_unmask_swap/policy_alone.py` | the base policy alone fails a memory task | 0 / 10 |
 | `mock/button_unmask_swap/reference.py` | a few lines of state give the memory the policy lacks | 10 / 10 |
 
-The programs the paper evaluates (one per benchmark, task and model) are not in this repository.
+The full archive of evolved policy programs evaluated in the paper is distributed on Hugging Face at [yuxianglai117/x-as-policies](https://huggingface.co/datasets/yuxianglai117/x-as-policies). To browse, SHA-256 verify, dry-run on CPU, or replay any released policy on its benchmark adapter, use [`scripts/replay_released_policy.py`](../scripts/replay_released_policy.py) and see [docs/released_artifacts.md](../docs/released_artifacts.md).
 
 ## FROZEN.json
 

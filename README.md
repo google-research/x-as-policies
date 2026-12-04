@@ -7,6 +7,8 @@
 [![Project Page](https://img.shields.io/badge/Project_Page-0F766E?style=for-the-badge&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxjaXJjbGUgY3g9IjEyIiBjeT0iMTIiIHI9IjEwIi8%2BPGxpbmUgeDE9IjIiIHkxPSIxMiIgeDI9IjIyIiB5Mj0iMTIiLz48cGF0aCBkPSJNMTIgMmExNS4zIDE1LjMgMCAwIDEgNCAxMCAxNS4zIDE1LjMgMCAwIDEtNCAxMCAxNS4zIDE1LjMgMCAwIDEtNC0xMCAxNS4zIDE1LjMgMCAwIDEgNC0xMHoiLz48L3N2Zz4%3D)](https://google-research.github.io/x-as-policies/)
 &nbsp;
 [![arXiv](https://img.shields.io/badge/arXiv-2611.34778-B31B1B?style=for-the-badge&logo=arxiv&logoColor=white)](https://arxiv.org/abs/2611.34778)
+&nbsp;
+[![HF Dataset](https://img.shields.io/badge/HF_Dataset-yuxianglai117%2Fx--as--policies-FFD21E?style=for-the-badge&logo=huggingface&logoColor=000)](https://huggingface.co/datasets/yuxianglai117/x-as-policies)
 
 </div>
 
@@ -23,7 +25,7 @@
 **X-Harness** is the reference implementation of the policy harness studied in our technical report: a vision-language model (VLM) writes compact, auditable **policy code** that orchestrates a robot's base policy (VLA / WAM), perception tools, and 3D motion primitives in closed loop—lifting frozen base policies up to **+42.8 points** without weight updates.
 
 > [!NOTE]
-> This repository ships the unified harness, benchmark adapters, CPU `mock` suite, and safety-gated Real YAM client (**core depends on `numpy` only**). It does not include model weights, external simulators, or full rollout logs—see [Scope & Limitations](docs/results.md#scope-and-limitations).
+> This repository ships the unified harness, benchmark adapters, CPU `mock` suite, and safety-gated Real YAM client (**core depends on `numpy` only**). Model weights and external simulators are not included; companion evolved policies and rollout logs live on Hugging Face at [yuxianglai117/x-as-policies](https://huggingface.co/datasets/yuxianglai117/x-as-policies)—see [Released Policies & Rollout Logs](docs/released_artifacts.md) and [Scope & Limitations](docs/results.md#scope-and-limitations).
 
 ---
 
@@ -41,7 +43,7 @@ xharness run --program programs/mock/button_unmask_swap/reference.py \
 python examples/01_quickstart.py                                             # adds Semi-online rescue
 ```
 
-For optional extras (`dev`, `ws`, `perception`, `vertex`, `yam`) and local tests (`pip install -e ".[dev]" && pytest -q`), run `xharness doctor` or see [docs/policies_and_tools.md](docs/policies_and_tools.md). Five runnable CPU examples live under [`examples/`](examples/).
+For optional extras (`dev`, `ws`, `perception`, `vertex`, `yam`) and local tests (`pip install -e ".[dev]" && pytest -q`), run `xharness doctor` or see [docs/policies_and_tools.md](docs/policies_and_tools.md). Five runnable CPU examples live under [`examples/`](examples/). To verify the released rollout logs on CPU or dry-run/replay released evolved policies from [yuxianglai117/x-as-policies](https://huggingface.co/datasets/yuxianglai117/x-as-policies), use [`scripts/verify_released_logs.py`](scripts/verify_released_logs.py) and [`scripts/replay_released_policy.py`](scripts/replay_released_policy.py) ([guide](docs/released_artifacts.md)).
 
 ---
 
@@ -75,6 +77,7 @@ Browse the searchable **[Web Docs Portal](https://google-research.github.io/x-as
 | **15-minute hands-on tutorial (CPU)** | [docs/HUMAN_GUIDE.md](docs/HUMAN_GUIDE.md) |
 | **Paper results, 7 takeaways & figures** | [docs/results.md](docs/results.md) |
 | **10 benchmarks, seeds & status** | [docs/benchmarks.md](docs/benchmarks.md) |
+| **Released policies & rollout logs (replay & verify)** | [docs/released_artifacts.md](docs/released_artifacts.md) |
 | **Base policies, VLMs & perception tools** | [docs/policies_and_tools.md](docs/policies_and_tools.md) |
 | **Extend policies, tools, sims & triggers** | [docs/extending.md](docs/extending.md) |
 | **AI coding agents (invariants, playbooks & skill)** | [AGENTS.md](AGENTS.md) · [docs/AGENT_HANDOFF.md](docs/AGENT_HANDOFF.md) · [SKILL.md](.agents/skills/xharness-quickstart/SKILL.md) |

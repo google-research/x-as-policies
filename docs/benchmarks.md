@@ -16,10 +16,10 @@ outcome = episode.execute({"control": "pick", "xyz": [0.5, 0.0, 0.05]})
 |---|---|---|---|---|---|
 | `mock` Mock tabletop (built in) | point gripper | pure numpy | 3 / – | 10 / 20 | Verified (CPU) |
 | `robomme` RoboMME | Franka Panda | SAPIEN (ManiSkill) | 14 / 16 | 5 / 20 | Adapter ready (needs external sim) |
-| `libero` LIBERO / LIBERO-PRO | Franka Panda | robosuite + MuJoCo | 8 / 40 | 5 / 20 | Adapter ready (needs external sim) |
-| `maniskill` ManiSkill3 | Franka Panda | SAPIEN 3 | 8 / 14 | 5 / 20 | Adapter ready (needs external sim) |
-| `robotwin` RoboTwin 2.0 | two-arm aloha-agilex | SAPIEN 3 | 8 / 50 | 5 / 20 | Adapter ready (needs external sim) |
-| `robocasa` RoboCasa365 | mobile Panda (PandaOmron) | robosuite + MuJoCo | 8 / 50 | 5 / 20 | Adapter ready (needs external sim) |
+| `libero` LIBERO / LIBERO-PRO | Franka Panda | robosuite + MuJoCo | 40 / 40 | 5 / 20 | Adapter ready (needs external sim) |
+| `maniskill` ManiSkill3 | Franka Panda | SAPIEN 3 | 14 / 14 | 5 / 20 | Adapter ready (needs external sim) |
+| `robotwin` RoboTwin 2.0 | two-arm aloha-agilex | SAPIEN 3 | 50 / 50 | 5 / 20 | Adapter ready (needs external sim) |
+| `robocasa` RoboCasa365 | mobile Panda (PandaOmron) | robosuite + MuJoCo | 50 / 50 | 5 / 20 | Adapter ready (needs external sim) |
 | `robodojo` RoboDojo | two-arm ARX-X5 | Isaac Sim 5.1 | 0 / 42 | 20 / 20 | Specification / external checkout |
 | `simpler` SimplerEnv | WidowX 250 / Google robot | SAPIEN 2 (ManiSkill2_real2sim) | 6 / 6 | 10 / 20 | Adapter ready (needs external sim) |
 | `vlabench` VLABench | Franka Panda | dm_control + MuJoCo | 50 / 49 | 10 / 20 | Adapter ready (needs external sim) |
@@ -66,10 +66,10 @@ policy-alone wrapper on your simulator machine before launching a larger run.
 | Benchmark | Tasks here | In the paper | Robots and controls | Notes |
 |---|---|---|---|---|
 | `robomme` | 14 | 16 | `panda_wristcam`: move, pick, place, push, gripper, hold, policy, done | the two stick tasks are not adapted; needs `ROBOMME_POLICY_ROOT`; video-demo tasks expose `obs["demo_frames"]`; the policy client only accepts the MME-VLA sub-goal server |
-| `libero` | 8 | 40 | `panda`: all eight controls | `condition="std" \| "swap" \| "task"` selects a LIBERO-PRO shift |
-| `maniskill` | 8 | 14 | `panda`, `panda_wristcam`: no `policy`; `panda_stick`: move, push, hold, done | primitives only |
-| `robotwin` | 8 | 50 | `aloha_agilex`: arm controls take `"arm"`, plus `move_both` | needs `ROBOTWIN_ROOT` |
-| `robocasa` | 8 | 50 | `panda_omron`: all eight controls | the mobile base stays fixed in this adapter |
+| `libero` | 40 | 40 | `panda`: all eight controls | `condition="std" \| "object" \| "swap" \| "lan" \| "task"` selects a LIBERO-PRO shift |
+| `maniskill` | 14 | 14 | `panda`, `panda_wristcam`: no `policy`; `panda_stick`: move, push, hold, done | primitives only |
+| `robotwin` | 50 | 50 | `aloha_agilex`: arm controls take `"arm"`, plus `move_both` | needs `ROBOTWIN_ROOT` |
+| `robocasa` | 50 | 50 | `panda_omron`: all eight controls | all 37 fixed-base + 13 mobile-base tasks; the mobile base stays fixed in this adapter |
 | `simpler` | 6 | 6 | `widowx`, `widowx_sink_camera_setup`, `google_robot_static` | bounds follow the robot's family |
 | `vlabench` | 50 | 49 | `franka`: all eight controls | 5 tracks x 10 tasks; `VLABENCH_ROOT` |
 

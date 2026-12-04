@@ -32,7 +32,7 @@ def _r(v, n=4):
 
 
 def task_objects(raw):
-    return {n: bid for n, bid in raw.obj_body_id.items() if not n.startswith(("distr", "stove_distr"))}
+    return {n: bid for n, bid in raw.obj_body_id.items() if not n.startswith(("distr", "dstr_", "stove_distr"))}
 
 
 def task_fixtures(raw):

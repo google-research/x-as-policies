@@ -27,7 +27,7 @@ SPEC = BenchmarkSpec(
     status=STATUS_ADAPTER, requires=("mani_skill", "mplib", "gymnasium"),
     setup="pip install mani_skill mplib",
     policies=(), example_tasks=("StackCube-v1", "PegInsertionSide-v1", "PushT-v1"),
-    notes="8 of the 14 tasks; no policy control (no public language-conditioned checkpoint).")
+    notes="All 14 tasks; no policy control (no public language-conditioned checkpoint).")
 
 
 def make(**options):

@@ -35,15 +35,23 @@ CODE_NUMBERS = {"primitives": {"MACRO": MACRO, "VLA_EXEC_STEPS": VLA_EXEC_STEPS}
                 "perception": {"MIN_Z": MIN_Z, "MAX_MAJOR_M": MAX_MAJOR_M}}
 SHOULDER_XYZ = (0.0, 0.0, 0.0)          # robot0_link0 in the action frame (env.meta()["shoulder_xyz"])
 SHOULDER_JOINT_XYZ = (0.0, 0.0, 0.333)  # robot0_link2, the Panda's shoulder joint (env.meta()["shoulder_joint_xyz"])
-LIVING_ROOM = ("libero_10_t1", "libero_10_t4", "libero_10_t7")
+LIVING_ROOM = ("libero_10_t0", "libero_10_t1", "libero_10_t4", "libero_10_t6", "libero_10_t7")
 # per scene kind: front (agentview) camera centre, its viewing axis, the table top z (first hit of downward rays)
 SCENES = {"living_room": {"camera_xyz": (1.117, 0.0, 0.54), "camera_axis": (-0.849, 0.0, -0.529), "table_z": 0.017},
-          "table": {"camera_xyz": (1.319, 0.0, 0.698), "camera_axis": (-0.778, 0.0, -0.628), "table_z": -0.012}}
+          "table": {"camera_xyz": (1.319, 0.0, 0.698), "camera_axis": (-0.778, 0.0, -0.628), "table_z": -0.012},
+          "study": {"camera_xyz": (1.209, 0.0, 0.698), "camera_axis": (-0.778, 0.0, -0.628), "table_z": -0.027},
+          "floor": {"camera_xyz": (1.497, 0.0, 0.65), "camera_axis": (-0.849, 0.0, -0.529), "table_z": 0.0}}
 FOVY_DEG = {"front": 45.0, "hand": 75.0}
 
 
 def scene_of(task):
-    return SCENES["living_room" if task in LIVING_ROOM else "table"]
+    if task.startswith("libero_object_"):
+        return SCENES["floor"]
+    if task in LIVING_ROOM:
+        return SCENES["living_room"]
+    if task == "libero_10_t5":
+        return SCENES["study"]
+    return SCENES["table"]
 
 
 SYSTEM = {"subject": "a robot arm at a table", "sim": "LIBERO", "state": "the robot's tool center point state"}

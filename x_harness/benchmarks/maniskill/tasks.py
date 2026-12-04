@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""ManiSkill3 task table.
+"""ManiSkill3 task table (all 14 tasks evaluated in the paper).
 
 instruction: what every program is told. ManiSkill has no language instructions, so these are written from each env's
 docstring and success check (fixed before any run).
@@ -60,4 +60,34 @@ TASKS = {
         robot="panda",
         instruction="Pick up the blue ball, place it in the small bin, and let go of it.",
         actors={"blue ball": "obj", "bin": "bin"}),
+    "PickCube-v1": dict(
+        robot="panda",
+        instruction="Pick up the red cube and move it into the green sphere, which marks the goal position (the sphere "
+                    "is only a marker: it has no collision), then hold the cube there and keep the robot still.",
+        actors={"red cube": "cube", "green sphere": "goal_site"}),
+    "PushCube-v1": dict(
+        robot="panda",
+        instruction="Push the blue cube along the table into the red-and-white circular target, keeping the cube on "
+                    "the table.",
+        actors={"blue cube": "obj", "red and white target": "goal_region"}),
+    "PullCube-v1": dict(
+        robot="panda",
+        instruction="Pull the blue cube along the table toward the robot base into the red-and-white circular target.",
+        actors={"blue cube": "obj", "red and white target": "goal_region"}),
+    "RollBall-v1": dict(
+        robot="panda",
+        instruction="Push the blue ball so that it rolls across the table into the red-and-white circular target at "
+                    "the far end of the table.",
+        actors={"blue ball": "ball", "red and white target": "goal_region"}),
+    "PickSingleYCB-v1": dict(
+        robot="panda_wristcam",
+        instruction="Pick up the object on the table and move it into the green sphere, which marks the goal position "
+                    "(the sphere is only a marker: it has no collision), then hold the object there and keep the robot "
+                    "still.",
+        actors={"object": "obj", "green sphere": "goal_site"}),
+    "StackPyramid-v1": dict(
+        robot="panda_wristcam",
+        instruction="Put the red cube right next to the green cube, then stack the blue cube on top of both of them so "
+                    "that the three cubes form a pyramid, and let go of all three cubes.",
+        actors={"red cube": "cubeA", "green cube": "cubeB", "blue cube": "cubeC"}),
 }

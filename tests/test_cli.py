@@ -30,7 +30,7 @@ def run(capsys, *argv):
 def test_list_and_doctor(capsys):
     code, out, _ = run(capsys, "list")
     assert code == 0 and "mock       Verified (CPU)" in out and "robodojo   Specification / external checkout" in out
-    assert "8 / 40" in out                                                  # LIBERO: tasks here / tasks in the paper
+    assert "40 / 40" in out                                                 # LIBERO: tasks here / tasks in the paper
     code, out, _ = run(capsys, "list", "--json")
     rows = {r["name"]: r for r in json.loads(out)}
     assert len(rows) == 10 and rows["mock"]["example_tasks"] == ["pick_cube", "push_to_goal", "button_unmask_swap"]

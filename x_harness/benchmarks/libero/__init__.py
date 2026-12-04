@@ -27,7 +27,7 @@ SPEC = BenchmarkSpec(
     status=STATUS_ADAPTER, requires=("libero", "robosuite", "mujoco"),
     setup="Install LIBERO (and LIBERO-PRO for the shifted suites), robosuite 1.4.1 and MuJoCo; serve pi0.5 for LIBERO with openpi.",
     policies=("pi05_libero",), example_tasks=("libero_10_t1", "libero_spatial_t3", "libero_goal_t8"),
-    notes="8 of the 40 tasks; make_benchmark(\"libero\", condition=\"swap\" | \"task\") selects a LIBERO-PRO shift.")
+    notes="All 40 tasks; make_benchmark(\"libero\", condition=\"object\" | \"swap\" | \"lan\" | \"task\") selects a LIBERO-PRO shift.")
 
 
 def make(**options):

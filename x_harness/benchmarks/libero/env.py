@@ -109,7 +109,7 @@ class LBEnv:
             self.raw = OffScreenRenderEnv(bddl_file_name=self.bddl, camera_heights=CAMERA_RES,
                                           camera_widths=CAMERA_RES, camera_depths=True)
             self.raw.seed(ENV_SEED)
-            self.language = str(self.raw.language_instruction if self.condition == "task" else bench.language)
+            self.language = str(self.raw.language_instruction if self.condition in ("lan", "task") else bench.language)
             if self.language != self.spec["instruction"]:
                 from x_harness.core.errors import InfrastructureError
                 raise InfrastructureError(f"{self.task} ({self.suite_name}): LIBERO's instruction {self.language!r} "
