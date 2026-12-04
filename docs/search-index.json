@@ -606,7 +606,7 @@
     "pageTitle": "AI Agents & Skill",
     "id": "37-reproduce-one-cell-of-the-results-table",
     "heading": "3.7 Reproduce one cell of the results table",
-    "text": "This needs what the repository does not ship: the simulator, the checkpoint behind a policy server, a perception server, and a model endpoint. xharness doctor <benchmark ; install what is missing. Start the policy server and the perception server ( xharness serve-perception ); set XHARNESS_POLICY_URL and XHARNESS_PERCEPTION_URL . Baseline first: run the policy-alone wrapper on the training seeds of one task ( EvolutionLoop.wrapper_source() gives the program). If this fails with InfrastructureError , fix the setup before anything else. xharness evolve --benchmark <name --task <task --vlm-model <id --cache replies.jsonl --out programs/<name /<t"
+    "text": "This needs what the repository does not ship: the simulator, the checkpoint behind a policy server, a perception server, and a model endpoint. You can also inspect, dry-run, or replay the paper's frozen evolved policies directly from Hugging Face ( yuxianglai117/x-as-policies ) using scripts/replay_released_policy.py and verify the released rollout logs offline on CPU with scripts/verify_released_logs.py (see released_artifacts.md). Follow Full environment setup to install the target simulator in an isolated conda/venv environment, then run xharness doctor <benchmark and install anything missing. Start the local 127.0.0.1 perception server ( "
   },
   {
     "page": "agents.html",
@@ -620,7 +620,7 @@
     "pageTitle": "AI Agents & Skill",
     "id": "1-read-invariants-before-changing-code",
     "heading": "1. Read invariants before changing code",
-    "text": "Read AGENTS.md for the 11 architectural invariants (single Program contract, (row, col) pixel coordinates, int16 millimetre depth, +1 open / -1 closed gripper sign, train/test split discipline, ProgramError vs InfrastructureError separation, NumPy-only core). Use docs/AGENT_HANDOFF.md for exact symbol signatures and extension playbooks. Use docs/HUMAN_GUIDE.md for the 15-minute CPU walkthrough."
+    "text": "Read AGENTS.md for the 11 architectural invariants (single Program contract, (row, col) pixel coordinates, int16 millimetre depth, +1 open / -1 closed gripper sign, train/test split discipline, ProgramError vs InfrastructureError separation, lightweight NumPy-only core imports). Use docs/AGENT_HANDOFF.md for exact symbol signatures and extension playbooks. Use docs/HUMAN_GUIDE.md for the 15-minute CPU walkthrough. Use docs/benchmarks.md full-environment-setup for isolated per-simulator + localhost server setup, and docs/released_artifacts.md for the Hugging Face released policies and rollout logs."
   },
   {
     "page": "agents.html",
@@ -642,5 +642,19 @@
     "id": "4-run-and-visually-inspect-an-episode",
     "heading": "4. Run and visually inspect an episode",
     "text": "Opening replay.html in a browser renders camera frames, TCP and gripper state, actions, outcomes, errors, and triggered rescue steps without requiring a server or extra packages. Pass --tier semi_online --vlm-model <model-id to xharness run to enable live triggered rescue."
+  },
+  {
+    "page": "agents.html",
+    "pageTitle": "AI Agents & Skill",
+    "id": "5-full-benchmark-environment-setup-simulators-localhost-servers",
+    "heading": "5. Full benchmark environment setup (simulators + localhost servers)",
+    "text": "Install each real simulator ( robomme , libero , maniskill , robotwin , robocasa , simpler , vlabench ) in its own isolated conda/venv environment, and run the 3D perception server ( python scripts/serve_perception.py --port 8010 ) and base policy server as local 127.0.0.1 processes in separate terminals/envs ( XHARNESS_PERCEPTION_URL , XHARNESS_POLICY_URL ). Confirm readiness with xharness doctor <benchmark . See docs/benchmarks.md full-environment-setup."
+  },
+  {
+    "page": "agents.html",
+    "pageTitle": "AI Agents & Skill",
+    "id": "6-verify-replay-released-policies-and-rollout-logs",
+    "heading": "6. Verify & replay released policies and rollout logs",
+    "text": "Download the companion Hugging Face dataset ( yuxianglai117/x-as-policies ) or pass --hf-repo yuxianglai117/x-as-policies to verify rollout logs offline on CPU and dry-run/replay released evolved policies: See docs/released_artifacts.md for full CLI flags and live simulator replay usage."
   }
 ]
