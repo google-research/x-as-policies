@@ -64,14 +64,18 @@ python scripts/replay_released_policy.py --local-dir ./x-as-policies --program-i
 
 ### 🛠️ 3. Full Benchmark Environment Setup (Simulators + Servers)
 
-To run real simulation benchmarks, install each simulator in its own isolated conda/venv environment (MuJoCo/robosuite, SAPIEN 2/3, ManiSkill3, and Isaac Sim have distinct pinned dependencies), while the harness, perception server, and base policy server connect over HTTP/WebSocket:
+To run real simulation benchmarks, install each simulator in its own isolated conda/venv environment (MuJoCo/robosuite, SAPIEN 2/3, ManiSkill3, and Isaac Sim have distinct pinned dependencies). The 3D perception server and base policy server run as local processes on `127.0.0.1` (localhost) in separate terminals or conda environments—not remote websites—and communicate over HTTP/WebSocket:
 
 ```bash
-pip install -e ".[ws,perception,vertex]"                        # WebSocket policies, 3D perception & VLM extras
-python scripts/serve_perception.py --port 8010                  # Grounding DINO + SAM 2 + CoTracker3 server
+# Terminal 1 (perception env, localhost: Grounding DINO + SAM 2 + CoTracker3)
+pip install -e ".[perception]"
+python scripts/serve_perception.py --port 8010
+
+# Terminal 2 (isolated simulator env, e.g. libero)
+pip install -e ".[ws,vertex]"
 export XHARNESS_PERCEPTION_URL=http://127.0.0.1:8010
-export XHARNESS_POLICY_URL=ws://127.0.0.1:8000                  # point to your VLA / WAM policy server
-xharness doctor libero                                          # check simulator packages, env vars & endpoints
+export XHARNESS_POLICY_URL=ws://127.0.0.1:8000  # local VLA / WAM server
+xharness doctor libero
 ```
 
 See **[Full Environment Setup](docs/benchmarks.md#full-environment-setup)** for the 4-step workflow and per-benchmark simulator, checkout, and policy server requirements across all 8 simulation suites.

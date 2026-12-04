@@ -17,8 +17,11 @@ pytest -q                               # the whole suite: CPU only, no network,
 xharness wizard --non-interactive       # guided preflight + recipe recommendation
 xharness list                           # benchmarks and their status
 xharness doctor                         # what this machine can run
+xharness doctor libero                  # check a real simulator env, env vars & server URLs
 xharness run --program programs/mock/pick_cube/reference.py --replay replay.html
 python examples/01_quickstart.py
+python scripts/verify_released_logs.py --local-dir ./x-as-policies --check-integrity --summary
+python scripts/replay_released_policy.py --local-dir ./x-as-policies --list --benchmark libero
 python scripts/render_tables.py --check # README tables against results/paper_tables.json
 ```
 
@@ -52,6 +55,10 @@ Run the whole suite before you call a change done. Tests in other files scan the
 | `x_harness/core/` | `errors.py`, `split_guard.py`, `stats.py` |
 | `x_harness/cli.py` | the `xharness` command (`list`, `doctor`, `wizard`, `run`, `evolve`) |
 | `.agents/skills/xharness-quickstart/SKILL.md` | standard coding-agent onboarding skill |
+| `scripts/verify_released_logs.py`, `scripts/replay_released_policy.py` | offline verifier and policy replay CLI for Hugging Face dataset `yuxianglai117/x-as-policies` |
+| `scripts/serve_perception.py` | localhost 3D perception server (Grounding DINO + SAM 2 + CoTracker3) |
+| `docs/benchmarks.md` | benchmark protocols & `#full-environment-setup` isolated per-simulator + localhost server guide |
+| `docs/released_artifacts.md` | Hugging Face released policies & rollout logs guide |
 | `programs/` | frozen programs and `FROZEN.json` manifests |
 | `results/paper_tables.json` | source of truth for rendered tables in `README.md`, `docs/results.md`, and `docs/benchmarks.md` |
 | `tests/` | the suite; `tests/golden/characterization.json` holds recorded behavior |
@@ -101,7 +108,7 @@ Break none of these. Each has a test; do not weaken the test to pass.
 | vision calls return nothing, programs fail quietly | the perception server is down or unreachable | `Vision` with no backend raises `InfrastructureError`; check `XHARNESS_PERCEPTION_URL` and the server's `/health` |
 | plausible but wrong actions, low success | a different checkpoint behind the right address | pin the server's identity: RoboMME's client and Real YAM's profile check the server's metadata |
 | a server "fails to start" or a client talks to the wrong one | two jobs on one machine chose the same port | bind port 0 and read the port back (`--ready-file`), or give each job its own port |
-| a test passes on one Python and fails on another | version differences (for example `threading.Thread` internals changed between 3.11 and 3.13) | do not name attributes after library internals; the suite has run on 3.13 only |
+| a test passes on one Python and fails on another | version differences (for example `threading.Thread` internals changed between 3.11 and 3.13) | do not name attributes after library internals; CI runs the suite across Python 3.10–3.13 |
 | a program hangs the run | a deadline that cannot fire | off the main thread a call cannot be interrupted: the host stops waiting and refuses later calls (`host.stuck`); run episodes on the main thread when you can |
 
 ## How to work here

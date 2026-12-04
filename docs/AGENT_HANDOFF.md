@@ -110,6 +110,9 @@ See [programs/README.md](../programs/README.md). Read with `evolution.load_froze
 | register a tool | `@x_harness.register_tool(category=)` |
 | register a benchmark | `x_harness.register_benchmark(name, factory, spec)` |
 | compare two arms statistically | `x_harness.core.stats.paired_table`, `pair_stats`, `holm` |
+| verify released rollout logs | `python scripts/verify_released_logs.py --local-dir ./x-as-policies --check-integrity --summary` |
+| replay or dry-run a released policy | `python scripts/replay_released_policy.py --local-dir ./x-as-policies --program-id <id> --dry-run` |
+| start localhost 3D perception server | `python scripts/serve_perception.py --port 8010 --depth` (or `xharness serve-perception`) |
 
 ## 3. Playbooks
 
@@ -177,15 +180,23 @@ Each ends with the same check: `pytest -q` passes and `git status` shows only th
 ### 3.7 Reproduce one cell of the results table
 
 This needs what the repository does not ship: the simulator, the checkpoint behind a policy server, a perception
-server, and a model endpoint.
+server, and a model endpoint. You can also inspect, dry-run, or replay the paper's frozen evolved policies directly
+from Hugging Face (`yuxianglai117/x-as-policies`) using `scripts/replay_released_policy.py` and verify the released
+rollout logs offline on CPU with `scripts/verify_released_logs.py` (see [released_artifacts.md](released_artifacts.md)).
 
-1. `xharness doctor <benchmark>`; install what is missing.
-2. Start the policy server and the perception server (`xharness serve-perception`); set `XHARNESS_POLICY_URL` and
-   `XHARNESS_PERCEPTION_URL`.
+1. Follow [Full environment setup](benchmarks.md#full-environment-setup) to install the target simulator in an isolated
+   conda/venv environment, then run `xharness doctor <benchmark>` and install anything missing.
+2. Start the local `127.0.0.1` perception server (`python scripts/serve_perception.py --port 8010 --depth` /
+   `xharness serve-perception`) and base policy server in separate terminals/envs as described in
+   [Full environment setup](benchmarks.md#full-environment-setup); set `XHARNESS_PERCEPTION_URL` and
+   `XHARNESS_POLICY_URL`.
 3. Baseline first: run the policy-alone wrapper on the training seeds of one task
    (`EvolutionLoop.wrapper_source()` gives the program). If this fails with `InfrastructureError`, fix the setup
    before anything else.
 4. `xharness evolve --benchmark <name> --task <task> --vlm-model <id> --cache replies.jsonl --out programs/<name>/<task>/<model>.py`.
-5. `xharness run --program programs/<name>/<task>/<model>.py --split test --allow-test`.
-6. Compare with the paper using the same task set and seeds; the task tables here are subsets for most
-   benchmarks (see [benchmarks.md](benchmarks.md)), so a single task does not reproduce a table cell.
+5. `xharness run --program programs/<name>/<task>/<model>.py --split test --allow-test` (or replay a released frozen
+   policy via `python scripts/replay_released_policy.py --local-dir ./x-as-policies --program-id <id> --split test --allow-test`).
+6. Compare with the paper using the same task set and seeds: full task tables ship here for `libero` (40/40),
+   `maniskill` (14/14), `robocasa` (50/50), `robotwin` (50/50), `simpler` (6/6), and `vlabench` (50/49); only
+   `robomme` (14/16, 2 stick tasks unadapted) and `robodojo` (0/42, external specification) remain partial (see
+   [benchmarks.md](benchmarks.md)).

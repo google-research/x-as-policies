@@ -9,9 +9,10 @@ Follow this workflow when onboarding a user or setting up an X-Harness experimen
 
 ## 1. Read invariants before changing code
 
-- Read [AGENTS.md](../../../AGENTS.md) for the 11 architectural invariants (single `Program` contract, `(row, col)` pixel coordinates, int16 millimetre depth, `+1` open / `-1` closed gripper sign, train/test split discipline, `ProgramError` vs `InfrastructureError` separation, NumPy-only core).
+- Read [AGENTS.md](../../../AGENTS.md) for the 11 architectural invariants (single `Program` contract, `(row, col)` pixel coordinates, int16 millimetre depth, `+1` open / `-1` closed gripper sign, train/test split discipline, `ProgramError` vs `InfrastructureError` separation, lightweight NumPy-only core imports).
 - Use [docs/AGENT_HANDOFF.md](../../../docs/AGENT_HANDOFF.md) for exact symbol signatures and extension playbooks.
 - Use [docs/HUMAN_GUIDE.md](../../../docs/HUMAN_GUIDE.md) for the 15-minute CPU walkthrough.
+- Use [docs/benchmarks.md#full-environment-setup](../../../docs/benchmarks.md#full-environment-setup) for isolated per-simulator + localhost server setup, and [docs/released_artifacts.md](../../../docs/released_artifacts.md) for the Hugging Face released policies and rollout logs.
 
 ## 2. Install and run preflight
 
@@ -46,7 +47,24 @@ python examples/01_quickstart.py   # compares Offline vs. triggered Semi-online 
 
 Opening `replay.html` in a browser renders camera frames, TCP and gripper state, actions, outcomes, errors, and triggered rescue steps without requiring a server or extra packages. Pass `--tier semi_online --vlm-model <model-id>` to `xharness run` to enable live triggered rescue.
 
-## 5. Verify before finishing any repo edit
+## 5. Full benchmark environment setup (simulators + localhost servers)
+
+Install each real simulator (`robomme`, `libero`, `maniskill`, `robotwin`, `robocasa`, `simpler`, `vlabench`) in its own isolated conda/venv environment, and run the 3D perception server (`python scripts/serve_perception.py --port 8010`) and base policy server as local `127.0.0.1` processes in separate terminals/envs (`XHARNESS_PERCEPTION_URL`, `XHARNESS_POLICY_URL`). Confirm readiness with `xharness doctor <benchmark>`. See [docs/benchmarks.md#full-environment-setup](../../../docs/benchmarks.md#full-environment-setup).
+
+## 6. Verify & replay released policies and rollout logs
+
+Download the companion Hugging Face dataset (`yuxianglai117/x-as-policies`) or pass `--hf-repo yuxianglai117/x-as-policies` to verify rollout logs offline on CPU and dry-run/replay released evolved policies:
+
+```bash
+hf download yuxianglai117/x-as-policies --repo-type dataset --local-dir ./x-as-policies
+python scripts/verify_released_logs.py --local-dir ./x-as-policies --check-integrity --summary
+python scripts/replay_released_policy.py --local-dir ./x-as-policies --list --benchmark libero --runnable-only
+python scripts/replay_released_policy.py --local-dir ./x-as-policies --program-id <program_id> --dry-run
+```
+
+See [docs/released_artifacts.md](../../../docs/released_artifacts.md) for full CLI flags and live simulator replay usage.
+
+## 7. Verify before finishing any repo edit
 
 ```bash
 pytest -q
