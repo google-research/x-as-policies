@@ -202,7 +202,7 @@ def test_documents_exist_and_old_ones_are_gone():
         assert f"../assets/{figure}" in human_guide, figure
     agents = read("AGENTS.md")
     assert len(re.findall(r"^\d+\. \*\*", agents, re.M)) == 11          # the eleven invariants
-    assert "technical report" in readme.lower() and "@techreport" in readme
+    assert "technical report" in readme.lower() and "@article" in readme and "arXiv preprint arXiv:2611.34778" in readme
 
 
 def render_tables():

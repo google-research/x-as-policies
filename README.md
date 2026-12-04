@@ -87,15 +87,11 @@ Browse the searchable **[Web Docs Portal](https://google-research.github.io/x-as
 ## Citation
 
 ```bibtex
-@techreport{lai2026xharness,
-  title         = {Toward Agentic Robotics: A Large-Scale Study of Harness Design for Robot-Use Agents},
-  author        = {Lai, Yuxiang and Zhong, Jike and Li, Yu-Jhe and Wang, Lan and Liu, Chengzhi and Tang, Youbao and Li, Ming and Xiao, Xi and Yang, Xiaofeng and Zhao, Liang and Mai, Zheda and Fan, Ruixi},
-  year          = {2026},
-  type          = {Technical report},
-  eprint        = {2611.34778},
-  archivePrefix = {arXiv},
-  primaryClass  = {cs.RO},
-  url           = {https://arxiv.org/abs/2611.34778}
+@article{lai2026toward,
+  title={Toward Agentic Robotics: A Large-Scale Study of Harness Design for Robot-Use Agents},
+  author={Lai, Yuxiang and Zhong, Jike and Li, Yu-Jhe and Wang, Lan and Liu, Chengzhi and Tang, Youbao and Li, Ming and Xiao, Xi and Yang, Xiaofeng and Zhao, Liang and Mai, Zheda and Fan, Ruixi},
+  journal={arXiv preprint arXiv:2611.34778},
+  year={2026}
 }
 ```
 
