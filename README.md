@@ -99,21 +99,18 @@ class Program:
 | 🧬 **Pre-test evolution** | 4–8 gated rounds on training seeds only under a 4-part regression gate (`SelectionGate`), then SHA-pinned and frozen. |
 | 🛡️ **Error & split discipline** | `ProgramError` scores as failure (or triggers rescue); `InfrastructureError` halts loudly. Held-out test seeds require `--allow-test` and never expose `diagnostics()`. |
 
-<details>
-<summary>📂 Repository layout</summary>
+### 📂 Repository layout
 
 ```text
 x-as-policies/
-├── x_harness/   # Unified harness runtime, ProgramHost, code forms, tools, policies & 10 benchmark adapters
-├── programs/    # Frozen reference policy programs & SHA-pinned FROZEN.json manifests
-├── scripts/     # Released log verifier, policy replay CLI, and paper table renderer
-├── examples/    # Five runnable CPU examples (quickstart, evolution, rescue, forms, tools)
-├── docs/        # Human guide, benchmark protocols, results, released artifacts & agent handoff
-├── results/     # Machine-readable paper_tables.json backing rendered README/doc tables
-└── tests/       # Full CPU regression, contract, split-guard, Real YAM & release-hygiene test suite
+├── x_harness/   # Unified runtime, ProgramHost, forms, tools, policies & 10 adapters
+├── programs/    # Frozen reference programs & SHA-pinned FROZEN.json manifests
+├── scripts/     # Released log verifier, policy replay CLI & paper table renderer
+├── examples/    # Five runnable CPU examples (quickstart, evolution, rescue, forms)
+├── docs/        # Human guide, benchmark protocols, results, artifacts & agent docs
+├── results/     # Machine-readable paper_tables.json backing rendered doc tables
+└── tests/       # CPU regression, contract, split-guard, Real YAM & hygiene tests
 ```
-
-</details>
 
 <p align="center"><img src="assets/section-divider.svg" alt="" width="100%" height="4" /></p>
 
