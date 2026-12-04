@@ -161,6 +161,64 @@ hash of its normalization statistics and the prompts.
 The bridge protocol pickles Python objects (pyzmq's `send_pyobj`). That is only safe between processes you run
 yourself on one machine, which is why the client refuses any other endpoint.
 
+## Full environment setup
+
+Only the core harness runtime and the built-in `mock` benchmark run with minimal dependencies on CPU. Running any real simulation benchmark requires three components—the **target simulator environment**, the **3D perception server**, and (except on `maniskill`) a **base policy server**—plus VLM credentials when evolving or running Semi-online/Full-online tiers.
+
+**Use one isolated conda/venv environment per simulator.** MuJoCo + `robosuite`, SAPIEN 2 (`ManiSkill2_real2sim`), SAPIEN 3 / ManiSkill3, `dm_control`, and Isaac Sim pin incompatible native libraries. Because X-Harness talks to the perception server and base policy server over clean HTTP/WebSocket endpoints (`XHARNESS_PERCEPTION_URL`, `XHARNESS_POLICY_URL`), the simulator client, 3D perception server, and VLA/WAM policy server can run in separate virtual environments or even on separate GPUs.
+
+### Step 1 — Install harness extras & configure VLM credentials
+
+Install the extras you need inside your harness/simulator environment and copy `.env.example` to `.env`:
+
+```bash
+pip install -e ".[ws,perception,vertex]"   # pick only the extras needed in each environment
+cp .env.example .env                       # set XHARNESS_VLM_MODEL + provider API key (or Vertex ADC)
+```
+
+For Offline evaluation of frozen or released policies (`--tier offline`), no VLM key is required at test time. See [docs/policies_and_tools.md](policies_and_tools.md) for all VLM provider variables (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `GOOGLE_CLOUD_PROJECT`, `OPENAI_BASE_URL`).
+
+### Step 2 — Start the 3D perception server
+
+Run the perception server in a GPU environment with the `perception` extra (can be isolated from the simulator env):
+
+```bash
+pip install -e ".[perception]"
+python scripts/serve_perception.py --port 8010 --depth     # or: xharness serve-perception --port 8010 --depth
+export XHARNESS_PERCEPTION_URL=http://127.0.0.1:8010
+```
+
+Set `XHARNESS_COTRACKER_PATH` to your local CoTracker checkout if using `vision.track` / `analyze_demo_video`, and set `XHARNESS_PERCEPTION_TOKEN` whenever binding beyond localhost.
+
+### Step 3 — Install your target simulator & start its base policy server
+
+Install the simulator packages into an isolated environment and serve the matching base policy checkpoint behind `XHARNESS_POLICY_URL`:
+
+| Benchmark | Simulator packages / checkout | Required env vars | Base policy server & notes |
+|---|---|---|---|
+| `robomme` | `mani_skill` (ManiSkill3), `mplib`, `gymnasium` + RoboMME policy-learning checkout | `ROBOMME_POLICY_ROOT`, `XHARNESS_POLICY_URL` | MME-VLA sub-goal server (`primitives.py` verifies server identity) |
+| `libero` (`LIBERO` / `LIBERO-PRO`) | `libero` (plus LIBERO-PRO for shifted suites), `robosuite` 1.4.1, `mujoco` | `XHARNESS_POLICY_URL` | Serve $\pi_{0.5}$ for LIBERO via OpenPI WebSocket (`ws://...`, requires `ws` extra) |
+| `maniskill` | `mani_skill` (ManiSkill3), `mplib`, `gymnasium` | *(none beyond perception)* | 3D motion primitives only — no base policy server required |
+| `robotwin` | RoboTwin 2.0 checkout + assets + CuRobo, `sapien`, `pyyaml` | `ROBOTWIN_ROOT`, `XHARNESS_POLICY_URL` | Serve a policy via `x_harness/benchmarks/robotwin/vla_server.py` or your own server |
+| `robocasa` | `robocasa` + kitchen assets, `robosuite`, `mujoco` | `XHARNESS_POLICY_URL` | Serve a policy via `x_harness/benchmarks/robocasa/vla_server.py` or your own server |
+| `simpler` | `simpler_env` (`ManiSkill2_real2sim`), `sapien` (SAPIEN 2) | `XHARNESS_POLICY_URL` | Serve $\pi_0$ checkpoints (INT-ACT Bridge / open-pi-zero Fractal) behind `POST /act` |
+| `vlabench` | `VLABench` + assets, `dm_control`, `mujoco` | `VLABENCH_ROOT`, `XHARNESS_POLICY_URL` | Serve $\pi_{0.5}$ or $\pi_0$ for VLABench behind `POST /act` |
+| `robodojo` | External RoboDojo + Isaac Sim 5.1 stack | *(external stack)* | Specification only here — integrate `ProgramHost` inside RoboDojo's evaluation stack (see `x_harness/benchmarks/robodojo/env.py`) |
+
+See [docs/policies_and_tools.md](policies_and_tools.md) for the full transport protocols (`OpenPIWebSocketTransport`, `HTTPPolicyTransport`) and checkpoint catalog.
+
+### Step 4 — Preflight & single-task sanity check
+
+Before launching a multi-task run or replaying released policies, confirm the environment with `xharness doctor` and verify one training episode with the base policy wrapper:
+
+```bash
+# 1. Verify simulator imports, checkout env vars, and server reachability
+xharness doctor libero
+
+# 2. Sanity-check one training seed before a larger run (or dry-run a released policy)
+python scripts/replay_released_policy.py --local-dir ./x-as-policies --benchmark libero --task libero_10_t1 --dry-run
+```
+
 ## Adding a benchmark
 
 Copy `x_harness/benchmarks/_template/` and follow playbook 3.1 in [AGENT_HANDOFF.md](AGENT_HANDOFF.md), or read

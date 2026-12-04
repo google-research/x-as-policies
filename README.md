@@ -4,7 +4,7 @@
 
 # Toward Agentic Robotics: A Large-Scale Study of Harness Design for Robot-Use Agents
 
-<p><sub>Official codebase for <b>X-Harness</b> — a NumPy-only unified harness framework &amp; evaluation suite for robot-use agents.</sub></p>
+<p><sub>Official codebase for <b>X-Harness</b> — a modular policy-harness framework &amp; evaluation suite for robot-use agents.</sub></p>
 
 [![Project Page](https://img.shields.io/badge/Project_Page-0F766E?style=for-the-badge&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxjaXJjbGUgY3g9IjEyIiBjeT0iMTIiIHI9IjEwIi8%2BPGxpbmUgeDE9IjIiIHkxPSIxMiIgeDI9IjIyIiB5Mj0iMTIiLz48cGF0aCBkPSJNMTIgMmExNS4zIDE1LjMgMCAwIDEgNCAxMCAxNS4zIDE1LjMgMCAwIDEtNCAxMCAxNS4zIDE1LjMgMCAwIDEtNC0xMCAxNS4zIDE1LjMgMCAwIDEgNC0xMHoiLz48L3N2Zz4%3D)](https://google-research.github.io/x-as-policies/)
 &nbsp;
@@ -31,7 +31,7 @@
 **X-Harness** is the reference implementation of the policy harness studied in our technical report. A vision-language model (VLM) writes compact, auditable **policy code** that orchestrates a robot's base policy (VLA / WAM), perception tools, and 3D motion primitives in closed loop—lifting frozen base policies up to **+42.8 points** without weight updates.
 
 > [!NOTE]
-> **What ships here:** This repository ships the unified harness runtime, 10 benchmark adapters, built-in CPU `mock` suite, and safety-gated Real YAM client (**core depends on `numpy` only**). Model weights and external simulators are not bundled; companion evolved policies and per-episode rollout logs live on Hugging Face at **[yuxianglai117/x-as-policies](https://huggingface.co/datasets/yuxianglai117/x-as-policies)** ([Released Policies & Rollout Logs](docs/released_artifacts.md) · [Scope & Limitations](docs/results.md#scope-and-limitations)).
+> **What ships here:** This repository ships the unified harness runtime, 10 benchmark adapters, a built-in CPU `mock` suite for quick verification, and a safety-gated Real YAM client. Running real benchmarks requires setting up each simulator environment, perception server, and base policy server (see [Full Environment Setup](docs/benchmarks.md#full-environment-setup)); companion evolved policies and rollout logs live on Hugging Face at **[yuxianglai117/x-as-policies](https://huggingface.co/datasets/yuxianglai117/x-as-policies)** ([Released Policies & Rollout Logs](docs/released_artifacts.md) · [Scope & Limitations](docs/results.md#scope-and-limitations)).
 
 <p align="center"><img src="assets/section-divider.svg" alt="" width="100%" height="4" /></p>
 
@@ -42,7 +42,7 @@
 ```bash
 git clone https://github.com/google-research/x-as-policies.git
 cd x-as-policies
-pip install -e .                                                             # numpy only, Python 3.10+
+pip install -e .                                                             # core harness + built-in mock suite (Python 3.10+)
 
 xharness wizard                                                              # preflight check + recipe
 xharness run --program programs/mock/button_unmask_swap/policy_alone.py      # base policy alone:  0 / 10
@@ -61,6 +61,20 @@ python scripts/verify_released_logs.py --local-dir ./x-as-policies --check-integ
 python scripts/replay_released_policy.py --local-dir ./x-as-policies --list --benchmark libero --runnable-only
 python scripts/replay_released_policy.py --local-dir ./x-as-policies --program-id <program_id> --dry-run
 ```
+
+### 🛠️ 3. Full Benchmark Environment Setup (Simulators + Servers)
+
+To run real simulation benchmarks, install each simulator in its own isolated conda/venv environment (MuJoCo/robosuite, SAPIEN 2/3, ManiSkill3, and Isaac Sim have distinct pinned dependencies), while the harness, perception server, and base policy server connect over HTTP/WebSocket:
+
+```bash
+pip install -e ".[ws,perception,vertex]"                        # WebSocket policies, 3D perception & VLM extras
+python scripts/serve_perception.py --port 8010                  # Grounding DINO + SAM 2 + CoTracker3 server
+export XHARNESS_PERCEPTION_URL=http://127.0.0.1:8010
+export XHARNESS_POLICY_URL=ws://127.0.0.1:8000                  # point to your VLA / WAM policy server
+xharness doctor libero                                          # check simulator packages, env vars & endpoints
+```
+
+See **[Full Environment Setup](docs/benchmarks.md#full-environment-setup)** for the 4-step workflow and per-benchmark simulator, checkout, and policy server requirements across all 8 simulation suites.
 
 <details>
 <summary>🛠️ Optional extras &amp; running the test suite</summary>
