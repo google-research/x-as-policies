@@ -115,7 +115,7 @@
   <div class="callout-body"><p>The X-Harness core runtime, built-in <code>mock</code> benchmark, guided CLI wizard, and browser HTML replay exporter run on a standard laptop CPU with <strong>Python 3.10+</strong>. Real simulation benchmarks additionally require their external simulator, perception server, and base policy server &mdash; see <a href="benchmarks.html#full-environment-setup">Full Environment Setup</a>.</p></div>
 </div>
 
-<h2 id="start-in-60-seconds"><a class="anchor-link" href="#start-in-60-seconds">#</a>Start in 60 seconds (CPU only)</h2>
+<h2 id="start-in-60-seconds"><a class="anchor-link" href="#start-in-60-seconds">#</a>1. Start in 60 seconds (CPU only)</h2>
 <p>Install the package in editable mode, let the interactive wizard verify your environment and pick a recipe, then compare the base policy alone against frozen stateful policy code with an instant browser replay:</p>
 
 <div class="doc-code">
@@ -124,17 +124,48 @@
 cd x-as-policies
 pip install -e .
 
-# 1. Guided preflight check &amp; recipe recommendation
+# Guided preflight check &amp; recipe recommendation
 xharness wizard
 
-# 2. Base policy alone (0/10) vs. frozen stateful policy code (10/10) + HTML replay
+# Base policy alone (0/10) vs. frozen stateful policy code (10/10) + HTML replay
 xharness run --program programs/mock/button_unmask_swap/policy_alone.py
-xharness run --program programs/mock/button_unmask_swap/reference.py --replay replay.html
+xharness run --program programs/mock/button_unmask_swap/reference.py \
+  --replay replay.html
 
-# 3. Watch triggered Semi-online rescue recover a buggy program (0/5 -&gt; 5/5)
+# Watch triggered Semi-online rescue recover a buggy program (0/5 -&gt; 5/5)
 python examples/01_quickstart.py</code></pre>
 </div>
-<p>Companion evolved policies and simulation rollout logs are published on Hugging Face at <a href="https://huggingface.co/datasets/yuxianglai117/x-as-policies" target="_blank" rel="noopener"><code>yuxianglai117/x-as-policies</code></a> — see <a href="released-artifacts.html">Released Policies &amp; Rollout Logs</a> to verify logs on CPU or dry-run/replay any policy.</p>
+
+<h2 id="verify-released-artifacts"><a class="anchor-link" href="#verify-released-artifacts">#</a>2. Verify &amp; replay released HF artifacts (CPU)</h2>
+<p>Download the companion Hugging Face dataset (<a href="https://huggingface.co/datasets/yuxianglai117/x-as-policies" target="_blank" rel="noopener"><code>yuxianglai117/x-as-policies</code></a>) to verify SHA-256 checksums and rollout logs offline on CPU or dry-run/replay any released policy (see <a href="released-artifacts.html">Released Policies &amp; Rollout Logs</a>):</p>
+
+<div class="doc-code">
+  <div class="doc-code-bar"><span class="doc-code-lang">bash</span><button class="doc-copy-btn" type="button">Copy</button></div>
+  <pre><code>hf download yuxianglai117/x-as-policies --repo-type dataset \
+  --local-dir ./x-as-policies
+python scripts/verify_released_logs.py --local-dir ./x-as-policies \
+  --check-integrity --summary
+python scripts/replay_released_policy.py --local-dir ./x-as-policies \
+  --list --benchmark libero --runnable-only
+python scripts/replay_released_policy.py --local-dir ./x-as-policies \
+  --program-id &lt;program_id&gt; --dry-run</code></pre>
+</div>
+
+<h2 id="full-benchmark-setup"><a class="anchor-link" href="#full-benchmark-setup">#</a>3. Full benchmark setup (simulators &amp; localhost servers)</h2>
+<p>Install each real simulator in its own isolated conda/venv environment, and run the 3D perception server and base policy server locally on <code>127.0.0.1</code> in separate terminals (see <a href="benchmarks.html#full-environment-setup">Full Environment Setup</a> for all 8 simulation suites):</p>
+
+<div class="doc-code">
+  <div class="doc-code-bar"><span class="doc-code-lang">bash</span><button class="doc-copy-btn" type="button">Copy</button></div>
+  <pre><code># Terminal 1 (perception env, localhost: Grounding DINO + SAM 2; CoTracker optional)
+pip install -e ".[perception]"
+python scripts/serve_perception.py --port 8765
+
+# Terminal 2 (isolated simulator env, e.g. libero)
+pip install -e ".[ws,vertex]"
+export XHARNESS_PERCEPTION_URL=http://127.0.0.1:8765
+export XHARNESS_POLICY_URL=ws://127.0.0.1:8000  # local VLA / WAM server
+xharness doctor libero</code></pre>
+</div>
 
 <h2 id="guided-setup-wizard"><a class="anchor-link" href="#guided-setup-wizard">#</a>Guided setup wizard &amp; browser replay</h2>
 <div class="doc-card-grid two-col">
@@ -205,7 +236,9 @@ python examples/01_quickstart.py</code></pre>
     <div class="toc-inner">
       <div class="toc-heading">On this page</div>
       <nav class="toc-links" id="toc-links">
-        <a class="toc-link lvl-2" href="#start-in-60-seconds">Start in 60 seconds (CPU only)</a>
+        <a class="toc-link lvl-2" href="#start-in-60-seconds">1. Start in 60 seconds (CPU only)</a>
+<a class="toc-link lvl-2" href="#verify-released-artifacts">2. Verify &amp; replay HF artifacts</a>
+<a class="toc-link lvl-2" href="#full-benchmark-setup">3. Full benchmark setup (localhost servers)</a>
 <a class="toc-link lvl-2" href="#guided-setup-wizard">Guided setup wizard &amp; browser replay</a>
 <a class="toc-link lvl-2" href="#choose-your-path">Choose your path</a>
 <a class="toc-link lvl-2" href="#architecture-at-a-glance">Six layers at a glance</a>

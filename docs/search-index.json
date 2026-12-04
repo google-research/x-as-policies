@@ -3,8 +3,22 @@
     "page": "index.html",
     "pageTitle": "Overview & Quickstart",
     "id": "start-in-60-seconds",
-    "heading": "Start in 60 seconds (CPU only)",
+    "heading": "1. Start in 60 seconds (CPU only)",
     "text": "git clone x-as-policies pip install -e . xharness wizard xharness run --replay replay.html python examples/01_quickstart.py lightweight core cpu mock quickstart zero gpu zero api key"
+  },
+  {
+    "page": "index.html",
+    "pageTitle": "Overview & Quickstart",
+    "id": "verify-released-artifacts",
+    "heading": "2. Verify & replay HF artifacts",
+    "text": "hf download yuxianglai117/x-as-policies verify_released_logs.py --check-integrity --summary replay_released_policy.py --list --runnable-only --dry-run"
+  },
+  {
+    "page": "index.html",
+    "pageTitle": "Overview & Quickstart",
+    "id": "full-benchmark-setup",
+    "heading": "3. Full benchmark setup (localhost servers)",
+    "text": "serve_perception.py --port 8765 XHARNESS_PERCEPTION_URL XHARNESS_POLICY_URL 127.0.0.1 isolated conda venv simulator xharness doctor libero"
   },
   {
     "page": "index.html",
@@ -88,7 +102,7 @@
     "pageTitle": "Human Guide",
     "id": "step-7-connect-your-own-simulator-or-robot",
     "heading": "Step 7. Connect your own simulator or robot",
-    "text": "Your own simulator : copy x_harness/benchmarks/ template/ (four concise files) or walk through examples/05_new_benchmark_demo.py and docs/extending.md. One of the seven supported simulators : install the simulator, launch a policy server, and check that benchmark's entry in docs/benchmarks.md. Always run one task with the policy-alone wrapper first to verify connectivity. A real robot : read docs/benchmarks.md real-yam carefully before running anything. Hardware commands default to dry run for safety."
+    "text": "Your own simulator : copy x_harness/benchmarks/ template/ (four concise files) or walk through examples/05_new_benchmark_demo.py and docs/extending.md. One of the seven supported simulators : install the simulator, launch a policy server, and check that benchmark's entry in docs/benchmarks.md full-environment-setup. Always run one task with the policy-alone wrapper first to verify connectivity. A real robot : read docs/benchmarks.md real-yam carefully before running anything. Hardware commands default to dry run for safety."
   },
   {
     "page": "human-guide.html",
@@ -186,21 +200,21 @@
     "pageTitle": "Benchmarks & Protocols",
     "id": "step-2-start-the-3d-perception-server",
     "heading": "Step 2 \u2014 Start the 3D perception server",
-    "text": "Run the perception server in a GPU environment with the perception extra (can be isolated from the simulator env): Set XHARNESS_COTRACKER_PATH to your local CoTracker checkout if using vision.track / analyze_demo_video , and set XHARNESS_PERCEPTION_TOKEN whenever binding beyond localhost."
+    "text": "Run the perception server in a GPU environment with the perception extra (can be isolated from the simulator env): CoTracker3 is optional: if not installed, the server starts with Grounding DINO + SAM 2 (plus optional Depth Anything V2) and returns HTTP 503 on /track until you clone CoTracker3 and set XHARNESS_COTRACKER_PATH . Set XHARNESS_PERCEPTION_TOKEN whenever binding beyond localhost."
   },
   {
     "page": "benchmarks.html",
     "pageTitle": "Benchmarks & Protocols",
     "id": "step-3-install-your-target-simulator-start-its-base-policy-server",
     "heading": "Step 3 \u2014 Install your target simulator & start its base policy server",
-    "text": "Install the simulator packages into an isolated environment and serve the matching base policy checkpoint behind XHARNESS_POLICY_URL : robomme mani_skill (ManiSkill3), mplib , gymnasium + RoboMME policy-learning checkout ROBOMME_POLICY_ROOT , XHARNESS_POLICY_URL MME-VLA sub-goal server ( primitives.py verifies server identity) libero ( LIBERO / LIBERO-PRO ) libero (plus LIBERO-PRO for shifted suites), robosuite 1.4.1, mujoco XHARNESS_POLICY_URL Serve $\\pi {0.5}$ for LIBERO via OpenPI WebSocket ( ws://... , requires ws extra) maniskill mani_skill (ManiSkill3), mplib , gymnasium (none beyond perception) 3D motion primitives only \u2014 no base polic"
+    "text": "Install the simulator packages into an isolated environment and serve the matching base policy checkpoint behind XHARNESS_POLICY_URL : robomme RoboMME (benchmark, policy learning), mani_skill , mplib , gymnasium ROBOMME_POLICY_ROOT , XHARNESS_POLICY_URL MME-VLA sub-goal WebSocket server ( ws://... ; primitives.py verifies server metadata, see policies_and_tools.md) libero LIBERO (plus LIBERO-PRO for shifted suites), robosuite 1.4.1, mujoco XHARNESS_POLICY_URL Serve $\\pi {0.5}$ via OpenPI WebSocket ( ws://127.0.0.1:8000 ; requires .[ws] extra) maniskill ManiSkill3 ( mani_skill ), mplib , gymnasium (none beyond perception) 3D motion primitives "
   },
   {
     "page": "benchmarks.html",
     "pageTitle": "Benchmarks & Protocols",
     "id": "step-4-preflight-single-task-sanity-check",
     "heading": "Step 4 \u2014 Preflight & single-task sanity check",
-    "text": "Before launching a multi-task run or replaying released policies, confirm the environment with xharness doctor and verify one training episode with the base policy wrapper:"
+    "text": "Before launching a multi-task run or replaying released policies, confirm the environment with xharness doctor and dry-run a released policy on CPU:"
   },
   {
     "page": "benchmarks.html",
@@ -214,7 +228,7 @@
     "pageTitle": "Released Policies & Logs",
     "id": "",
     "heading": "",
-    "text": "The companion Hugging Face Dataset yuxianglai117/x-as-policies ( https://huggingface.co/datasets/yuxianglai117/x-as-policies ) releases the evolved policy programs and per-episode simulation rollout logs backing our technical report (470,000+ core study rollouts across 8 simulation benchmarks, 4,025 cell-level configurations, Study 1\u20137 summary tables, and SHA-256 checksum manifests). This repository ( google-research/x-as-policies ) provides the harness runtime, benchmark adapters, and two CPU-ready CLI scripts to verify logs offline and replay released policies: scripts/verify_released_logs.py : verify SHA256SUMS.txt / MANIFEST.json , reconc"
+    "text": "The companion Hugging Face Dataset yuxianglai117/x-as-policies ( https://huggingface.co/datasets/yuxianglai117/x-as-policies ) releases the evolved policy programs and per-episode simulation rollout logs backing our technical report (470,000+ core study rollouts across 8 simulation benchmarks, 4,025 cell-level configurations, Study 1\u20137 summary tables, and SHA-256 checksum manifests). Count reconciliation: the report's 470,000+ headline summarizes the 489,380 conservative Table 5 core study rollouts, while verify_released_logs.py --summary reports 1,454,642 total deduplicated episode records across the full archive (including training/evolutio"
   },
   {
     "page": "released-artifacts.html",
@@ -228,21 +242,21 @@
     "pageTitle": "Released Policies & Logs",
     "id": "3-run-a-live-simulator-replay",
     "heading": "3. Run a live simulator replay",
-    "text": "Once the target simulator, perception server, and base policy server are running: At completion, the script prints the live measured success rate alongside the reported_sr recorded in programs/manifest.json ."
+    "text": "Once the target simulator, perception server, and base policy server are running: At completion, the script prints the live measured success rate (plus reported_sr if populated in programs/manifest.json ; in the public release programs/manifest.json leaves success_rate=null , and per-cell SRs live in logs/cells_summary.json / .parquet , queried via verify_released_logs.py --query )."
   },
   {
     "page": "released-artifacts.html",
     "pageTitle": "Released Policies & Logs",
     "id": "per-benchmark-replay-recipes",
     "heading": "Per-Benchmark Replay Recipes",
-    "text": "Every adapted benchmark below has its task table, action contract, scene-graph filter, and prompt facts shipped in x_harness/benchmarks/<name / . See docs/benchmarks.md for simulator installation details and docs/policies_and_tools.md for the 15 base-policy checkpoints and transports. robomme 14 / 16 ROBOMME_POLICY_ROOT , XHARNESS_POLICY_URL , XHARNESS_PERCEPTION_URL MME-VLA sub-goal WebSocket server (from RoboMME checkout) python scripts/serve_perception.py --port 8010 14 Panda gripper tasks adapted; the 2 stick tasks ( PatternLock , RouteStick ) are archival only libero 40 / 40 XHARNESS_POLICY_URL , XHARNESS_PERCEPTION_URL openpi pi05_liber"
+    "text": "Every adapted benchmark below has its task table, action contract, scene-graph filter, and prompt facts shipped in x_harness/benchmarks/<name / . See docs/benchmarks.md full-environment-setup for simulator installation details and docs/policies_and_tools.md for the 15 base-policy checkpoints and transports. robomme 14 / 16 ROBOMME_POLICY_ROOT , XHARNESS_POLICY_URL , XHARNESS_PERCEPTION_URL MME-VLA sub-goal WebSocket server ( ws://127.0.0.1:8000 , from RoboMME checkout) python scripts/serve_perception.py --port 8765 14 Panda gripper tasks adapted; the 2 stick tasks ( PatternLock , RouteStick ) are archival only libero 40 / 40 XHARNESS_POLICY_U"
   },
   {
     "page": "released-artifacts.html",
     "pageTitle": "Released Policies & Logs",
     "id": "compatibility-scope-notes",
     "heading": "Compatibility & Scope Notes",
-    "text": "Runnable vs. archival program interfaces ( interface_version ): harness_program_v1 : standard 3-method class Program ( set_task , get_action , update_step ) compatible directly with ProgramHost and the shipped x_harness adapters (over 86% of released programs). skill_program_v1 : RoboCasa365 / RoboDojo multi-VLM skill-pool candidates subclassing SkillProgram (require the external skill-pool runtime rather than the standalone single-file ProgramHost ). legacy_robomme_tracker : early RoboMME perception-tracker studies preserved for transparency with inline compatibility shims (not directly runnable under class Program ). scripts/replay_released"
+    "text": "Runnable vs. archival program interfaces ( interface_version ): harness_program_v1 : standard 3-method class Program ( set_task , get_action , update_step ) compatible with ProgramHost ( 13,432 / 15,489 = 86.7% of released programs); 10,174 / 15,489 (65.7%) are directly runnable via shipped x_harness adapters ( --runnable-only , excluding 3,258 robodojo STATUS_SPEC programs and 14 RoboMME stick-task programs). skill_program_v1 : RoboCasa365 / RoboDojo multi-VLM skill-pool candidates subclassing SkillProgram (require the external skill-pool runtime rather than the standalone single-file ProgramHost ). legacy_robomme_tracker : early RoboMME per"
   },
   {
     "page": "policies-and-tools.html",
@@ -263,7 +277,7 @@
     "pageTitle": "Policies, VLMs & Tools",
     "id": "transports-xharnesspoliciestransportspy",
     "heading": "Transports ( x_harness/policies/transports.py )",
-    "text": "OpenPIWebSocketTransport(url) OpenPI websocket: msgpack with numpy arrays; the server sends its metadata first, then answers one observation with {\"actions\": (N, D)} ; optional acknowledged reset(seed) the ws extra HTTPPolicyTransport(url) POST /act {\"task\", \"state\", \"images\"} - {\"actions\"} ; GET /health ; POST /reset nothing serve_policy_http(policy, port=) serves any Python policy over that HTTP protocol nothing xharness serve-policy --policy mock --port 8000 starts the HTTP server from the command line. Every transport fault raises InfrastructureError . A wrong checkpoint behind the right address is the failure to guard against: RoboMME's "
+    "text": "OpenPIWebSocketTransport(url) OpenPI websocket: msgpack with numpy arrays; the server sends its metadata first, then answers one observation with {\"actions\": (N, D)} ; optional acknowledged reset(seed) the ws extra HTTPPolicyTransport(url) POST /act {\"task\", \"state\", \"images\"} - {\"actions\"} ; GET /health ; POST /reset nothing serve_policy_http(policy, port=) serves any Python policy over that HTTP protocol nothing xharness serve-policy --policy mock --port 8000 starts the HTTP server from the command line (for custom Python policies, call serve_policy_http(my_policy, port=8000) in Python). Every transport fault raises InfrastructureError . A "
   },
   {
     "page": "policies-and-tools.html",
@@ -284,7 +298,7 @@
     "pageTitle": "Policies, VLMs & Tools",
     "id": "the-perception-server",
     "heading": "The perception server",
-    "text": "vision.detect , get_scene_graph , track , analyze_demo_video , and depth go to a backend. For real images that is the perception server: Routes: health , detect , detect_masks , track , depth . The server refuses to listen beyond localhost without XHARNESS_PERCEPTION_TOKEN . CoTracker's code is not on PyPI: check it out and set XHARNESS_COTRACKER_PATH . Model weights come from the Hugging Face cache and carry their own licenses (see THIRD_PARTY_NOTICES.md). Paper settings: Grounding DINO tiny at threshold 0.1 ( 0.15 in the scene graph, at most 20 candidates), SAM 2 for one mask per box, CoTracker3 online, and Depth Anything V2 Small. The CPU "
+    "text": "vision.detect , get_scene_graph , track , analyze_demo_video , and depth go to a backend. For real images that is the perception server: Routes: health , detect , detect_masks , track , depth . The server refuses to listen beyond localhost without XHARNESS_PERCEPTION_TOKEN . CoTracker3 is not on PyPI and is optional at startup: without it, /health , /detect , /detect_masks , and /depth serve normally while /track returns HTTP 503 with an XHARNESS_COTRACKER_PATH hint until you clone CoTracker3 and set XHARNESS_COTRACKER_PATH . Model weights come from the Hugging Face cache and carry their own licenses (see THIRD_PARTY_NOTICES.md). Paper settin"
   },
   {
     "page": "policies-and-tools.html",
@@ -648,7 +662,7 @@
     "pageTitle": "AI Agents & Skill",
     "id": "5-full-benchmark-environment-setup-simulators-localhost-servers",
     "heading": "5. Full benchmark environment setup (simulators + localhost servers)",
-    "text": "Install each real simulator ( robomme , libero , maniskill , robotwin , robocasa , simpler , vlabench ) in its own isolated conda/venv environment, and run the 3D perception server ( python scripts/serve_perception.py --port 8010 ) and base policy server as local 127.0.0.1 processes in separate terminals/envs ( XHARNESS_PERCEPTION_URL , XHARNESS_POLICY_URL ). Confirm readiness with xharness doctor <benchmark . See docs/benchmarks.md full-environment-setup."
+    "text": "Install each real simulator ( robomme , libero , maniskill , robotwin , robocasa , simpler , vlabench ) in its own isolated conda/venv environment, and run the 3D perception server ( python scripts/serve_perception.py --port 8765 ) and base policy server as local 127.0.0.1 processes in separate terminals/envs ( XHARNESS_PERCEPTION_URL , XHARNESS_POLICY_URL ). Confirm readiness with xharness doctor <benchmark . See docs/benchmarks.md full-environment-setup."
   },
   {
     "page": "agents.html",
