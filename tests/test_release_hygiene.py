@@ -186,8 +186,8 @@ def test_documents_exist_and_old_ones_are_gone():
         assert not (ROOT / gone).exists(), gone
     readme = read("README.md")
     results_doc = read("docs/results.md")
-    order = ["## Quickstart", "## Architecture & Program Contract", "## Documentation", "## Citation",
-             "## License and disclaimer"]
+    order = ["## 🚀 Quickstart", "## 🧩 Architecture & Program Contract", "## 📚 Documentation", "## 📝 Citation",
+             "## 📄 License and disclaimer"]
     places = [readme.index(title) for title in order]
     assert places == sorted(places)
     assert "assets/x-harness-mark.svg" in readme and (ROOT / "assets" / "x-harness-mark.svg").is_file()

@@ -4,11 +4,19 @@
 
 # Toward Agentic Robotics: A Large-Scale Study of Harness Design for Robot-Use Agents
 
+<p><sub>Official codebase for <b>X-Harness</b> — a NumPy-only unified harness framework &amp; evaluation suite for robot-use agents.</sub></p>
+
 [![Project Page](https://img.shields.io/badge/Project_Page-0F766E?style=for-the-badge&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxjaXJjbGUgY3g9IjEyIiBjeT0iMTIiIHI9IjEwIi8%2BPGxpbmUgeDE9IjIiIHkxPSIxMiIgeDI9IjIyIiB5Mj0iMTIiLz48cGF0aCBkPSJNMTIgMmExNS4zIDE1LjMgMCAwIDEgNCAxMCAxNS4zIDE1LjMgMCAwIDEtNCAxMCAxNS4zIDE1LjMgMCAwIDEtNC0xMCAxNS4zIDE1LjMgMCAwIDEgNC0xMHoiLz48L3N2Zz4%3D)](https://google-research.github.io/x-as-policies/)
 &nbsp;
 [![arXiv](https://img.shields.io/badge/arXiv-2611.34778-B31B1B?style=for-the-badge&logo=arxiv&logoColor=white)](https://arxiv.org/abs/2611.34778)
 &nbsp;
-[![HF Dataset](https://img.shields.io/badge/HF_Dataset-yuxianglai117%2Fx--as--policies-FFD21E?style=for-the-badge&logo=huggingface&logoColor=000)](https://huggingface.co/datasets/yuxianglai117/x-as-policies)
+[![HF Dataset](https://img.shields.io/badge/HF_Dataset-x--as--policies-FFD21E?style=for-the-badge&logo=huggingface&logoColor=000)](https://huggingface.co/datasets/yuxianglai117/x-as-policies)
+&nbsp;
+[![Web Docs](https://img.shields.io/badge/Web_Docs-2563EB?style=for-the-badge&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik00IDE5LjVBMi41IDIuNSAwIDAgMSA2LjUgMTdIMjAiLz48cGF0aCBkPSJNNi41IDJIMjB2MjBINi41QTIuNSAyLjUgMCAwIDEgNCAxOS41di0xNUEyLjUgMi41IDAgMCAxIDYuNSAyeiIvPjwvc3ZnPg%3D%3D)](https://google-research.github.io/x-as-policies/docs/)
+
+🌐 [Project Page](https://google-research.github.io/x-as-policies/) · 📄 [arXiv](https://arxiv.org/abs/2611.34778) · 🤗 [HF Dataset](https://huggingface.co/datasets/yuxianglai117/x-as-policies) · 📖 [Web Docs](https://google-research.github.io/x-as-policies/docs/)
+
+<sub>🚀 [Quickstart](#-quickstart) · 🤗 [Released Logs & Policies](#-2-verify--replay-released-policies-and-logs) · 🧩 [Architecture](#-architecture--program-contract) · 📚 [Documentation](#-documentation) · 📝 [Citation](#-citation)</sub>
 
 </div>
 
@@ -22,14 +30,16 @@
 <!-- scale:end -->
 </p>
 
-**X-Harness** is the reference implementation of the policy harness studied in our technical report: a vision-language model (VLM) writes compact, auditable **policy code** that orchestrates a robot's base policy (VLA / WAM), perception tools, and 3D motion primitives in closed loop—lifting frozen base policies up to **+42.8 points** without weight updates.
+**X-Harness** is the reference implementation of the policy harness studied in our technical report. A vision-language model (VLM) writes compact, auditable **policy code** that orchestrates a robot's base policy (VLA / WAM), perception tools, and 3D motion primitives in closed loop—lifting frozen base policies up to **+42.8 points** without weight updates.
 
 > [!NOTE]
-> This repository ships the unified harness, benchmark adapters, CPU `mock` suite, and safety-gated Real YAM client (**core depends on `numpy` only**). Model weights and external simulators are not included; companion evolved policies and rollout logs live on Hugging Face at [yuxianglai117/x-as-policies](https://huggingface.co/datasets/yuxianglai117/x-as-policies)—see [Released Policies & Rollout Logs](docs/released_artifacts.md) and [Scope & Limitations](docs/results.md#scope-and-limitations).
+> **What ships here:** This repository ships the unified harness runtime, 10 benchmark adapters, built-in CPU `mock` suite, and safety-gated Real YAM client (**core depends on `numpy` only**). Model weights and external simulators are not bundled; companion evolved policies and per-episode rollout logs live on Hugging Face at **[yuxianglai117/x-as-policies](https://huggingface.co/datasets/yuxianglai117/x-as-policies)** ([Released Policies & Rollout Logs](docs/released_artifacts.md) · [Scope & Limitations](docs/results.md#scope-and-limitations)).
 
----
+<p align="center"><img src="assets/section-divider.svg" alt="" width="100%" height="4" /></p>
 
-## Quickstart (60 seconds · CPU only)
+## 🚀 Quickstart
+
+### ⚡ 1. Run on CPU in 60 seconds
 
 ```bash
 git clone https://github.com/google-research/x-as-policies.git
@@ -43,11 +53,34 @@ xharness run --program programs/mock/button_unmask_swap/reference.py \
 python examples/01_quickstart.py                                             # adds Semi-online rescue
 ```
 
-For optional extras (`dev`, `ws`, `perception`, `vertex`, `yam`) and local tests (`pip install -e ".[dev]" && pytest -q`), run `xharness doctor` or see [docs/policies_and_tools.md](docs/policies_and_tools.md). Five runnable CPU examples live under [`examples/`](examples/). To verify the released rollout logs on CPU or dry-run/replay released evolved policies from [yuxianglai117/x-as-policies](https://huggingface.co/datasets/yuxianglai117/x-as-policies), use [`scripts/verify_released_logs.py`](scripts/verify_released_logs.py) and [`scripts/replay_released_policy.py`](scripts/replay_released_policy.py) ([guide](docs/released_artifacts.md)).
+### 🤗 2. Verify & Replay Released Policies and Logs
 
----
+Download the companion Hugging Face dataset ([`yuxianglai117/x-as-policies`](https://huggingface.co/datasets/yuxianglai117/x-as-policies)) to verify all rollout logs offline on CPU or dry-run/replay any released policy (full guide in [docs/released_artifacts.md](docs/released_artifacts.md)):
 
-## Architecture & Program Contract
+```bash
+hf download yuxianglai117/x-as-policies --repo-type dataset --local-dir ./x-as-policies
+python scripts/verify_released_logs.py --local-dir ./x-as-policies --check-integrity --summary
+python scripts/replay_released_policy.py --local-dir ./x-as-policies --list --benchmark libero --runnable-only
+python scripts/replay_released_policy.py --local-dir ./x-as-policies --program-id <program_id> --dry-run
+```
+
+<details>
+<summary>🛠️ Optional extras &amp; running the test suite</summary>
+
+```bash
+pip install -e ".[dev]"        # dev test suite (also available: ws, perception, vertex, yam)
+pytest -q                      # full CPU regression & release-hygiene suite
+xharness doctor                # inspect installed adapters, servers, and credentials
+ls examples/                   # five runnable CPU examples (01_quickstart.py .. 05_*)
+```
+
+See [docs/policies_and_tools.md](docs/policies_and_tools.md) for optional extra details (`ws`, `perception`, `vertex`, `yam`).
+
+</details>
+
+<p align="center"><img src="assets/section-divider.svg" alt="" width="100%" height="4" /></p>
+
+## 🧩 Architecture & Program Contract
 
 <p align="center">
   <img src="assets/fig2_harness.png" alt="The harness architecture" width="95%"/>
@@ -62,29 +95,47 @@ class Program:
     def update_step(self, outcome, obs, vision): ...    # closed-loop feedback (0 in-loop VLM calls)
 ```
 
-- **Three run-time tiers**: **Offline** (frozen code at 16.7–25 Hz, 0 VLM calls), **Semi-online** (triggered multi-turn watchdog rescue on physical faults), and **Full-online** (VLM every step).
-- **Pre-test evolution**: 4–8 rounds on training seeds only under a 4-part regression gate (`SelectionGate`), then SHA-pinned and frozen.
-- **Strict error & split discipline**: `ProgramError` scores as failure (or triggers rescue); `InfrastructureError` halts loudly. Held-out test seeds require `--allow-test` and never expose `diagnostics()`.
-
----
-
-## Documentation
-
-Browse the searchable **[Web Docs Portal](https://google-research.github.io/x-as-policies/docs/)** (`Ctrl+K` search) or jump directly to any guide in this repo:
-
-| Topic | Guide |
+| Pillar | Design in X-Harness |
 |---|---|
-| **15-minute hands-on tutorial (CPU)** | [docs/HUMAN_GUIDE.md](docs/HUMAN_GUIDE.md) |
-| **Paper results, 7 takeaways & figures** | [docs/results.md](docs/results.md) |
-| **10 benchmarks, seeds & status** | [docs/benchmarks.md](docs/benchmarks.md) |
-| **Released policies & rollout logs (replay & verify)** | [docs/released_artifacts.md](docs/released_artifacts.md) |
-| **Base policies, VLMs & perception tools** | [docs/policies_and_tools.md](docs/policies_and_tools.md) |
-| **Extend policies, tools, sims & triggers** | [docs/extending.md](docs/extending.md) |
-| **AI coding agents (invariants, playbooks & skill)** | [AGENTS.md](AGENTS.md) · [docs/AGENT_HANDOFF.md](docs/AGENT_HANDOFF.md) · [SKILL.md](.agents/skills/xharness-quickstart/SKILL.md) |
+| ⚡ **Runtime tiers** | **Offline** (frozen code at 16.7–25 Hz, 0 VLM calls), **Semi-online** (triggered multi-turn watchdog rescue on physical faults), and **Full-online** (VLM every step). |
+| 🧬 **Pre-test evolution** | 4–8 gated rounds on training seeds only under a 4-part regression gate (`SelectionGate`), then SHA-pinned and frozen. |
+| 🛡️ **Error & split discipline** | `ProgramError` scores as failure (or triggers rescue); `InfrastructureError` halts loudly. Held-out test seeds require `--allow-test` and never expose `diagnostics()`. |
 
----
+<details>
+<summary>📂 Repository layout</summary>
 
-## Citation
+```text
+x-as-policies/
+├── x_harness/   # Unified harness runtime, ProgramHost, code forms, tools, policies & 10 benchmark adapters
+├── programs/    # Frozen reference policy programs & SHA-pinned FROZEN.json manifests
+├── scripts/     # Released log verifier, policy replay CLI, and paper table renderer
+├── examples/    # Five runnable CPU examples (quickstart, evolution, rescue, forms, tools)
+├── docs/        # Human guide, benchmark protocols, results, released artifacts & agent handoff
+├── results/     # Machine-readable paper_tables.json backing rendered README/doc tables
+└── tests/       # Full CPU regression, contract, split-guard, Real YAM & release-hygiene test suite
+```
+
+</details>
+
+<p align="center"><img src="assets/section-divider.svg" alt="" width="100%" height="4" /></p>
+
+## 📚 Documentation
+
+Browse the searchable **[Web Docs Portal](https://google-research.github.io/x-as-policies/docs/)** (`Ctrl+K` instant search across all guides) or jump directly to any document in this repository:
+
+| Category | Guide | What it covers |
+|---|---|---|
+| 🎓 **Get Started** | [docs/HUMAN_GUIDE.md](docs/HUMAN_GUIDE.md) | 15-minute hands-on CPU tutorial, browser replay, rescue & evolution |
+| 📊 **Results** | [docs/results.md](docs/results.md) | Full Table 1 & Table 2 benchmarks, 7 empirical takeaways, figures & scope |
+| 🧪 **Benchmarks** | [docs/benchmarks.md](docs/benchmarks.md) | 10 benchmark interfaces, canonical seed splits, adapter layout & status |
+| 🤗 **Released Artifacts** | [docs/released_artifacts.md](docs/released_artifacts.md) | Offline CPU verification of HF rollout logs & policy dry-run/replay CLI |
+| 🔧 **Policies & Tools** | [docs/policies_and_tools.md](docs/policies_and_tools.md) | Base policy transports, cloud/local VLM backends & budgeted perception tools |
+| 🔌 **Extend** | [docs/extending.md](docs/extending.md) | 7 drop-in recipes for policies, tools, simulators, forms, triggers & gates |
+| 🤖 **AI Agents** | [AGENTS.md](AGENTS.md) · [docs/AGENT_HANDOFF.md](docs/AGENT_HANDOFF.md) · [SKILL.md](.agents/skills/xharness-quickstart/SKILL.md) | 11 architectural invariants, exact obs/action schemas, playbooks & agent skill |
+
+<p align="center"><img src="assets/section-divider.svg" alt="" width="100%" height="4" /></p>
+
+## 📝 Citation
 
 ```bibtex
 @article{lai2026toward,
@@ -95,11 +146,11 @@ Browse the searchable **[Web Docs Portal](https://google-research.github.io/x-as
 }
 ```
 
-Third-party attributions and licenses: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+📎 Third-party attributions and licenses: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
----
+<p align="center"><img src="assets/section-divider.svg" alt="" width="100%" height="4" /></p>
 
-## License and disclaimer
+## 📄 License and disclaimer
 
 Copyright 2026 Google LLC
 
