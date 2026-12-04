@@ -69,6 +69,15 @@ def _lazy_hf_download(repo_id, rel_path, revision=None):
     return Path(hf_hub_download(repo_id=repo_id, filename=rel_path, repo_type="dataset", revision=revision))
 
 
+def _is_not_found_error(exc):
+    if isinstance(exc, FileNotFoundError):
+        return True
+    if type(exc).__name__ in ("EntryNotFoundError", "RemoteEntryNotFoundError", "LocalEntryNotFoundError"):
+        return True
+    resp = getattr(exc, "response", None)
+    return resp is not None and getattr(resp, "status_code", None) == 404
+
+
 def _resolve_optional(local_dir, hf_repo, rel_path, revision=None):
     if local_dir:
         p = Path(local_dir) / rel_path
@@ -76,8 +85,15 @@ def _resolve_optional(local_dir, hf_repo, rel_path, revision=None):
     if hf_repo:
         try:
             return _lazy_hf_download(hf_repo, rel_path, revision=revision)
-        except Exception:  # noqa: BLE001
-            return None
+        except (RuntimeError, ImportError):
+            raise
+        except Exception as exc:  # noqa: BLE001
+            if _is_not_found_error(exc):
+                return None
+            raise RuntimeError(
+                f"Failed fetching {rel_path!r} from Hugging Face repo {hf_repo!r}: "
+                f"{type(exc).__name__}: {exc}"
+            ) from exc
     return None
 
 
@@ -198,7 +214,7 @@ def _discover_episode_files(local_dir, hf_repo, revision=None):
                     continue
                 for ext in (".parquet", ".jsonl.gz", ".jsonl", ".json"):
                     if low.endswith(ext):
-                        bm = p.name[len("episodes_"):-len(ext)]
+                        bm = p.name[len("episodes_"):-len(ext)].lower()
                         # Prefer json/jsonl.gz if pyarrow is absent, else parquet first
                         if bm not in found or (ext == ".parquet" and _lazy_pyarrow_parquet() is not None):
                             found[bm] = p
@@ -355,8 +371,9 @@ def run_query(local_dir, hf_repo, *, benchmark=None, task=None, model=None, stud
                 cells_matches.append(r)
 
     ep_files = _discover_episode_files(local_dir, hf_repo, revision=revision)
-    target_bms = [benchmark] if (benchmark and benchmark in ep_files) else (
-        [] if benchmark else sorted(ep_files)
+    bm_key = benchmark.lower() if benchmark else None
+    target_bms = [bm_key] if (bm_key and bm_key in ep_files) else (
+        [] if bm_key else sorted(ep_files)
     )
     ep_matches = []
     ep_total_matched = 0
@@ -462,47 +479,54 @@ def main(argv=None):
     if not args.local_dir and not args.hf_repo:
         print(f"error: specify --local-dir <path> or --hf-repo yuxianglai117/x-as-policies (or set {HF_REPO_ENV})", file=sys.stderr)
         return 2
+    if args.local_dir and not Path(args.local_dir).is_dir():
+        print(f"error: --local-dir is not an existing directory: {args.local_dir}", file=sys.stderr)
+        return 2
 
     want_summary = args.summary or (not args.check_integrity and not args.query)
     out = {}
     exit_code = 0
 
-    if args.check_integrity:
-        if not args.local_dir:
-            print("error: --check-integrity requires --local-dir", file=sys.stderr)
-            return 2
-        integ = check_integrity(args.local_dir)
-        out["integrity"] = integ
-        if not integ["ok"]:
-            exit_code = 2
-        if not args.json:
-            status = "PASS" if integ["ok"] else "FAIL"
-            print(f"Integrity check ({integ.get('source', 'none')}): {status} "
-                  f"({integ['checked']:,} files checked, {integ.get('failure_count', 0)} failures)")
-            if integ.get("error"):
-                print(f"  Error: {integ['error']}")
-            for fail in integ.get("failures", [])[:10]:
-                print(f"  FAIL {fail['rel_path']}: {fail['error']}")
+    try:
+        if args.check_integrity:
+            if not args.local_dir:
+                print("error: --check-integrity requires --local-dir", file=sys.stderr)
+                return 2
+            integ = check_integrity(args.local_dir)
+            out["integrity"] = integ
+            if not integ["ok"]:
+                exit_code = 2
+            if not args.json:
+                status = "PASS" if integ["ok"] else "FAIL"
+                print(f"Integrity check ({integ.get('source', 'none')}): {status} "
+                      f"({integ['checked']:,} files checked, {integ.get('failure_count', 0)} failures)")
+                if integ.get("error"):
+                    print(f"  Error: {integ['error']}")
+                for fail in integ.get("failures", [])[:10]:
+                    print(f"  FAIL {fail['rel_path']}: {fail['error']}")
 
-    if want_summary:
-        summary = build_summary(args.local_dir, args.hf_repo, revision=args.revision)
-        out["summary"] = summary
-        if not args.json:
-            if args.check_integrity:
-                print()
-            _print_summary(summary)
+        if want_summary:
+            summary = build_summary(args.local_dir, args.hf_repo, revision=args.revision)
+            out["summary"] = summary
+            if not args.json:
+                if args.check_integrity:
+                    print()
+                _print_summary(summary)
 
-    if args.query:
-        qres = run_query(
-            args.local_dir, args.hf_repo, benchmark=args.benchmark, task=args.task,
-            model=args.model, study=args.study, split=args.split, limit=args.limit,
-            revision=args.revision,
-        )
-        out["query"] = qres
-        if not args.json:
-            if args.check_integrity or want_summary:
-                print()
-            _print_query(qres)
+        if args.query:
+            qres = run_query(
+                args.local_dir, args.hf_repo, benchmark=args.benchmark, task=args.task,
+                model=args.model, study=args.study, split=args.split, limit=args.limit,
+                revision=args.revision,
+            )
+            out["query"] = qres
+            if not args.json:
+                if args.check_integrity or want_summary:
+                    print()
+                _print_query(qres)
+    except (RuntimeError, ImportError, OSError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
 
     if args.json:
         print(json.dumps(out, indent=2, default=str))

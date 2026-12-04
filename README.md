@@ -42,13 +42,17 @@
 ```bash
 git clone https://github.com/google-research/x-as-policies.git
 cd x-as-policies
-pip install -e .                                                             # core harness + built-in mock suite (Python 3.10+)
+# Core harness + built-in CPU mock suite (Python 3.10+)
+pip install -e .
 
-xharness wizard                                                              # preflight check + recipe
-xharness run --program programs/mock/button_unmask_swap/policy_alone.py      # base policy alone:  0 / 10
+# Preflight check + recommended harness recipe
+xharness wizard
+# Base policy alone (0 / 10) vs. frozen policy code (10 / 10 + HTML replay)
+xharness run --program programs/mock/button_unmask_swap/policy_alone.py
 xharness run --program programs/mock/button_unmask_swap/reference.py \
-  --replay replay.html                                                       # frozen policy code: 10 / 10 + browser replay
-python examples/01_quickstart.py                                             # adds Semi-online rescue
+  --replay replay.html
+# Adds Semi-online watchdog rescue on top of Offline execution
+python examples/01_quickstart.py
 ```
 
 ### 🤗 2. Verify & Replay Released Policies and Logs
@@ -56,10 +60,14 @@ python examples/01_quickstart.py                                             # a
 Download the companion Hugging Face dataset ([`yuxianglai117/x-as-policies`](https://huggingface.co/datasets/yuxianglai117/x-as-policies)) to verify all rollout logs offline on CPU or dry-run/replay any released policy (full guide in [docs/released_artifacts.md](docs/released_artifacts.md)):
 
 ```bash
-hf download yuxianglai117/x-as-policies --repo-type dataset --local-dir ./x-as-policies
-python scripts/verify_released_logs.py --local-dir ./x-as-policies --check-integrity --summary
-python scripts/replay_released_policy.py --local-dir ./x-as-policies --list --benchmark libero --runnable-only
-python scripts/replay_released_policy.py --local-dir ./x-as-policies --program-id <program_id> --dry-run
+hf download yuxianglai117/x-as-policies --repo-type dataset \
+  --local-dir ./x-as-policies
+python scripts/verify_released_logs.py --local-dir ./x-as-policies \
+  --check-integrity --summary
+python scripts/replay_released_policy.py --local-dir ./x-as-policies \
+  --list --benchmark libero --runnable-only
+python scripts/replay_released_policy.py --local-dir ./x-as-policies \
+  --program-id <program_id> --dry-run
 ```
 
 ### 🛠️ 3. Full Benchmark Environment Setup (Simulators + Servers)
@@ -67,13 +75,13 @@ python scripts/replay_released_policy.py --local-dir ./x-as-policies --program-i
 To run real simulation benchmarks, install each simulator in its own isolated conda/venv environment (MuJoCo/robosuite, SAPIEN 2/3, ManiSkill3, and Isaac Sim have distinct pinned dependencies). The 3D perception server and base policy server run as local processes on `127.0.0.1` (localhost) in separate terminals or conda environments—not remote websites—and communicate over HTTP/WebSocket:
 
 ```bash
-# Terminal 1 (perception env, localhost: Grounding DINO + SAM 2 + CoTracker3)
+# Terminal 1 (perception env, localhost: Grounding DINO + SAM 2; CoTracker optional)
 pip install -e ".[perception]"
-python scripts/serve_perception.py --port 8010
+python scripts/serve_perception.py --port 8765
 
 # Terminal 2 (isolated simulator env, e.g. libero)
 pip install -e ".[ws,vertex]"
-export XHARNESS_PERCEPTION_URL=http://127.0.0.1:8010
+export XHARNESS_PERCEPTION_URL=http://127.0.0.1:8765
 export XHARNESS_POLICY_URL=ws://127.0.0.1:8000  # local VLA / WAM server
 xharness doctor libero
 ```
@@ -84,10 +92,11 @@ See **[Full Environment Setup](docs/benchmarks.md#full-environment-setup)** for 
 <summary>🛠️ Optional extras &amp; running the test suite</summary>
 
 ```bash
-pip install -e ".[dev]"        # dev test suite (also available: ws, perception, vertex, yam)
+# Extras: dev (pytest), ws, perception, vertex, yam
+pip install -e ".[dev]"
 pytest -q                      # full CPU regression & release-hygiene suite
-xharness doctor                # inspect installed adapters, servers, and credentials
-ls examples/                   # five runnable CPU examples (01_quickstart.py .. 05_*)
+xharness doctor                # inspect installed adapters, servers & env
+ls examples/                   # 5 runnable CPU examples (01_quickstart..05_*)
 ```
 
 See [docs/policies_and_tools.md](docs/policies_and_tools.md) for optional extra details (`ws`, `perception`, `vertex`, `yam`).
@@ -106,9 +115,9 @@ Every policy program—free-form Python or any of the five built-in symbolic for
 
 ```python
 class Program:
-    def set_task(self, instruction, obs, vision): ...   # called once at episode start
-    def get_action(self): ...                           # returns {"control": "policy" | "move" | ...}
-    def update_step(self, outcome, obs, vision): ...    # closed-loop feedback (0 in-loop VLM calls)
+    def set_task(self, instruction, obs, vision): ...   # episode start
+    def get_action(self): ...                           # {"control": ...}
+    def update_step(self, outcome, obs, vision): ...    # closed-loop feedback
 ```
 
 | Pillar | Design in X-Harness |

@@ -28,6 +28,8 @@ here: it propagates, so a broken setup can never turn into a 0% result.
 
 evaluate(...) runs a program over seeds and returns one row per episode.
 """
+from collections.abc import Mapping
+
 from x_harness.core.errors import ProgramError
 from x_harness.harness import rescue as R
 from x_harness.harness.replay import capture_frame
@@ -38,9 +40,27 @@ TIERS = ("offline", "semi_online", "full_online")
 MAX_ACTIONS_PER_STEP = 4        # a program that makes this many actions per budgeted step without ending is stuck
 
 
+class _ClonedMapping(Mapping):
+    """Read-only lazy clone of a Mapping (e.g. SimEpisode._Cameras) without eagerly triggering lazy renders."""
+
+    def __init__(self, inner):
+        self._inner = inner
+
+    def __getitem__(self, key):
+        return _clone_value(self._inner[key])
+
+    def __iter__(self):
+        return iter(self._inner)
+
+    def __len__(self):
+        return len(self._inner)
+
+
 def _clone_value(val):
     if isinstance(val, dict):
         return {k: _clone_value(v) for k, v in val.items()}
+    if isinstance(val, Mapping):
+        return _ClonedMapping(val)
     if isinstance(val, list):
         return [_clone_value(x) for x in val]
     if hasattr(val, "copy") and hasattr(val, "shape") and hasattr(val, "dtype"):
@@ -50,7 +70,7 @@ def _clone_value(val):
 
 def _clone_obs(obs):
     """Deep-isolate observation containers and array buffers so policy code cannot mutate runner/rescue state."""
-    if not isinstance(obs, dict):
+    if not isinstance(obs, Mapping):
         return obs
     return _clone_value(obs)
 

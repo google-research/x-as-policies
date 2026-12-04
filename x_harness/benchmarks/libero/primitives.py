@@ -179,26 +179,83 @@ def is_grasping(opening):
     return GRASP_MIN <= float(opening) <= GRASP_MAX
 
 
+def _convert_to_uint8(img):
+    arr = np.asarray(img)
+    if arr.dtype == np.uint8:
+        return arr
+    if np.issubdtype(arr.dtype, np.floating):
+        finite = np.nan_to_num(arr, nan=0.0, posinf=255.0, neginf=0.0)
+        if finite.size and float(finite.min()) >= 0.0 and float(finite.max()) <= 1.0:
+            return np.rint(finite * 255.0).clip(0, 255).astype(np.uint8)
+        return np.rint(finite).clip(0, 255).astype(np.uint8)
+    return np.clip(arr, 0, 255).astype(np.uint8)
+
+
+def _resize_bilinear_numpy(arr, new_h, new_w):
+    h, w = arr.shape[:2]
+    if (h, w) == (new_h, new_w):
+        return arr
+    ys = np.linspace(0.0, max(0, h - 1), new_h, dtype=np.float64)
+    xs = np.linspace(0.0, max(0, w - 1), new_w, dtype=np.float64)
+    y0 = np.floor(ys).astype(np.int64)
+    x0 = np.floor(xs).astype(np.int64)
+    y1 = np.minimum(y0 + 1, h - 1)
+    x1 = np.minimum(x0 + 1, w - 1)
+    wy = (ys - y0)[:, None, None] if arr.ndim == 3 else (ys - y0)[:, None]
+    wx = (xs - x0)[None, :, None] if arr.ndim == 3 else (xs - x0)[None, :]
+    a = arr.astype(np.float64)
+    top = a[y0][:, x0] * (1.0 - wx) + a[y0][:, x1] * wx
+    bot = a[y1][:, x0] * (1.0 - wx) + a[y1][:, x1] * wx
+    return np.rint(top * (1.0 - wy) + bot * wy).clip(0, 255).astype(np.uint8)
+
+
+def resize_with_pad_uint8(img, height, width):
+    """Aspect-preserving resize + zero-pad to (height, width, ...) uint8. Uses openpi_client when installed,
+    otherwise PIL.Image bilinear resize or a pure-NumPy bilinear fallback."""
+    try:
+        from openpi_client import image_tools
+        return image_tools.convert_to_uint8(image_tools.resize_with_pad(img, height, width))
+    except ImportError:
+        pass
+    arr = _convert_to_uint8(img)
+    h, w = arr.shape[:2]
+    if h == height and w == width:
+        return arr.copy()
+    ratio = max(w / float(width), h / float(height))
+    resized_w = max(1, min(width, int(w / ratio)))
+    resized_h = max(1, min(height, int(h / ratio)))
+    try:
+        from PIL import Image
+        resized = np.asarray(Image.fromarray(arr).resize((resized_w, resized_h), resample=Image.Resampling.BILINEAR))
+    except ImportError:
+        resized = _resize_bilinear_numpy(arr, resized_h, resized_w)
+    out = np.zeros((height, width, *resized.shape[2:]), dtype=np.uint8)
+    pad_h0 = (height - resized_h) // 2
+    pad_w0 = (width - resized_w) // 2
+    out[pad_h0:pad_h0 + resized_h, pad_w0:pad_w0 + resized_w] = resized
+    return out
+
+
 class VLAClient:
     """openpi websocket client of the policy server at XHARNESS_POLICY_URL (ws://host:port): the server sends its metadata
     on connect; each request is a msgpack observation dict, each reply {"actions": (N, 7), ...}."""
 
     def __init__(self, url=None):
         from x_harness.core.errors import InfrastructureError
-        from x_harness.policies.transports import ws_url_target
+        from x_harness.policies.transports import msgpack_numpy, ws_url_target
         self.InfrastructureError = InfrastructureError
         self.url = (url or os.environ.get("XHARNESS_POLICY_URL") or "").rstrip("/")
         if not self.url:
             raise InfrastructureError("XHARNESS_POLICY_URL is not set: no policy server address (docs/policies_and_tools.md)")
         ws_url, host, port = ws_url_target(self.url)
-        self._ws = None
+        self._conn, self._ws = None, None
         try:
             socket.create_connection((host, port), VLA_CONNECT_TIMEOUT_S).close()
             import websockets.sync.client
-            from openpi_client import msgpack_numpy
-            self._unpack, self._packer = msgpack_numpy.unpackb, msgpack_numpy.Packer()
-            self._ws = websockets.sync.client.connect(ws_url, compression=None, max_size=None,
-                                                      open_timeout=VLA_CONNECT_TIMEOUT_S, close_timeout=10)
+            self._pack, self._unpack = msgpack_numpy()
+            self._conn = websockets.sync.client.connect(ws_url, compression=None, max_size=None,
+                                                        open_timeout=VLA_CONNECT_TIMEOUT_S, close_timeout=10)
+            self._ws = self._conn.__enter__()
             self.metadata = self._unpack(self._ws.recv(timeout=VLA_TIMEOUT_S))
         except Exception as exc:  # noqa: BLE001  (connection refused, timeout, handshake)
             self.close()
@@ -210,7 +267,7 @@ class VLAClient:
                    "observation/state": np.asarray(state, dtype=np.float64), "prompt": str(task)}
         started = time.monotonic()
         try:
-            self._ws.send(self._packer.pack(element))
+            self._ws.send(self._pack(element))
             reply = self._ws.recv(timeout=VLA_TIMEOUT_S)
         except Exception as exc:  # noqa: BLE001  (closed connection, timeout)
             raise self.InfrastructureError(f"VLA server {self.url} failed: {type(exc).__name__}: {exc}") from exc
@@ -219,7 +276,10 @@ class VLAClient:
             self.seconds += time.monotonic() - started
         if isinstance(reply, str):
             raise self.InfrastructureError(f"VLA server {self.url} error: {reply[-500:]}")
-        actions = np.asarray(self._unpack(reply).get("actions"), dtype=np.float64)
+        out = self._unpack(reply)
+        if isinstance(out, dict) and out.get("error"):
+            raise self.InfrastructureError(f"VLA server {self.url} error: {out['error']}")
+        actions = np.asarray(out.get("actions") if isinstance(out, dict) else None, dtype=np.float64)
         if actions.ndim != 2 or actions.shape[1] != ACTION_DIM or len(actions) < VLA_EXEC_STEPS \
                 or not np.isfinite(actions).all():
             raise self.InfrastructureError(f"VLA server returned actions of shape {actions.shape}")
@@ -227,9 +287,14 @@ class VLAClient:
 
     def close(self):
         try:
-            self._ws.close()
+            if self._conn is not None:
+                self._conn.__exit__(None, None, None)
+            elif self._ws is not None:
+                self._ws.close()
         except Exception:  # noqa: BLE001
             pass
+        finally:
+            self._conn, self._ws = None, None
 
 
 class PrimitiveRun:

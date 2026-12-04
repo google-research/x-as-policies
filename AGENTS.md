@@ -13,16 +13,19 @@ rescues it, and improves it from training episodes.
 
 ```bash
 pip install -e ".[dev]"
-pytest -q                               # the whole suite: CPU only, no network, about a minute
-xharness wizard --non-interactive       # guided preflight + recipe recommendation
-xharness list                           # benchmarks and their status
-xharness doctor                         # what this machine can run
-xharness doctor libero                  # check a real simulator env, env vars & server URLs
-xharness run --program programs/mock/pick_cube/reference.py --replay replay.html
+pytest -q                                # full CPU suite, no network (~1 min)
+xharness wizard --non-interactive        # preflight + recipe recommendation
+xharness list                            # benchmarks and their status
+xharness doctor                          # what this machine can run
+xharness doctor libero                   # check simulator, env vars & extras
+xharness run --program programs/mock/pick_cube/reference.py \
+  --replay replay.html
 python examples/01_quickstart.py
-python scripts/verify_released_logs.py --local-dir ./x-as-policies --check-integrity --summary
-python scripts/replay_released_policy.py --local-dir ./x-as-policies --list --benchmark libero
-python scripts/render_tables.py --check # README tables against results/paper_tables.json
+python scripts/verify_released_logs.py --local-dir ./x-as-policies \
+  --check-integrity --summary
+python scripts/replay_released_policy.py --local-dir ./x-as-policies \
+  --list --benchmark libero --runnable-only
+python scripts/render_tables.py --check  # tables vs results/paper_tables.json
 ```
 
 Run the whole suite before you call a change done. Tests in other files scan the source tree
@@ -53,7 +56,7 @@ Run the whole suite before you call a change done. Tests in other files scan the
 | `x_harness/benchmarks/<name>/` | `tasks.py`, `contract.py`, and per benchmark `env.py`, `primitives.py`, `perception.py`, `facts.py` |
 | `x_harness/benchmarks/real_yam/` | real-robot client: `wire.py`, `env.py`, `runtime.py`, `run.py`, `profiles.py` |
 | `x_harness/core/` | `errors.py`, `split_guard.py`, `stats.py` |
-| `x_harness/cli.py` | the `xharness` command (`list`, `doctor`, `wizard`, `run`, `evolve`) |
+| `x_harness/cli.py` | the `xharness` command (`list`, `doctor`, `wizard`, `run`, `evolve`, `freeze`, `serve-policy`, `serve-perception`) |
 | `.agents/skills/xharness-quickstart/SKILL.md` | standard coding-agent onboarding skill |
 | `scripts/verify_released_logs.py`, `scripts/replay_released_policy.py` | offline verifier and policy replay CLI for Hugging Face dataset `yuxianglai117/x-as-policies` |
 | `scripts/serve_perception.py` | localhost 3D perception server (Grounding DINO + SAM 2 + CoTracker3) |

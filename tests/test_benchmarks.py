@@ -523,3 +523,93 @@ def test_simpler_template_and_robodojo_edge_cases():
         rd.make_episode("align_blocks", 0, split="test")
     with pytest.raises(SplitViolation):
         rd.make_episode("align_blocks", 99999, split="train")
+
+
+def test_libero_vla_fallbacks_without_openpi_client(monkeypatch):
+    import builtins
+    import threading
+    from websockets.sync.server import serve as ws_serve
+    from x_harness.benchmarks.libero import primitives as LP
+    from x_harness.policies.transports import msgpack_numpy
+
+    real_import = builtins.__import__
+
+    def block_optional(name, *a, **k):
+        if name.split(".")[0] in ("openpi_client", "PIL"):
+            raise ModuleNotFoundError(f"blocked {name}", name=name)
+        return real_import(name, *a, **k)
+
+    monkeypatch.setattr(builtins, "__import__", block_optional)
+
+    # 1. Pure-NumPy resize_with_pad_uint8 fallback produces exact uint8 (224, 224, 3) with zero padding
+    sq = np.full((256, 256, 3), 200, dtype=np.uint8)
+    out_sq = LP.resize_with_pad_uint8(sq, 224, 224)
+    assert out_sq.shape == (224, 224, 3) and out_sq.dtype == np.uint8 and int(out_sq.min()) == 200
+
+    rect = np.ones((128, 256, 3), dtype=np.float32) * 0.5
+    out_rect = LP.resize_with_pad_uint8(rect, 224, 224)
+    assert out_rect.shape == (224, 224, 3) and out_rect.dtype == np.uint8
+    assert int(out_rect[0].max()) == 0 and int(out_rect[-1].max()) == 0         # letterbox padded top & bottom
+    assert 120 <= int(out_rect[112, 112, 0]) <= 135
+
+    # 2. VLAClient connects and exchanges msgpack chunks over WebSocket using msgpack fallback (no openpi_client)
+    packb, unpackb = msgpack_numpy()
+
+    def handler(ws):
+        ws.send(packb({"policy": "fake_libero"}))
+        req = unpackb(ws.recv())
+        assert req["observation/image"].shape == (224, 224, 3)
+        ws.send(packb({"actions": np.zeros((LP.VLA_EXEC_STEPS, LP.ACTION_DIM), dtype=np.float64)}))
+
+    server = ws_serve(handler, "127.0.0.1", 0)
+    port = server.socket.getsockname()[1]
+    t = threading.Thread(target=server.serve_forever, daemon=True)
+    t.start()
+    try:
+        client = LP.VLAClient(f"ws://127.0.0.1:{port}")
+        try:
+            assert client.metadata == {"policy": "fake_libero"}
+            acts = client.act({"agentview": out_sq, "wrist": out_sq}, np.zeros(8), "pick up bowl")
+            assert acts.shape == (LP.VLA_EXEC_STEPS, LP.ACTION_DIM)
+        finally:
+            client.close()
+    finally:
+        server.shutdown()
+        t.join(timeout=2)
+
+
+def test_http_vla_clients_surface_server_error_field():
+    import json
+    import threading
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+    from x_harness.benchmarks.robocasa.primitives import VLAClient as RCClient
+    from x_harness.benchmarks.robotwin.primitives import VLAClient as RTClient
+    from x_harness.benchmarks.simpler.vla import VLAClient as SimplerClient, VLAError
+    from x_harness.benchmarks.vlabench.primitives import VLAClient as VLClient
+
+    class ErrHandler(BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def do_POST(self):
+            body = json.dumps({"error": "checkpoint mismatch"}).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+    srv = HTTPServer(("127.0.0.1", 0), ErrHandler)
+    url = f"http://127.0.0.1:{srv.server_address[1]}"
+    t = threading.Thread(target=srv.serve_forever, daemon=True)
+    t.start()
+    img = np.zeros((8, 8, 3), dtype=np.uint8)
+    try:
+        for cls in (RCClient, RTClient, VLClient):
+            with pytest.raises(InfrastructureError, match="checkpoint mismatch"):
+                cls(url).act({"front": img}, np.zeros(4), "pick")
+        with pytest.raises(VLAError, match="checkpoint mismatch"):
+            SimplerClient(url).act(img, np.zeros(7), "pick")
+    finally:
+        srv.shutdown()
+        srv.server_close()

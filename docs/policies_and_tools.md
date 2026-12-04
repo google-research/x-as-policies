@@ -10,11 +10,11 @@ policy drive.
 ```python
 import x_harness as xh
 
-xh.make_benchmark("mock")                                   # the built-in mock policy
-xh.make_benchmark("mock", policy=None)                      # no policy: tools and primitives only
-xh.make_benchmark("mock", policy=my_function)               # fn(obs, instruction) -> action
-xh.make_benchmark("mock", policy="http://127.0.0.1:8000")   # a server that answers POST /act
-xh.make_benchmark("libero", policy="ws://gpu-node:8000")    # simulator benchmarks take a server address
+xh.make_benchmark("mock")                               # built-in mock policy
+xh.make_benchmark("mock", policy=None)                  # tools & primitives only
+xh.make_benchmark("mock", policy=my_function)           # fn(obs, instruction)
+xh.make_benchmark("mock", policy="http://127.0.0.1:8000")   # HTTP POST /act
+xh.make_benchmark("libero", policy="ws://gpu-node:8000")    # simulator server URL
 ```
 
 ### The paper's checkpoints
@@ -40,18 +40,19 @@ point `XHARNESS_POLICY_URL` at the server.
 | `HTTPPolicyTransport(url)` | `POST /act {"task", "state", "images"}` -> `{"actions"}`; `GET /health`; `POST /reset` | nothing |
 | `serve_policy_http(policy, port=)` | serves any Python policy over that HTTP protocol | nothing |
 
-`xharness serve-policy --policy mock --port 8000` starts the HTTP server from the command line.
+`xharness serve-policy --policy mock --port 8000` starts the HTTP server from the command line (for custom Python policies, call `serve_policy_http(my_policy, port=8000)` in Python).
 
-Every transport fault raises `InfrastructureError`. A wrong checkpoint behind the right address is the failure to
-guard against: RoboMME's client and Real YAM's profile check the server's reported identity before any action.
+Every transport fault raises `InfrastructureError`. A wrong checkpoint behind the right address is the failure to guard against:
 
-Per simulator benchmark, the request format its policy client sends is documented at the top of that package's
-`primitives.py` (and `vla_server.py` for RoboCasa and RoboTwin, which are small servers for lerobot checkpoints).
+- **RoboMME WebSocket handshake (`x_harness/benchmarks/robomme/primitives.py`):** On connect, `VLAClient` verifies the server's initial metadata dict before sending any action and raises `InfrastructureError` unless `policy_type == "mme_vla_suite"`, `symbolic_subgoals is True`, `streaming_history_buffer is False`, `seeded_reset is True`, `numerics` matches `expected_numerics(os.environ.get("XHARNESS_XLA_AUTOTUNE"))` (`"unpinned"` when unset), and `checkpoint` ends in `symbolic-grounded-subgoal/79999`, then resets the policy with seed `7`.
+- **RoboCasa365 & RoboTwin 2.0 HTTP servers (`vla_server.py`):** Both packages ship a [LeRobot](https://github.com/huggingface/lerobot)-backed `POST /act` server (`python -m x_harness.benchmarks.{robocasa,robotwin}.vla_server --checkpoint <ckpt> --tokenizer <tok> --port 8000`; default `--port 0` binds an ephemeral port, optional `--ready-file <path>` writes `{port, pid}`).
+- **Per-benchmark request schemas:** Documented at the top of each benchmark's `primitives.py` (and `simpler/vla.py` for SimplerEnv's `{"task", "eef_pos", "image"}` payload).
 
 ## Models (`x_harness/harness/vlm.py`)
 
 ```python
-vlm = xh.make_vlm("anthropic", model="<model id>")     # or "openai", "gemini", "vertex", "local", "auto"
+# Provider: "openai", "anthropic", "gemini", "vertex", "local", or "auto"
+vlm = xh.make_vlm("anthropic", model="<model id>")
 reply = vlm.generate(["Describe the scene.", image], system="...", effort="high")
 reply.text, reply.input_tokens, reply.output_tokens
 ```
@@ -79,12 +80,17 @@ No model id is built in: pass `model=` or set `XHARNESS_VLM_MODEL`. Set a defaul
 The one perception object policy code receives:
 
 ```python
-vision.detect(image, "red mug")                                  # [{"box": [r0, c0, r1, c1], "score", "label", "centroid", "area"?, "mask_box"?, "mask_iou"?}]
-vision.get_scene_graph(image, depth, K, T_w2c, ["mug", "plate"]) # {"objects": [{"xyz", "extent", "yaw_deg", "major_m", "minor_m", ...}], "relations"}
-vision.track(frames, [[0, row, col], ...], stride=None)          # {"rc": (T, N, 2), "visible": (T, N)}
-vision.analyze_demo_video(demo_rgb, init_rgb, init_depth, K, T_w2c)  # {"events", "waypoints", "n_frames"} (with end_xyz)
-vision.depth(image)                                              # relative inverse depth float32 (H, W); requires --depth
-vision.<tool>(...)                                               # any registered tool
+# [{box: [r0, c0, r1, c1], score, label, centroid, area?, mask_box?, mask_iou?}]
+vision.detect(image, "red mug")
+# {"objects": [{xyz, extent, yaw_deg, major_m, minor_m, ...}], "relations"}
+vision.get_scene_graph(image, depth, K, T_w2c, ["mug", "plate"])
+# {"rc": (T, N, 2), "visible": (T, N)}
+vision.track(frames, [[0, row, col], ...], stride=None)
+# {"events", "waypoints", "n_frames"} (with end_xyz)
+vision.analyze_demo_video(demo_rgb, init_rgb, init_depth, K, T_w2c)
+# Relative inverse depth float32 (H, W); requires --depth
+vision.depth(image)
+vision.<tool>(...)   # any registered tool
 ```
 
 Budgets: 16 calls per call of the program, 200 per episode across the five perception methods above (registered tools
@@ -98,12 +104,15 @@ is the perception server:
 
 ```bash
 pip install -e ".[perception]"
-xharness serve-perception --port 8765 --depth        # Grounding DINO, SAM 2, CoTracker3, optional Depth Anything V2
+# Grounding DINO + SAM 2 + optional CoTracker3 & Depth Anything V2
+xharness serve-perception --port 8765 --depth
 export XHARNESS_PERCEPTION_URL=http://127.0.0.1:8765
 ```
 
 Routes: `health`, `detect`, `detect_masks`, `track`, `depth`. The server refuses to listen beyond localhost without
-`XHARNESS_PERCEPTION_TOKEN`. CoTracker's code is not on PyPI: check it out and set `XHARNESS_COTRACKER_PATH`. Model
+`XHARNESS_PERCEPTION_TOKEN`. [CoTracker3](https://github.com/facebookresearch/co-tracker) is not on PyPI and is
+optional at startup: without it, `/health`, `/detect`, `/detect_masks`, and `/depth` serve normally while `/track`
+returns HTTP 503 with an `XHARNESS_COTRACKER_PATH` hint until you clone CoTracker3 and set `XHARNESS_COTRACKER_PATH`. Model
 weights come from the Hugging Face cache and carry their own licenses (see
 [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md)). Paper settings: Grounding DINO tiny at threshold `0.1`
 (`0.15` in the scene graph, at most 20 candidates), SAM 2 for one mask per box, CoTracker3 online, and Depth Anything

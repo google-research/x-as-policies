@@ -56,7 +56,7 @@ yam = [
 ]
 # Gemini on Vertex AI with application default credentials
 vertex = [
-    "google-auth>=2.25",
+    "google-auth[requests]>=2.25",
 ]
 # The perception server (Grounding DINO, SAM 2, Depth Anything V2 through transformers; CoTracker3 from its own
 # repository, see docs/policies_and_tools.md)

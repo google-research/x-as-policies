@@ -243,11 +243,9 @@ class Episode:
         """The policy's inputs (as upstream openpi examples/libero/main.py): the env's agentview and wrist images of the last env step, rotated
         180 degrees and resized with padding to 224 (uint8), and the state eef_pos + axis-angle(eef_quat) +
         gripper_qpos (8 numbers)."""
-        from openpi_client import image_tools
-
         def image(key):
             img = np.ascontiguousarray(self.obs[key][::-1, ::-1])
-            return image_tools.convert_to_uint8(image_tools.resize_with_pad(img, VLA_RES, VLA_RES))
+            return P.resize_with_pad_uint8(img, VLA_RES, VLA_RES)
 
         state = np.concatenate((self.obs["robot0_eef_pos"], P.quat2axisangle(self.obs["robot0_eef_quat"]),
                                 self.obs["robot0_gripper_qpos"]))

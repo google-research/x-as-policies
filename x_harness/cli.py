@@ -53,10 +53,16 @@ OPTIONAL = (("websockets", "OpenPI websocket policy servers (extra: ws)"),
             ("msgpack", "OpenPI websocket policy servers (extra: ws)"),
             ("zmq", "the Real YAM hardware bridge (extra: yam)"),
             ("google.auth", "Gemini on Vertex AI with application default credentials (extra: vertex)"),
+            ("requests", "Gemini on Vertex AI HTTP transport (extra: vertex)"),
             ("torch", "the perception server (extra: perception)"),
             ("transformers", "the perception server (extra: perception)"))
 ENV_VARS = ("XHARNESS_POLICY_URL", "XHARNESS_PERCEPTION_URL", "XHARNESS_VLM_MODEL", "XHARNESS_VLM_PROVIDER",
             "XHARNESS_VLM_EFFORT")
+BENCHMARK_ENV_VARS = {
+    "robomme": "ROBOMME_POLICY_ROOT",
+    "robotwin": "ROBOTWIN_ROOT",
+    "vlabench": "VLABENCH_ROOT",
+}
 
 
 def _found(module):
@@ -141,10 +147,20 @@ def cmd_list(args):
 
 def cmd_doctor(args):
     names = args.benchmarks or [s.name for s in list_specs()]
+    benchmarks = []
+    for n in names:
+        row = check_requirements(n)
+        var = BENCHMARK_ENV_VARS.get(row["name"])
+        if var:
+            val = os.environ.get(var)
+            exists = bool(val and os.path.isdir(val))
+            status = "ok" if exists else ("not a directory" if val else "not set")
+            row["env"] = {var: {"set": bool(val), "exists": exists, "status": status}}
+        benchmarks.append(row)
     report = {"x_harness": x_harness.__version__, "python": sys.version.split()[0], "numpy": np.__version__,
               "optional": {m: _found(m) for m, _ in OPTIONAL},
               "environment": {v: v in os.environ for v in ENV_VARS},
-              "benchmarks": [check_requirements(n) for n in names]}
+              "benchmarks": benchmarks}
     if args.json:
         print(json.dumps(report, indent=2))
         return 0
@@ -157,6 +173,8 @@ def cmd_doctor(args):
     for row in report["benchmarks"]:
         state = "ready" if row["ok"] else ("needs " + ", ".join(row["missing"]) if row["missing"] else "not runnable")
         print(f"  {row['name']:<10} {row['status']:<36} {state}")
+        for var, info in (row.get("env") or {}).items():
+            print(f"             env {var}: {info['status']}")
         if not row["ok"] and row["setup"]:
             print(f"             {row['setup']}")
     return 0

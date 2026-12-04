@@ -161,3 +161,28 @@ def test_recommend_tier_follows_the_takeaways():
     assert (cold["tier"], cold["evolve_rounds"]) == ("semi_online", 0)
     assert recommend_tier(train_episodes=0, vlm_at_test_time=False)["tier"] == "offline"
     assert recommend_tier(train_episodes=5)["evolve_rounds"] == 4
+
+
+def test_clone_obs_lazily_isolates_sim_cameras_mapping():
+    import numpy as np
+    from x_harness.benchmarks.sim import _Cameras
+    from x_harness.harness.runner import _clone_obs
+
+    rendered = []
+
+    def render(name):
+        rendered.append(name)
+        return {"rgb": np.full((8, 8, 3), 42, dtype=np.uint8), "meta": {"cam": name}}
+
+    cams = _Cameras(["front", "wrist"], render)
+    obs = {"cameras": cams, "tcp": {"xyz": [0.1, 0.2, 0.3]}}
+    cloned = _clone_obs(obs)
+    assert rendered == []                                         # cloning must not eagerly render any camera
+
+    front = cloned["cameras"]["front"]
+    assert rendered == ["front"]                                  # unread wrist camera still untouched
+    front["rgb"][:] = 0
+    front["meta"]["cam"] = "mutated"
+    assert int(cams["front"]["rgb"].min()) == 42                  # underlying _Cameras cache stays pristine
+    assert cams["front"]["meta"]["cam"] == "front"
+    assert rendered == ["front"]

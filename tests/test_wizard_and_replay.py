@@ -343,3 +343,26 @@ def test_audit_regressions_wizard_clone_replay_and_pyproject(capsys):
     # 5. PEP 639 pyproject.toml does not mix SPDX license expression with deprecated License classifier
     pyproject = (Path(__file__).resolve().parents[1] / "pyproject.toml").read_text(encoding="utf-8")
     assert 'license = "Apache-2.0"' in pyproject and "License :: OSI Approved" not in pyproject
+
+
+def test_replay_captures_sim_cameras_mapping_without_dropping_frames(tmp_path):
+    from x_harness.benchmarks.sim import _Cameras
+
+    rendered = []
+
+    def render(name):
+        rendered.append(name)
+        rgb = np.full((12, 16, 3), 180, dtype=np.uint8)
+        return {"rgb": rgb, "depth": np.zeros((12, 16), dtype=np.int16)}
+
+    obs = {
+        "cameras": _Cameras(["front", "wrist"], render),
+        "tcp": {"xyz": [0.1, 0.2, 0.3], "gripper_opening_m": 0.04},
+    }
+    fr = capture_frame(obs, step=1, source="program")
+    assert fr["image"] is not None and fr["image"].startswith("data:image/png;base64,")
+    assert rendered == ["front"]
+    out = xh.export_replay([{"seed": 1000, "status": "success", "success": True, "steps": 1,
+                             "budget": 10, "trace": [fr]}], tmp_path / "sim_replay.html")
+    parsed = _extract_replay_json(out.read_text(encoding="utf-8"))
+    assert parsed[0]["frames"][0]["image"].startswith("data:image/png;base64,")

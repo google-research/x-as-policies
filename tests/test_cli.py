@@ -163,3 +163,24 @@ def test_run_full_online_without_program_and_serve_perception_help(capsys, tmp_p
     finally:
         monkeypatch.undo()
     assert code == 1 and "InfrastructureError" in err and "perception extra" in err
+
+
+def test_doctor_reports_vertex_requests_and_benchmark_env_vars(capsys, monkeypatch, tmp_path):
+    monkeypatch.delenv("ROBOMME_POLICY_ROOT", raising=False)
+    monkeypatch.setenv("ROBOTWIN_ROOT", str(tmp_path / "does_not_exist"))
+    monkeypatch.setenv("VLABENCH_ROOT", str(tmp_path))
+
+    code, out, _ = run(capsys, "doctor", "robomme", "robotwin", "vlabench", "--json")
+    assert code == 0
+    report = json.loads(out)
+    assert "google.auth" in report["optional"] and "requests" in report["optional"]
+    by_name = {row["name"]: row for row in report["benchmarks"]}
+    assert by_name["robomme"]["env"]["ROBOMME_POLICY_ROOT"] == {"set": False, "exists": False, "status": "not set"}
+    assert by_name["robotwin"]["env"]["ROBOTWIN_ROOT"] == {"set": True, "exists": False, "status": "not a directory"}
+    assert by_name["vlabench"]["env"]["VLABENCH_ROOT"] == {"set": True, "exists": True, "status": "ok"}
+
+    code_txt, txt, _ = run(capsys, "doctor", "robomme", "robotwin", "vlabench")
+    assert code_txt == 0
+    assert "env ROBOMME_POLICY_ROOT: not set" in txt
+    assert "env ROBOTWIN_ROOT: not a directory" in txt
+    assert "env VLABENCH_ROOT: ok" in txt

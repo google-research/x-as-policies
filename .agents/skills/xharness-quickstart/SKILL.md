@@ -32,7 +32,8 @@ Run the interactive setup wizard (or pass flags directly for scripting):
 ```bash
 xharness wizard
 # Non-interactive example:
-xharness wizard --non-interactive --benchmark mock --task button_unmask_swap --vla shift --vlm frontier --tier semi_online
+xharness wizard --non-interactive --benchmark mock \
+  --task button_unmask_swap --vla shift --vlm frontier --tier semi_online
 ```
 
 The wizard runs preflight checks, maps the user's robot regime through `x_harness.recommend_tier(...)`, and prints ready-to-run `xharness run` and `xharness evolve` commands.
@@ -40,26 +41,33 @@ The wizard runs preflight checks, maps the user's robot regime through `x_harnes
 ## 4. Run and visually inspect an episode
 
 ```bash
-xharness run --program programs/mock/button_unmask_swap/policy_alone.py --seeds 1000
-xharness run --program programs/mock/button_unmask_swap/reference.py --seeds 1000 --replay replay.html
-python examples/01_quickstart.py   # compares Offline vs. triggered Semi-online rescue
+xharness run --program programs/mock/button_unmask_swap/policy_alone.py \
+  --seeds 1000
+xharness run --program programs/mock/button_unmask_swap/reference.py \
+  --seeds 1000 --replay replay.html
+# Compares Offline vs. triggered Semi-online rescue
+python examples/01_quickstart.py
 ```
 
 Opening `replay.html` in a browser renders camera frames, TCP and gripper state, actions, outcomes, errors, and triggered rescue steps without requiring a server or extra packages. Pass `--tier semi_online --vlm-model <model-id>` to `xharness run` to enable live triggered rescue.
 
 ## 5. Full benchmark environment setup (simulators + localhost servers)
 
-Install each real simulator (`robomme`, `libero`, `maniskill`, `robotwin`, `robocasa`, `simpler`, `vlabench`) in its own isolated conda/venv environment, and run the 3D perception server (`python scripts/serve_perception.py --port 8010`) and base policy server as local `127.0.0.1` processes in separate terminals/envs (`XHARNESS_PERCEPTION_URL`, `XHARNESS_POLICY_URL`). Confirm readiness with `xharness doctor <benchmark>`. See [docs/benchmarks.md#full-environment-setup](../../../docs/benchmarks.md#full-environment-setup).
+Install each real simulator (`robomme`, `libero`, `maniskill`, `robotwin`, `robocasa`, `simpler`, `vlabench`) in its own isolated conda/venv environment, and run the 3D perception server (`python scripts/serve_perception.py --port 8765`) and base policy server as local `127.0.0.1` processes in separate terminals/envs (`XHARNESS_PERCEPTION_URL`, `XHARNESS_POLICY_URL`). Confirm readiness with `xharness doctor <benchmark>`. See [docs/benchmarks.md#full-environment-setup](../../../docs/benchmarks.md#full-environment-setup).
 
 ## 6. Verify & replay released policies and rollout logs
 
 Download the companion Hugging Face dataset (`yuxianglai117/x-as-policies`) or pass `--hf-repo yuxianglai117/x-as-policies` to verify rollout logs offline on CPU and dry-run/replay released evolved policies:
 
 ```bash
-hf download yuxianglai117/x-as-policies --repo-type dataset --local-dir ./x-as-policies
-python scripts/verify_released_logs.py --local-dir ./x-as-policies --check-integrity --summary
-python scripts/replay_released_policy.py --local-dir ./x-as-policies --list --benchmark libero --runnable-only
-python scripts/replay_released_policy.py --local-dir ./x-as-policies --program-id <program_id> --dry-run
+hf download yuxianglai117/x-as-policies --repo-type dataset \
+  --local-dir ./x-as-policies
+python scripts/verify_released_logs.py --local-dir ./x-as-policies \
+  --check-integrity --summary
+python scripts/replay_released_policy.py --local-dir ./x-as-policies \
+  --list --benchmark libero --runnable-only
+python scripts/replay_released_policy.py --local-dir ./x-as-policies \
+  --program-id <program_id> --dry-run
 ```
 
 See [docs/released_artifacts.md](../../../docs/released_artifacts.md) for full CLI flags and live simulator replay usage.

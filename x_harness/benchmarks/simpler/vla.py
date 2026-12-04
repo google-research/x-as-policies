@@ -99,7 +99,9 @@ class VLAClient:
         finally:
             self.calls += 1
             self.seconds += time.monotonic() - started
-        actions = np.asarray(out.get("actions"), dtype=np.float64)
+        if isinstance(out, dict) and out.get("error"):
+            raise self.error_cls(f"VLA server {self.url} error: {out['error']}")
+        actions = np.asarray(out.get("actions") if isinstance(out, dict) else None, dtype=np.float64)
         if actions.shape != (CHUNK, ACTION_DIM) or not np.isfinite(actions).all():
             raise self.error_cls(f"VLA server returned actions of shape {actions.shape}")
         return actions

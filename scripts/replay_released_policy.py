@@ -19,12 +19,13 @@ or directly from a Hugging Face dataset repository (--hf-repo or XHARNESS_HF_REP
 huggingface_hub).
 
 Examples:
-    # Browse released programs directly from Hugging Face Hub (or a local --local-dir ./x-as-policies)
-    python scripts/replay_released_policy.py --hf-repo yuxianglai117/x-as-policies --list --benchmark libero
+    # Browse runnable LIBERO programs directly from Hugging Face Hub (or --local-dir ./x-as-policies)
+    python scripts/replay_released_policy.py --hf-repo yuxianglai117/x-as-policies \\
+        --list --benchmark libero --task libero_10_t1 --runnable-only
 
     # Verify SHA-256, syntax, contract, and print runnable commands on CPU (no simulator required)
     python scripts/replay_released_policy.py --local-dir ./x-as-policies \\
-        --benchmark libero --task libero_10_t1 --model claude-opus-5.5 --dry-run
+        --program-id <program_id> --dry-run
 
     # Replay a released policy on a live simulator (test split requires --allow-test)
     python scripts/replay_released_policy.py --local-dir ./x-as-policies \\
@@ -44,9 +45,10 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from x_harness.benchmarks import STATUS_SPEC, STATUS_VERIFIED, check_requirements, get_spec, make_benchmark  # noqa: E402
-from x_harness.core.errors import InfrastructureError, SplitViolation  # noqa: E402
+from x_harness.core.errors import InfrastructureError, ProgramError, SplitViolation  # noqa: E402
 from x_harness.harness.replay import export_replay  # noqa: E402
 from x_harness.harness.runner import evaluate  # noqa: E402
+from x_harness.program.host import AuditError  # noqa: E402
 
 HF_REPO_ENV = "XHARNESS_HF_REPO"
 RUNNABLE_INTERFACE = "harness_program_v1"
@@ -64,13 +66,25 @@ BENCHMARK_ENV_HINTS = {
 }
 
 POLICY_SERVER_HINTS = {
-    "robomme": "Start the MME-VLA sub-goal server from your RoboMME checkout and pass --policy-url ws://127.0.0.1:8000",
-    "libero": "Start your openpi pi05_libero WebSocket server (or wrap via python scripts/serve_policy.py --policy <adapter> --port 8000)",
+    "robomme": "Start the MME-VLA sub-goal WebSocket server from your RoboMME checkout and pass --policy-url ws://127.0.0.1:8000",
+    "libero": "Start an OpenPI WebSocket policy server (ws://127.0.0.1:8000) and pass --policy-url ws://127.0.0.1:8000",
     "maniskill": None,
-    "robotwin": "Start your pi05_robotwin server (or wrap via python scripts/serve_policy.py --policy <adapter> --port 8000)",
-    "robocasa": "Start your pi05_robocasa / Awomo-0.5I server (or wrap via python scripts/serve_policy.py --policy <adapter> --port 8000)",
-    "simpler": "Start your pi0 SimplerEnv server (or wrap via python scripts/serve_policy.py --policy <adapter> --port 8000)",
-    "vlabench": "Start your pi05_vlabench server (or wrap via python scripts/serve_policy.py --policy <adapter> --port 8000)",
+    "robotwin": (
+        "Start the bundled HTTP server: python -m x_harness.benchmarks.robotwin.vla_server "
+        "--checkpoint <ckpt> --tokenizer <tok> --port 8000 (or an HTTP POST /act server matching robotwin/primitives.py)"
+    ),
+    "robocasa": (
+        "Start the bundled HTTP server: python -m x_harness.benchmarks.robocasa.vla_server "
+        "--checkpoint <ckpt> --tokenizer <tok> --port 8000 (or an HTTP POST /act server matching robocasa/primitives.py)"
+    ),
+    "simpler": (
+        "Start an HTTP POST /act server matching x_harness/benchmarks/simpler/vla.py "
+        "and pass --policy-url http://127.0.0.1:8000"
+    ),
+    "vlabench": (
+        "Start an HTTP POST /act server matching x_harness/benchmarks/vlabench/primitives.py "
+        "and pass --policy-url http://127.0.0.1:8000"
+    ),
     "mock": None,
 }
 
@@ -280,7 +294,7 @@ def _dry_run_commands(entry, program_path, args):
     if pol_hint:
         cmds["policy_server"] = pol_hint
     if bm != "mock":
-        cmds["perception_server"] = "python scripts/serve_perception.py --port 8010  # export XHARNESS_PERCEPTION_URL=http://127.0.0.1:8010"
+        cmds["perception_server"] = "python scripts/serve_perception.py --port 8765  # export XHARNESS_PERCEPTION_URL=http://127.0.0.1:8765"
     src_flag = (f"--local-dir {shlex.quote(str(args.local_dir))}" if args.local_dir
                 else f"--hf-repo {shlex.quote(str(args.hf_repo))}")
     cond_flag = f" --condition {shlex.quote(cond)}" if bm == "libero" and cond else ""
@@ -329,7 +343,7 @@ def build_parser():
     exe.add_argument("--allow-test", action="store_true", help="Explicitly authorize --split test (required by split guard).")
     exe.add_argument("--seeds", help="Comma-separated seeds or ranges (e.g. 0,1,2 or 0-4). Defaults to benchmark split seeds.")
     exe.add_argument("--policy-url", default=None, help="Policy server URL (ws:// or http://), or 'none' to disable.")
-    exe.add_argument("--perception-url", default=None, help="Perception server URL (http://127.0.0.1:8010).")
+    exe.add_argument("--perception-url", default=None, help="Perception server URL (http://127.0.0.1:8765).")
     exe.add_argument("--test-log", default=None, help="Path for test-split access log.")
     exe.add_argument("--out-json", default=None, help="Write JSON evaluation report to this path.")
     exe.add_argument("--html-replay", default=None, help="Write self-contained HTML replay viewer to this path.")
@@ -516,8 +530,16 @@ def main(argv=None):
         if cond in ("std", "object", "swap", "lan", "task"):
             bench_kwargs["condition"] = cond
 
-    benchmark = make_benchmark(bm, **bench_kwargs)
+    if entry.get("tier") and entry.get("tier") != "offline":
+        print(
+            f"warning: manifest entry tier is {entry['tier']!r}, but live replay evaluates "
+            "the frozen program at tier='offline'",
+            file=sys.stderr,
+        )
+
+    benchmark = None
     try:
+        benchmark = make_benchmark(bm, **bench_kwargs)
         seeds = _parse_seeds(args.seeds) if args.seeds else benchmark.seeds(args.split)
         report = evaluate(
             benchmark, source, task, seeds, split=args.split, tier="offline",
@@ -526,8 +548,12 @@ def main(argv=None):
     except SplitViolation as exc:
         print(f"SPLIT GUARD: {exc}", file=sys.stderr)
         return 2
+    except (InfrastructureError, ProgramError, AuditError, ValueError) as exc:
+        print(f"error: {type(exc).__name__}: {exc}", file=sys.stderr)
+        return 1
     finally:
-        benchmark.close()
+        if benchmark is not None:
+            benchmark.close()
 
     replay_written = None
     if args.html_replay:

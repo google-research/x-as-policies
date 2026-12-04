@@ -27,7 +27,8 @@ xharness doctor
 
 ```bash
 xharness run --program programs/mock/button_unmask_swap/policy_alone.py
-xharness run --program programs/mock/button_unmask_swap/reference.py --replay replay.html
+xharness run --program programs/mock/button_unmask_swap/reference.py \
+  --replay replay.html
 ```
 
 **What is happening:** in `button_unmask_swap`, a cube is visible on frame 0, then two identical covers hide both slots and swap positions. Success requires closing the gripper over the cover hiding the cube.
@@ -42,7 +43,8 @@ Open [`programs/mock/button_unmask_swap/reference.py`](../programs/mock/button_u
 > **Train vs. test split protection:** the commands above run *training* seeds. Running held-out test seeds requires an explicit flag and automatically appends to an audit log (`test_access.jsonl`):
 >
 > ```bash
-> xharness run --program programs/mock/button_unmask_swap/reference.py --split test --allow-test
+> xharness run --program programs/mock/button_unmask_swap/reference.py \
+>   --split test --allow-test
 > ```
 
 ---
@@ -104,7 +106,8 @@ Watch the 4-part selection gate in action across four candidate revisions:
 To run real evolution with any cloud or local OpenAI-compatible VLM:
 
 ```bash
-export ANTHROPIC_API_KEY=...   # or OPENAI_API_KEY, GEMINI_API_KEY, or OPENAI_BASE_URL for local vLLM
+# Or OPENAI_API_KEY, GEMINI_API_KEY, or OPENAI_BASE_URL for local vLLM
+export ANTHROPIC_API_KEY=...
 xharness evolve --benchmark mock --task pick_cube \
   --vlm-model <model-id> --vlm-effort high --cache replies.jsonl \
   --out programs/mock/pick_cube/<model>.py
@@ -154,7 +157,7 @@ You can call `xh.recommend_tier(...)` for the exact same decision logic in Pytho
 ## Step 7. Connect your own simulator or robot
 
 - **Your own simulator**: copy [`x_harness/benchmarks/_template/`](../x_harness/benchmarks/_template/) (four concise files) or walk through [`examples/05_new_benchmark_demo.py`](../examples/05_new_benchmark_demo.py) and [docs/extending.md](extending.md).
-- **One of the seven supported simulators**: install the simulator, launch a policy server, and check that benchmark's entry in [docs/benchmarks.md](benchmarks.md). Always run one task with the policy-alone wrapper first to verify connectivity.
+- **One of the seven supported simulators**: install the simulator, launch a policy server, and check that benchmark's entry in [docs/benchmarks.md#full-environment-setup](benchmarks.md#full-environment-setup). Always run one task with the policy-alone wrapper first to verify connectivity.
 - **A real robot**: read [docs/benchmarks.md#real-yam](benchmarks.md#real-yam) carefully before running anything. Hardware commands default to **dry run** for safety.
 
 ---

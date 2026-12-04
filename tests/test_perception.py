@@ -171,3 +171,39 @@ def test_mask_summary():
     assert S.mask_summary(mask) is None
     mask[2:4, 5:8] = True
     assert S.mask_summary(mask) == {"centroid": [2.5, 6.0], "area": 6, "mask_box": [2, 5, 3, 7]}
+
+
+def test_server_runs_without_cotracker_and_reports_503_on_track(monkeypatch, capsys):
+    import sys
+    import types
+
+    models = Models()
+
+    fake_pm = types.SimpleNamespace(
+        env_paths=lambda: [],
+        DETECTORS={"gdino": "fake/gdino"},
+        SAM2="fake/sam2",
+        DEPTH="fake/depth",
+        Detector=lambda _name: models.detector,
+        Segmenter=lambda: models.segmenter,
+        PointTracker=lambda _mode: (_ for _ in ()).throw(ModuleNotFoundError("No module named 'cotracker'")),
+        DepthEstimator=lambda: models.depth,
+    )
+    monkeypatch.setitem(sys.modules, "x_harness.tools.perception_models", fake_pm)
+    tools = S.load_tools(detector="gdino", tracker="online", depth=False)
+    err = capsys.readouterr().err
+    assert "XHARNESS_COTRACKER_PATH" in err and tools.tracker is None and tools.config["tracker"] is None
+
+    server = S.serve(tools, "127.0.0.1", 0)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{server.server_address[1]}"
+    try:
+        client = P.PerceptionClient(url)
+        assert client.config["detector"] == "gdino" and client.config["tracker"] is None
+        assert len(client.detect(IMAGE, "cup")) == 1
+        frames = np.zeros((2, 16, 16, 3), np.uint8)
+        with pytest.raises(InfrastructureError, match="XHARNESS_COTRACKER_PATH"):
+            client.track(frames, [(0, 4, 5)])
+    finally:
+        server.shutdown()
+        server.server_close()

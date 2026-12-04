@@ -330,6 +330,97 @@ def test_verify_released_logs_integrity_summary_and_query(tmp_path, capsys):
     assert bad["integrity"]["ok"] is False and bad["integrity"]["failure_count"] == 1
 
 
+def test_verify_released_logs_fail_fast_and_case_insensitive_benchmark(tmp_path, capsys, monkeypatch):
+    import builtins
+
+    ds = _build_synthetic_dataset(tmp_path / "dataset")
+    verify = _load_script("verify_released_logs")
+
+    # 1. Nonexistent --local-dir exits 2 loudly (never exit 0 with 0 episodes)
+    rc = verify.main(["--local-dir", str(tmp_path / "does_not_exist"), "--summary"])
+    assert rc == 2
+    assert "not an existing directory" in capsys.readouterr().err
+
+    # 2. Missing huggingface_hub exits 2 loudly (never swallowed by _resolve_optional)
+    real_import = builtins.__import__
+
+    def block_hf(name, *a, **k):
+        if name.split(".")[0] == "huggingface_hub":
+            raise ModuleNotFoundError("No module named 'huggingface_hub'", name="huggingface_hub")
+        return real_import(name, *a, **k)
+
+    monkeypatch.setattr(builtins, "__import__", block_hf)
+    rc_hf = verify.main(["--hf-repo", "yuxianglai117/x-as-policies", "--summary"])
+    assert rc_hf == 2
+    assert "huggingface_hub" in capsys.readouterr().err
+    monkeypatch.undo()
+
+    # 3. Case-insensitive --benchmark matches both cells and episodes
+    rc_q = verify.main(["--local-dir", str(ds), "--query", "--benchmark", "LIBERO", "--json"])
+    assert rc_q == 0
+    q = json.loads(capsys.readouterr().out)["query"]
+    assert q["cells_total"] == 1 and q["episodes_total"] == 3
+
+
+def test_replay_server_hints_port_8765_tier_warning_and_infra_error(tmp_path, capsys):
+    ds = _build_synthetic_dataset(tmp_path / "dataset")
+    replay = _load_script("replay_released_policy")
+
+    # No broken scripts/serve_policy.py hints; perception port standardized to 8765
+    for hint in replay.POLICY_SERVER_HINTS.values():
+        assert not hint or "serve_policy.py" not in hint
+    rc_dry = replay.main(["--local-dir", str(ds), "--program-id", "prog_libero_000000000002", "--dry-run", "--json"])
+    assert rc_dry == 0
+    dry = json.loads(capsys.readouterr().out)
+    assert "8765" in dry["commands"]["perception_server"]
+    assert "ws://127.0.0.1:8000" in dry["commands"]["policy_server"]
+
+    # Non-offline tier warns cleanly on live replay
+    manifest_p = ds / "programs/manifest.json"
+    doc = json.loads(manifest_p.read_text(encoding="utf-8"))
+    doc["programs"][0]["tier"] = "semi_online"
+    manifest_p.write_text(json.dumps(doc, indent=2), encoding="utf-8")
+
+    rc_warn = replay.main([
+        "--local-dir", str(ds), "--program-id", "prog_mock_000000000001",
+        "--split", "train", "--seeds", "1000",
+    ])
+    err_warn = capsys.readouterr().err
+    assert rc_warn == 0 and "tier='offline'" in err_warn
+
+    # InfrastructureError (--policy-url none on a policy-calling program) exits 1 cleanly
+    pol_rel = "programs/mock/reference_recipe/claude-opus-5.5/pick_cube_pol.py"
+    pol_fp = ds / pol_rel
+    pol_fp.write_text(
+        "class Program:\n"
+        "    def set_task(self, instruction, obs, vision):\n"
+        "        self.instruction = instruction\n"
+        "    def get_action(self):\n"
+        "        return {'control': 'policy', 'instruction': self.instruction, 'steps': 4}\n"
+        "    def update_step(self, outcome, obs, vision):\n"
+        "        pass\n",
+        encoding="utf-8",
+    )
+    doc["programs"].append({
+        "program_id": "prog_mock_policy_err",
+        "rel_path": pol_rel,
+        "sha256": _sha256_file(pol_fp),
+        "benchmark": "mock",
+        "task": "pick_cube",
+        "vlm_model": "claude-opus-5.5",
+        "tier": "offline",
+        "interface_version": "harness_program_v1",
+    })
+    manifest_p.write_text(json.dumps(doc, indent=2), encoding="utf-8")
+
+    rc_err = replay.main([
+        "--local-dir", str(ds), "--program-id", "prog_mock_policy_err",
+        "--split", "train", "--seeds", "1000", "--policy-url", "none",
+    ])
+    err_infra = capsys.readouterr().err
+    assert rc_err == 1 and "InfrastructureError" in err_infra
+
+
 # ---------------------------------------------------------------- expanded benchmark task-table checks
 def test_expanded_task_tables_are_complete_valid_and_disjoint():
     expected_counts = {

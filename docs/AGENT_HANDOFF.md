@@ -112,7 +112,7 @@ See [programs/README.md](../programs/README.md). Read with `evolution.load_froze
 | compare two arms statistically | `x_harness.core.stats.paired_table`, `pair_stats`, `holm` |
 | verify released rollout logs | `python scripts/verify_released_logs.py --local-dir ./x-as-policies --check-integrity --summary` |
 | replay or dry-run a released policy | `python scripts/replay_released_policy.py --local-dir ./x-as-policies --program-id <id> --dry-run` |
-| start localhost 3D perception server | `python scripts/serve_perception.py --port 8010 --depth` (or `xharness serve-perception`) |
+| start localhost 3D perception server | `python scripts/serve_perception.py --port 8765 --depth` (or `xharness serve-perception`) |
 
 ## 3. Playbooks
 
@@ -186,7 +186,7 @@ rollout logs offline on CPU with `scripts/verify_released_logs.py` (see [release
 
 1. Follow [Full environment setup](benchmarks.md#full-environment-setup) to install the target simulator in an isolated
    conda/venv environment, then run `xharness doctor <benchmark>` and install anything missing.
-2. Start the local `127.0.0.1` perception server (`python scripts/serve_perception.py --port 8010 --depth` /
+2. Start the local `127.0.0.1` perception server (`python scripts/serve_perception.py --port 8765 --depth` /
    `xharness serve-perception`) and base policy server in separate terminals/envs as described in
    [Full environment setup](benchmarks.md#full-environment-setup); set `XHARNESS_PERCEPTION_URL` and
    `XHARNESS_POLICY_URL`.

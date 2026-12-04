@@ -27,6 +27,7 @@ import html
 import json
 import math
 import re
+from collections.abc import Mapping
 from pathlib import Path
 
 import numpy as np
@@ -56,15 +57,15 @@ def rgb_to_png_data_uri(rgb):
 
 
 def _first_camera_rgb(obs):
-    if not isinstance(obs, dict):
+    if not isinstance(obs, Mapping):
         return None
     cams = obs.get("cameras")
-    if isinstance(cams, dict):
+    if isinstance(cams, Mapping):
         for cam in cams.values():
-            if isinstance(cam, dict) and cam.get("rgb") is not None:
+            if isinstance(cam, Mapping) and cam.get("rgb") is not None:
                 return cam["rgb"]
     images = obs.get("images")
-    if isinstance(images, dict):
+    if isinstance(images, Mapping):
         for img in images.values():
             if img is not None:
                 return img
@@ -82,7 +83,7 @@ def _finite_float(val, digits=4):
 
 
 def _extract_arm_state(mapping):
-    if not isinstance(mapping, dict):
+    if not isinstance(mapping, Mapping):
         return None, None, None
     pose = None
     for key in ("xyz", "pos"):
@@ -104,20 +105,20 @@ def _extract_arm_state(mapping):
 
 
 def _extract_tcp(obs):
-    if not isinstance(obs, dict):
+    if not isinstance(obs, Mapping):
         return None, None, None
     tcp = obs.get("tcp")
-    if isinstance(tcp, dict):
+    if isinstance(tcp, Mapping):
         pose, gripper, holding = _extract_arm_state(tcp)
         if pose is not None or gripper is not None or holding is not None:
             return pose, gripper, holding
         for arm in ("left", "right"):
-            if isinstance(tcp.get(arm), dict):
+            if isinstance(tcp.get(arm), Mapping):
                 pose, gripper, holding = _extract_arm_state(tcp[arm])
                 if pose is not None or gripper is not None or holding is not None:
                     return pose, gripper, holding
     for arm in ("left", "right"):
-        if isinstance(obs.get(arm), dict):
+        if isinstance(obs.get(arm), Mapping):
             pose, gripper, holding = _extract_arm_state(obs[arm])
             if pose is not None or gripper is not None or holding is not None:
                 return pose, gripper, holding
@@ -151,7 +152,7 @@ def _json_safe(value):
         return _json_safe(value.item())
     if isinstance(value, np.ndarray):
         return _json_safe(value.tolist()) if value.size <= 32 else f"<ndarray shape={list(value.shape)}>"
-    if isinstance(value, dict):
+    if isinstance(value, Mapping):
         return {str(k): _json_safe(v) for k, v in value.items() if k not in ("rgb", "depth", "diagnostics")}
     if isinstance(value, (list, tuple)):
         return [_json_safe(v) for v in value[:32]]

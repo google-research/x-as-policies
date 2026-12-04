@@ -120,7 +120,7 @@ Summary of the seven studies as a conditional design guide. Effect: alternative 
 - **Real YAM is the client stack only.** No hardware bridge, policy server, checkpoint, recording, or server profile ships. Quantitative tables in the report evaluate policy code on held-out *recordings* replayed offline under perturbations and controls plus live integration checks against unmodified adapted-$\pi_{0.5}$ servers on held-out replays, alongside qualitative live physical Bean Scooping rollouts shown below; this repository holds no physical multi-trial success-rate logs and claims none. Read [docs/benchmarks.md#real-yam](benchmarks.md#real-yam) before enabling `--execute-motion`.
 - **Reference modules.** `x_harness/tools/metric_depth.py` and `x_harness/tools/tool_bank.py` are clean standalone reference implementations aligned with the report's methodology and tested on synthetic data, not the exact experiment scripts behind the paper's numbers.
 - **Safety boundary.** `ProgramHost` guards against accidental/buggy model code; it is not an OS sandbox. Isolate untrusted code in a container.
-- **Evolution & Python version.** Evolution requires training episodes (typically 10–40 per task) and a code-capable VLM. The test suite has been run on Python 3.13 (3.10+ declared).
+- **Evolution & Python version.** Evolution requires training episodes (typically 10–40 per task) and a code-capable VLM. CI runs the test suite across Python 3.10–3.13.
 
 <details>
 <summary><b>Real YAM figure from the report</b> (click to expand)</summary>

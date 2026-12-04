@@ -164,6 +164,8 @@ class Tools:
 
     def track(self, body):
         frames, points, stride = self._track_request(body)
+        if self.tracker is None:
+            raise ServiceUnavailable("this server was started without CoTracker; set XHARNESS_COTRACKER_PATH to enable /track")
         if len(frames) == 1:
             rc = np.array([[p[1:] for p in points]], dtype=np.float32)
             return {"rc": rc, "visible": np.ones(rc.shape[:2], dtype=bool)}
@@ -243,9 +245,17 @@ def load_tools(detector="gdino", tracker="online", depth=False, threshold=0.1, s
     """Tools with the real models (needs torch, transformers and the weights)."""
     from x_harness.tools import perception_models as M
     sys.path[:0] = M.env_paths()
+    try:
+        tracker_tool = M.PointTracker(tracker)
+        tracker_name = f"cotracker3-{tracker}"
+    except (ModuleNotFoundError, ImportError) as exc:
+        print(f"warning: CoTracker not installed ({exc}) — /track disabled; "
+              "set XHARNESS_COTRACKER_PATH to enable", file=sys.stderr, flush=True)
+        tracker_tool = None
+        tracker_name = None
     config = {"detector": detector, "detector_repo": M.DETECTORS[detector], "segmenter": M.SAM2,
-              "tracker": f"cotracker3-{tracker}", "depth_repo": M.DEPTH if depth else None}
-    return Tools(M.Detector(detector), M.Segmenter(), M.PointTracker(tracker),
+              "tracker": tracker_name, "depth_repo": M.DEPTH if depth else None}
+    return Tools(M.Detector(detector), M.Segmenter(), tracker_tool,
                  M.DepthEstimator() if depth else None, threshold, stride, config)
 
 
