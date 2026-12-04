@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>X-Harness Documentation — X-Harness Docs</title>
-  <meta name="description" content="Policy code between a vision-language model and a robot&#x27;s base policy — run in 60 seconds on CPU with NumPy alone." />
+  <meta name="description" content="Policy code between a vision-language model and a robot&#x27;s base policy — try the built-in CPU mock suite in 60 seconds, then scale to 8 simulation benchmarks." />
   <link rel="canonical" href="https://google-research.github.io/x-as-policies/docs/index.html" />
   <link rel="icon" type="image/svg+xml" href="../assets/logos/x-harness-mark.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -106,13 +106,13 @@
           <a class="doc-src-link" href="https://github.com/google-research/x-as-policies/blob/main/README.md" target="_blank" rel="noopener">View source on GitHub &#8599;</a>
         </div>
         <h1>X-Harness Documentation</h1>
-        <p class="article-lead">Policy code between a vision-language model and a robot&#x27;s base policy — run in 60 seconds on CPU with NumPy alone.</p>
+        <p class="article-lead">Policy code between a vision-language model and a robot&#x27;s base policy — try the built-in CPU mock suite in 60 seconds, then scale to 8 simulation benchmarks.</p>
       </header>
       <div class="article-body">
         
 <div class="doc-callout callout-tip">
-  <div class="callout-title">ZERO GPU · ZERO API KEY · NUMPY ONLY</div>
-  <div class="callout-body"><p>The entire X-Harness core, built-in <code>mock</code> benchmark, guided CLI wizard, and browser HTML replay exporter run on a standard laptop CPU with <strong>Python 3.10+ and NumPy alone</strong>.</p></div>
+  <div class="callout-title">ZERO GPU · ZERO API KEY · CPU MOCK QUICKSTART</div>
+  <div class="callout-body"><p>The X-Harness core runtime, built-in <code>mock</code> benchmark, guided CLI wizard, and browser HTML replay exporter run on a standard laptop CPU with <strong>Python 3.10+</strong>. Real simulation benchmarks additionally require their external simulator, perception server, and base policy server &mdash; see <a href="benchmarks.html#full-environment-setup">Full Environment Setup</a>.</p></div>
 </div>
 
 <h2 id="start-in-60-seconds"><a class="anchor-link" href="#start-in-60-seconds">#</a>Start in 60 seconds (CPU only)</h2>
@@ -183,7 +183,7 @@ python examples/01_quickstart.py</code></pre>
   <table class="doc-table">
     <thead><tr><th>Extra</th><th>Purpose</th><th>Install command</th></tr></thead>
     <tbody>
-      <tr><td><strong>Core (default)</strong></td><td>Full harness, CLI wizard, HTML replay, <code>mock</code> benchmark (NumPy only)</td><td><code>pip install -e .</code></td></tr>
+      <tr><td><strong>Core (default)</strong></td><td>Lightweight core runtime, CLI wizard, HTML replay, <code>mock</code> benchmark</td><td><code>pip install -e .</code></td></tr>
       <tr><td><code>dev</code></td><td>Full CPU regression &amp; release-hygiene test suite (<code>pytest -q</code>)</td><td><code>pip install -e ".[dev]"</code></td></tr>
       <tr><td><code>ws</code></td><td>OpenPI WebSocket policy servers (<code>websockets</code>, <code>msgpack</code>)</td><td><code>pip install -e ".[ws]"</code></td></tr>
       <tr><td><code>perception</code></td><td>Perception HTTP server (Grounding DINO, SAM 2, Depth Anything V2)</td><td><code>pip install -e ".[perception]"</code></td></tr>

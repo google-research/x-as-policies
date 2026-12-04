@@ -377,7 +377,7 @@ host = xh.ProgramHost(source, form="bt")
 
   quickstart: {
     cli: `git clone https://github.com/google-research/x-as-policies.git
-cd x-as-policies && pip install -e .   # numpy only
+cd x-as-policies && pip install -e .   # lightweight core
 
 xharness wizard                        # preflight check + recipe
 xharness run \\

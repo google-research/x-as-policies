@@ -4,7 +4,7 @@
     "pageTitle": "Overview & Quickstart",
     "id": "start-in-60-seconds",
     "heading": "Start in 60 seconds (CPU only)",
-    "text": "git clone x-as-policies pip install -e . xharness wizard xharness run --replay replay.html python examples/01_quickstart.py numpy only zero gpu zero api key"
+    "text": "git clone x-as-policies pip install -e . xharness wizard xharness run --replay replay.html python examples/01_quickstart.py lightweight core cpu mock quickstart zero gpu zero api key"
   },
   {
     "page": "index.html",
@@ -166,6 +166,41 @@
     "id": "the-gates-and-where-each-lives",
     "heading": "The gates, and where each lives",
     "text": "Dry run unless --execute-motion env.YamLiveEnv(motion=False) , run.py A word typed by the operator before motion ( OPEN , START ) run.py: motion_gate , tasks.py: confirm The bridge must be tcp://127.0.0.1:<port wire.BridgeRobot The policy server must match the profile (checkpoint, normalization hash, prompts, wire constants) wire.check_metadata , profiles.py ; --any-server is refused with --execute-motion A reply is validated whole (finite, in limits, no jump over 1.0 rad) before its first target is sent; arm joints are never clipped wire.check_chunk 30 Hz pacing env.YamLiveEnv. pace The robot is told to hold in finally , also on Ctrl-C run.p"
+  },
+  {
+    "page": "benchmarks.html",
+    "pageTitle": "Benchmarks & Protocols",
+    "id": "full-environment-setup",
+    "heading": "Full environment setup",
+    "text": "Only the core harness runtime and the built-in mock benchmark run with minimal dependencies on CPU. Running any real simulation benchmark requires three components\u2014the target simulator environment , the 3D perception server , and (except on maniskill ) a base policy server \u2014plus VLM credentials when evolving or running Semi-online/Full-online tiers. Use one isolated conda/venv environment per simulator. MuJoCo + robosuite , SAPIEN 2 ( ManiSkill2_real2sim ), SAPIEN 3 / ManiSkill3, dm_control , and Isaac Sim pin incompatible native libraries. Because X-Harness talks to the perception server and base policy server over clean HTTP/WebSocket endpo"
+  },
+  {
+    "page": "benchmarks.html",
+    "pageTitle": "Benchmarks & Protocols",
+    "id": "step-1-install-harness-extras-configure-vlm-credentials",
+    "heading": "Step 1 \u2014 Install harness extras & configure VLM credentials",
+    "text": "Install the extras you need inside your harness/simulator environment and copy .env.example to .env : For Offline evaluation of frozen or released policies ( --tier offline ), no VLM key is required at test time. See docs/policies_and_tools.md for all VLM provider variables ( OPENAI_API_KEY , ANTHROPIC_API_KEY , GEMINI_API_KEY , GOOGLE_CLOUD_PROJECT , OPENAI_BASE_URL )."
+  },
+  {
+    "page": "benchmarks.html",
+    "pageTitle": "Benchmarks & Protocols",
+    "id": "step-2-start-the-3d-perception-server",
+    "heading": "Step 2 \u2014 Start the 3D perception server",
+    "text": "Run the perception server in a GPU environment with the perception extra (can be isolated from the simulator env): Set XHARNESS_COTRACKER_PATH to your local CoTracker checkout if using vision.track / analyze_demo_video , and set XHARNESS_PERCEPTION_TOKEN whenever binding beyond localhost."
+  },
+  {
+    "page": "benchmarks.html",
+    "pageTitle": "Benchmarks & Protocols",
+    "id": "step-3-install-your-target-simulator-start-its-base-policy-server",
+    "heading": "Step 3 \u2014 Install your target simulator & start its base policy server",
+    "text": "Install the simulator packages into an isolated environment and serve the matching base policy checkpoint behind XHARNESS_POLICY_URL : robomme mani_skill (ManiSkill3), mplib , gymnasium + RoboMME policy-learning checkout ROBOMME_POLICY_ROOT , XHARNESS_POLICY_URL MME-VLA sub-goal server ( primitives.py verifies server identity) libero ( LIBERO / LIBERO-PRO ) libero (plus LIBERO-PRO for shifted suites), robosuite 1.4.1, mujoco XHARNESS_POLICY_URL Serve $\\pi {0.5}$ for LIBERO via OpenPI WebSocket ( ws://... , requires ws extra) maniskill mani_skill (ManiSkill3), mplib , gymnasium (none beyond perception) 3D motion primitives only \u2014 no base polic"
+  },
+  {
+    "page": "benchmarks.html",
+    "pageTitle": "Benchmarks & Protocols",
+    "id": "step-4-preflight-single-task-sanity-check",
+    "heading": "Step 4 \u2014 Preflight & single-task sanity check",
+    "text": "Before launching a multi-task run or replaying released policies, confirm the environment with xharness doctor and verify one training episode with the base policy wrapper:"
   },
   {
     "page": "benchmarks.html",
