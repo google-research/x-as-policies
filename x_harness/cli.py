@@ -159,7 +159,7 @@ def cmd_doctor(args):
         benchmarks.append(row)
     report = {"x_harness": x_harness.__version__, "python": sys.version.split()[0], "numpy": np.__version__,
               "optional": {m: _found(m) for m, _ in OPTIONAL},
-              "environment": {v: v in os.environ for v in ENV_VARS},
+              "environment": {v: bool(os.environ.get(v)) for v in ENV_VARS},
               "benchmarks": benchmarks}
     if args.json:
         print(json.dumps(report, indent=2))

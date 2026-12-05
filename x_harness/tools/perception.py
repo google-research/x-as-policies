@@ -27,6 +27,7 @@ import os
 import time
 import urllib.error
 import urllib.request
+from collections.abc import Mapping
 
 import numpy as np
 
@@ -47,7 +48,7 @@ def encode(value):
                 "dtype": str(value.dtype), "shape": list(value.shape)}
     if isinstance(value, np.generic):
         return value.item()
-    if isinstance(value, dict):
+    if isinstance(value, Mapping):
         return {k: encode(v) for k, v in value.items()}
     if isinstance(value, (list, tuple)):
         return [encode(v) for v in value]

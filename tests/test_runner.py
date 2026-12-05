@@ -164,6 +164,7 @@ def test_recommend_tier_follows_the_takeaways():
 
 
 def test_clone_obs_lazily_isolates_sim_cameras_mapping():
+    import copy
     import numpy as np
     from x_harness.benchmarks.sim import _Cameras
     from x_harness.harness.runner import _clone_obs
@@ -177,12 +178,53 @@ def test_clone_obs_lazily_isolates_sim_cameras_mapping():
     cams = _Cameras(["front", "wrist"], render)
     obs = {"cameras": cams, "tcp": {"xyz": [0.1, 0.2, 0.3]}}
     cloned = _clone_obs(obs)
+    assert isinstance(obs["cameras"], dict) and isinstance(cloned["cameras"], dict)
     assert rendered == []                                         # cloning must not eagerly render any camera
+    assert "None" not in repr(cams) and "None" not in repr(cloned["cameras"])
+    assert rendered == []                                         # repr must not eagerly render any camera
 
-    front = cloned["cameras"]["front"]
+    # Lazy values() iteration only renders visited cameras
+    for cam in cloned["cameras"].values():
+        assert cam["meta"]["cam"] == "front"
+        break
     assert rendered == ["front"]                                  # unread wrist camera still untouched
+
+    # .get() returns the rendered/cloned dict (not None) and handles missing keys
+    front = cloned["cameras"].get("front")
+    assert isinstance(front, dict) and front["meta"]["cam"] == "front"
+    assert cloned["cameras"].get("missing", "fallback") == "fallback"
+    assert rendered == ["front"]
+
     front["rgb"][:] = 0
     front["meta"]["cam"] = "mutated"
     assert int(cams["front"]["rgb"].min()) == 42                  # underlying _Cameras cache stays pristine
     assert cams["front"]["meta"]["cam"] == "front"
     assert rendered == ["front"]
+
+    # Both _Cameras and _ClonedMapping refuse mutation as read-only dict subclasses
+    for target in (cams, cloned["cameras"]):
+        with pytest.raises(TypeError):
+            target["front"] = {}
+        with pytest.raises(TypeError):
+            target.clear()
+        with pytest.raises(TypeError):
+            target.pop("front")
+
+    # copy.deepcopy succeeds and returns isolated plain dicts with rendered RGB arrays
+    deep_obs = copy.deepcopy(obs)
+    deep_cloned = copy.deepcopy(cloned)
+    assert type(deep_obs["cameras"]) is dict and type(deep_cloned["cameras"]) is dict
+    assert int(deep_obs["cameras"]["front"]["rgb"].min()) == 42
+    assert int(deep_cloned["cameras"]["wrist"]["rgb"].min()) == 42
+    deep_obs["cameras"]["front"]["rgb"][:] = 7
+    deep_cloned["cameras"]["wrist"]["rgb"][:] = 9
+    assert int(cams["front"]["rgb"].min()) == 42
+    assert int(cams["wrist"]["rgb"].min()) == 42
+
+    # dict merge operators (| and reflected |) return plain dicts with rendered values
+    merged_left = cams | {"extra": 1}
+    merged_right = {"extra": 1} | cloned["cameras"]
+    assert type(merged_left) is dict and merged_left["extra"] == 1
+    assert merged_left["front"]["meta"]["cam"] == "front" and merged_left["wrist"]["meta"]["cam"] == "wrist"
+    assert type(merged_right) is dict and merged_right["extra"] == 1
+    assert merged_right["front"]["meta"]["cam"] == "front" and merged_right["wrist"]["meta"]["cam"] == "wrist"

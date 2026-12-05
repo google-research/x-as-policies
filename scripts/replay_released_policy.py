@@ -48,10 +48,18 @@ from x_harness.benchmarks import STATUS_SPEC, STATUS_VERIFIED, check_requirement
 from x_harness.core.errors import InfrastructureError, ProgramError, SplitViolation  # noqa: E402
 from x_harness.harness.replay import export_replay  # noqa: E402
 from x_harness.harness.runner import evaluate  # noqa: E402
-from x_harness.program.host import AuditError  # noqa: E402
+from x_harness.program.host import AuditError, ProgramHost  # noqa: E402
 
 HF_REPO_ENV = "XHARNESS_HF_REPO"
 RUNNABLE_INTERFACE = "harness_program_v1"
+VALID_FORMS = ("freeform", "coro", "rules", "bt", "pddl", "rekep")
+SETTING_TO_FORM = {
+    "template_coroutine": "coro",
+    "template_rules": "rules",
+    "template_behavior_tree": "bt",
+    "template_pddl": "pddl",
+    "template_rekep": "rekep",
+}
 
 BENCHMARK_ENV_HINTS = {
     "robomme": ("ROBOMME_POLICY_ROOT", "XHARNESS_POLICY_URL", "XHARNESS_PERCEPTION_URL"),
@@ -93,6 +101,15 @@ def _sha256_bytes(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def _is_not_found_error(exc):
+    if isinstance(exc, FileNotFoundError):
+        return True
+    if type(exc).__name__ in ("EntryNotFoundError", "RemoteEntryNotFoundError", "LocalEntryNotFoundError"):
+        return True
+    resp = getattr(exc, "response", None)
+    return resp is not None and getattr(resp, "status_code", None) == 404
+
+
 def _lazy_hf_download(repo_id, rel_path, revision=None):
     try:
         from huggingface_hub import hf_hub_download
@@ -101,7 +118,17 @@ def _lazy_hf_download(repo_id, rel_path, revision=None):
             "Downloading from --hf-repo requires huggingface_hub. "
             "Install it with `pip install huggingface_hub`, or download the dataset locally and pass --local-dir."
         ) from exc
-    return Path(hf_hub_download(repo_id=repo_id, filename=rel_path, repo_type="dataset", revision=revision))
+    try:
+        return Path(hf_hub_download(repo_id=repo_id, filename=rel_path, repo_type="dataset", revision=revision))
+    except Exception as exc:  # noqa: BLE001
+        if _is_not_found_error(exc):
+            raise FileNotFoundError(
+                f"Artifact {rel_path!r} not found in Hugging Face dataset repo {repo_id!r}: {exc}"
+            ) from exc
+        raise InfrastructureError(
+            f"Failed downloading {rel_path!r} from Hugging Face dataset repo {repo_id!r}: "
+            f"{type(exc).__name__}: {exc}"
+        ) from exc
 
 
 def resolve_artifact(local_dir, hf_repo, rel_path, revision=None):
@@ -143,6 +170,15 @@ def _entry_interface(entry):
     return str(entry.get("interface_version") or RUNNABLE_INTERFACE)
 
 
+def infer_form(entry):
+    """Infer the ProgramHost code form from a manifest entry (explicit form field, template_* setting, or freeform)."""
+    explicit = str(entry.get("form") or "").strip().lower()
+    if explicit in VALID_FORMS:
+        return explicit
+    setting = str(entry.get("setting") or "").strip().lower()
+    return SETTING_TO_FORM.get(setting, "freeform")
+
+
 def _known_tasks_cache():
     cache = {}
 
@@ -167,6 +203,11 @@ def classify_runnable(entry, task_lookup=None):
             return False, f"archival interface {iface} (early tracker interface, not class Program)"
         return False, f"archival/non-standard interface {iface} (not {RUNNABLE_INTERFACE})"
 
+    if str(entry.get("setting") or "").strip().lower() == "context_rehearsal":
+        return False, "archival RoboMME GRAPH state-machine format (not ProgramHost)"
+    if str(entry.get("study") or "").strip().lower() == "tool_bank_evolution":
+        return False, "composed tool-bank wrapper (requires BankedHost / external composition)"
+
     bm = str(entry.get("benchmark") or "")
     try:
         spec = get_spec(bm)
@@ -183,9 +224,10 @@ def classify_runnable(entry, task_lookup=None):
             return False, "RoboMME stick task not adapted in shipped robomme/env.py"
         return False, f"task {task!r} is not in shipped {bm} task table"
 
+    form = infer_form(entry)
     if spec.status == STATUS_VERIFIED:
-        return True, "ready (CPU)"
-    return True, "adapter ready"
+        return True, "ready (CPU)" if form == "freeform" else f"ready (CPU, form={form})"
+    return True, "adapter ready" if form == "freeform" else f"adapter ready (form={form})"
 
 
 def filter_programs(programs, *, program_id=None, benchmark=None, task=None, model=None, study=None,
@@ -251,21 +293,17 @@ def print_program_table(entries, *, limit=50):
         print(fmt.format(*r))
 
 
-def check_program_source(source):
-    """Parse Python AST and confirm a top-level `class Program` with the three contract methods exists."""
-    tree = ast.parse(source)
-    prog_cls = None
-    for node in tree.body:
-        if isinstance(node, ast.ClassDef) and node.name == "Program":
-            prog_cls = node
-            break
-    if prog_cls is None:
-        return False, "no top-level `class Program` definition found"
-    methods = {n.name for n in prog_cls.body if isinstance(n, ast.FunctionDef)}
-    missing = [m for m in ("set_task", "get_action", "update_step") if m not in methods]
-    if missing:
-        return False, f"`class Program` is missing required methods: {missing}"
-    return True, "valid class Program (set_task, get_action, update_step)"
+def check_program_source(source, form="freeform"):
+    """Parse Python AST and validate source with the real ProgramHost audit and instantiation for `form`."""
+    ast.parse(source)
+    try:
+        host = ProgramHost(source, form=form)
+        host.new()
+    except (AuditError, ProgramError, ValueError) as exc:
+        return False, f"{type(exc).__name__}: {exc}"
+    if form == "freeform":
+        return True, "valid ProgramHost (freeform: set_task, get_action, update_step)"
+    return True, f"valid ProgramHost (form={form})"
 
 
 def _parse_seeds(spec):
@@ -284,7 +322,7 @@ def _parse_seeds(spec):
     return out
 
 
-def _dry_run_commands(entry, program_path, args):
+def _dry_run_commands(entry, program_path, args, form="freeform"):
     bm = entry["benchmark"]
     task = entry["task"]
     spec = get_spec(bm)
@@ -299,15 +337,16 @@ def _dry_run_commands(entry, program_path, args):
                 else f"--hf-repo {shlex.quote(str(args.hf_repo))}")
     cond_flag = f" --condition {shlex.quote(cond)}" if bm == "libero" and cond else ""
     cli_cond_flag = f" --option condition={shlex.quote(cond)}" if bm == "libero" and cond else ""
+    form_flag = f" --form {shlex.quote(form)}" if form and form != "freeform" else ""
     split_flags = "--split test --allow-test" if args.split == "test" else "--split train"
     seed_list = args.seeds or ",".join(str(s) for s in (spec.test_seeds[:3] if args.split == "test" else spec.train_seeds[:3]))
     cmds["replay_script"] = (
         f"python scripts/replay_released_policy.py {src_flag} --program-id {shlex.quote(entry['program_id'])}"
-        f"{cond_flag} {split_flags} --seeds {seed_list} --html-replay replay.html"
+        f"{form_flag}{cond_flag} {split_flags} --seeds {seed_list} --html-replay replay.html"
     )
     cmds["xharness_cli"] = (
         f"xharness run --benchmark {bm} --task {shlex.quote(task)} --program {shlex.quote(str(program_path))}"
-        f"{cli_cond_flag} {split_flags} --seeds {seed_list} --replay replay.html"
+        f"{form_flag}{cli_cond_flag} {split_flags} --seeds {seed_list} --replay replay.html"
     )
     return cmds
 
@@ -338,7 +377,9 @@ def build_parser():
 
     exe = p.add_argument_group("execution and verification")
     exe.add_argument("--dry-run", action="store_true",
-                     help="Verify SHA-256, AST, class Program, and benchmark/task lookup on CPU without running a simulator.")
+                     help="Verify SHA-256, ProgramHost AST/form audit, and benchmark/task lookup on CPU without running a simulator.")
+    exe.add_argument("--form", choices=VALID_FORMS, default=None,
+                     help="Override ProgramHost code form (default: auto-detected from manifest setting; freeform, coro, rules, bt, pddl, rekep).")
     exe.add_argument("--split", choices=("train", "test"), default="train", help="Evaluation split (default: train).")
     exe.add_argument("--allow-test", action="store_true", help="Explicitly authorize --split test (required by split guard).")
     exe.add_argument("--seeds", help="Comma-separated seeds or ranges (e.g. 0,1,2 or 0-4). Defaults to benchmark split seeds.")
@@ -450,14 +491,15 @@ def main(argv=None):
                 print(f"  Guide : {msg['next_step']}")
         return 3
 
-    # 3. Syntax & class Program check
+    # 3. Syntax & ProgramHost audit / form check
+    form = args.form or infer_form(entry)
     try:
-        ast_ok, ast_note = check_program_source(source)
+        ast_ok, ast_note = check_program_source(source, form=form)
     except SyntaxError as exc:
         print(f"SYNTAX ERROR in {entry['program_id']} ({rel_path}): {exc}", file=sys.stderr)
         return 2
     if not ast_ok:
-        print(f"CONTRACT ERROR in {entry['program_id']} ({rel_path}): {ast_note}", file=sys.stderr)
+        print(f"CONTRACT ERROR in {entry['program_id']} ({rel_path}, form={form}): {ast_note}", file=sys.stderr)
         return 3
 
     spec = get_spec(bm)
@@ -466,7 +508,7 @@ def main(argv=None):
 
     # 4. Dry-run mode (CPU-only)
     if args.dry_run:
-        cmds = _dry_run_commands(entry, prog_path, args)
+        cmds = _dry_run_commands(entry, prog_path, args, form=form)
         payload = {
             "mode": "dry_run",
             "program_id": entry["program_id"],
@@ -475,6 +517,7 @@ def main(argv=None):
             "sha256": actual_sha,
             "sha256_ok": True,
             "ast_ok": True,
+            "form": form,
             "contract_check": ast_note,
             "benchmark": bm,
             "task": task,
@@ -497,6 +540,7 @@ def main(argv=None):
             print(f"DRY RUN OK: {entry['program_id']} ({bm} / {task})")
             print(f"  File       : {prog_path}")
             print(f"  SHA-256    : {actual_sha[:16]}... (verified)")
+            print(f"  Form       : {form}")
             print(f"  AST / API  : {ast_note}")
             print(f"  Metadata   : model={_entry_model(entry)} | vla={entry.get('vla_policy')} | study={entry.get('study')} | reported_sr={_fmt_sr(reported_sr)}")
             print(f"  Benchmark  : {spec.display_name} [{spec.status}] (shipped {spec.shipped_tasks}/{spec.paper_tasks or spec.shipped_tasks} tasks)")
@@ -542,7 +586,7 @@ def main(argv=None):
         benchmark = make_benchmark(bm, **bench_kwargs)
         seeds = _parse_seeds(args.seeds) if args.seeds else benchmark.seeds(args.split)
         report = evaluate(
-            benchmark, source, task, seeds, split=args.split, tier="offline",
+            benchmark, source, task, seeds, split=args.split, tier="offline", form=form,
             trace=bool(args.html_replay),
         )
     except SplitViolation as exc:
@@ -563,6 +607,7 @@ def main(argv=None):
     summary = {
         "program_id": entry["program_id"],
         "sha256": actual_sha,
+        "form": form,
         "benchmark": bm,
         "task": task,
         "split": args.split,

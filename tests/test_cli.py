@@ -184,3 +184,9 @@ def test_doctor_reports_vertex_requests_and_benchmark_env_vars(capsys, monkeypat
     assert "env ROBOMME_POLICY_ROOT: not set" in txt
     assert "env ROBOTWIN_ROOT: not a directory" in txt
     assert "env VLABENCH_ROOT: ok" in txt
+
+    # Blank VAR= entries (e.g. from sourcing .env.example) must NOT be reported as set
+    monkeypatch.setenv("XHARNESS_POLICY_URL", "")
+    code_blank, out_blank, _ = run(capsys, "doctor", "mock", "--json")
+    assert code_blank == 0
+    assert json.loads(out_blank)["environment"]["XHARNESS_POLICY_URL"] is False

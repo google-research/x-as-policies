@@ -1,6 +1,6 @@
 # Released Policies & Rollout Logs
 
-The companion Hugging Face Dataset **[yuxianglai117/x-as-policies](https://huggingface.co/datasets/yuxianglai117/x-as-policies)** (`https://huggingface.co/datasets/yuxianglai117/x-as-policies`) releases the evolved policy programs and per-episode simulation rollout logs backing our technical report (470,000+ core study rollouts across 8 simulation benchmarks, 4,025 cell-level configurations, Study 1–7 summary tables, and SHA-256 checksum manifests). **Count reconciliation:** the report's 470,000+ headline summarizes the **489,380** conservative Table 5 core study rollouts, while `verify_released_logs.py --summary` reports **1,454,642** total deduplicated episode records across the full archive (including training/evolution rounds and extended validation suites). Across the **15,489** released programs, **13,432 (86.7%)** follow `harness_program_v1` (`class Program`) and **10,174 (65.7%)** are directly runnable via shipped `x_harness` adapters (`--runnable-only`, excluding 3,258 `robodojo` specification programs and 14 unadapted RoboMME stick-task programs).
+The companion Hugging Face Dataset **[yuxianglai117/x-as-policies](https://huggingface.co/datasets/yuxianglai117/x-as-policies)** (`https://huggingface.co/datasets/yuxianglai117/x-as-policies`) releases the evolved policy programs and per-episode simulation rollout logs backing our technical report (470,000+ core study rollouts across 8 simulation benchmarks, 4,025 cell-level configurations, Study 1–7 summary tables, and SHA-256 checksum manifests). **Count reconciliation:** the report's 470,000+ headline summarizes the **489,380** conservative Table 5 core study rollouts, while `verify_released_logs.py --summary` reports **1,454,642** total deduplicated episode records across the full archive (including training/evolution rounds and extended validation suites). Across the **15,489** released programs, **13,432 (86.7%)** are tagged `harness_program_v1` and **7,935 (51.2%)** pass standalone `ProgramHost(..., form=...).new()` out of the box across the 7 shipped adapters (**6,353** freeform + **1,582** Study-4 structured forms `coro`/`rules`/`bt`/`pddl`/`rekep`, auto-detected from `setting` or overridden via `--form`).
 
 This repository (`google-research/x-as-policies`) provides the harness runtime, benchmark adapters, and two CPU-ready CLI scripts to verify logs offline and replay released policies:
 
@@ -40,12 +40,13 @@ python scripts/verify_released_logs.py --local-dir ./x-as-policies \
 python scripts/replay_released_policy.py --local-dir ./x-as-policies \
   --list --benchmark libero --model claude-opus-5.5 --runnable-only
 
-# Verify SHA-256, AST, class Program contract, and print runnable commands
+# Verify SHA-256, full ProgramHost AST/form audit, and print runnable commands
+# (auto-detects Study-4 structured forms from `setting`, or override with --form {freeform,coro,rules,bt,pddl,rekep})
 python scripts/replay_released_policy.py --local-dir ./x-as-policies \
   --program-id <program_id> --dry-run
 ```
 
-If you prefer fetching on demand from Hugging Face Hub without downloading the full dataset first, replace `--local-dir ./x-as-policies` with `--hf-repo yuxianglai117/x-as-policies` (or `export XHARNESS_HF_REPO=yuxianglai117/x-as-policies`).
+Pass `--form {freeform,coro,rules,bt,pddl,rekep}` to override the auto-detected code form on either `--dry-run` or live replay. If you prefer fetching on demand from Hugging Face Hub without downloading the full dataset first, replace `--local-dir ./x-as-policies` with `--hf-repo yuxianglai117/x-as-policies` (or `export XHARNESS_HF_REPO=yuxianglai117/x-as-policies`).
 
 ### 3. Run a live simulator replay
 
@@ -135,11 +136,17 @@ python scripts/replay_released_policy.py --local-dir ./x-as-policies \
 
 ## Compatibility & Scope Notes
 
-- **Runnable vs. archival program interfaces (`interface_version`):**
-  - `harness_program_v1`: standard 3-method `class Program` (`set_task`, `get_action`, `update_step`) compatible with `ProgramHost` (**13,432 / 15,489 = 86.7%** of released programs); **10,174 / 15,489 (65.7%)** are directly runnable via shipped `x_harness` adapters (`--runnable-only`, excluding 3,258 `robodojo` `STATUS_SPEC` programs and 14 RoboMME stick-task programs).
-  - `skill_program_v1`: RoboCasa365 / RoboDojo multi-VLM skill-pool candidates subclassing `SkillProgram` (require the external skill-pool runtime rather than the standalone single-file `ProgramHost`).
-  - `legacy_robomme_tracker`: early RoboMME perception-tracker studies preserved for transparency with inline compatibility shims (not directly runnable under `class Program`).
-  - `scripts/replay_released_policy.py` checks `interface_version` before execution and exits cleanly with an explicit explanation for archival entries.
+- **Runnable vs. archival program interfaces (`interface_version` & `ProgramHost` audit):**
+  - `harness_program_v1` (**13,432 / 15,489 = 86.7%**): unified `class Program` files and Study-4 structured-form templates. Across the 7 shipped simulator adapters, **`7,935 / 15,489` (51.2%)** pass standalone `ProgramHost(..., form=...).new()` out of the box (**6,353** freeform + **1,582** Study-4 structured forms `coro`/`rules`/`bt`/`pddl`/`rekep`, auto-detected from `setting` or overridden via `--form`).
+  - `scripts/replay_released_policy.py --runnable-only` excludes non-standalone / archival groups up front (**9,631** candidate entries across the 7 adapters) and runs the real `ProgramHost(..., form=...).new()` audit inside `--dry-run`, so any remaining historical audit mismatches (such as RoboCasa `runtime_tiers_pool` scripts importing `cv2`/`skills`, or legacy `time`/`getattr`/relative-import usages) fail loudly at dry-run (`exit 3`) rather than false-passing.
+  - **Archival / extended-runtime categories (preserved for full study transparency):**
+    - `robodojo` (`STATUS_SPEC`): external Isaac Sim evaluation stack (`3,244` `harness_program_v1` programs + `945` `skill_program_v1` programs; see [docs/benchmarks.md#robodojo](benchmarks.md#robodojo)).
+    - `skill_program_v1` (`1,421`): RoboCasa365 / RoboDojo multi-VLM skill-pool candidates subclassing `SkillProgram` (require the external skill-pool runtime).
+    - `legacy_robomme_tracker` (`635`): early RoboMME perception-tracker studies with inline compatibility shims.
+    - `robomme` `context_rehearsal` (`420`): archival state-graph (`GRAPH`) programs rather than `ProgramHost`'s 3-method interface.
+    - `tool_bank_evolution` (`123`): composed tool-bank hook wrappers (require `BankedHost` / external composition rather than standalone single-file `ProgramHost`).
+    - Unadapted RoboMME stick tasks (`14`: `PatternLock`, `RouteStick`) and `python_script_v1` (`1` standalone helper).
+  - `scripts/replay_released_policy.py` checks both manifest eligibility and `ProgramHost` audit before execution and exits cleanly (`exit 3`) with an explicit explanation for archival or non-auditing entries.
 - **RoboMME stick tasks:** `PatternLock` and `RouteStick` use `panda_stick` without a gripper and are not adapted in `x_harness/benchmarks/robomme/env.py`; their released programs and logs remain verifiable via `verify_released_logs.py` and inspectable as source code.
 - **RoboCasa365 mobile-base tasks:** All 50 tasks are registered in `x_harness/benchmarks/robocasa/tasks.py` (37 fixed-base + 13 marked `mobile_base=True`). The shipped RoboCasa365 adapter keeps the mobile base fixed; replaying the 13 mobile-base tasks to full paper performance requires enabling mobile-base navigation controls in the simulator runtime.
 - **RoboDojo:** Remains a contract and seed-protocol specification (`STATUS_SPEC`). Its 42 tasks' evolved programs and rollout logs are included in the Hugging Face dataset for inspection and external-stack integration; see [docs/benchmarks.md#robodojo](benchmarks.md#robodojo) and `x_harness/benchmarks/robodojo/env.py`.

@@ -335,3 +335,42 @@ def test_effort_passthrough_deadline_budget_cache_key_and_dict_part(monkeypatch,
     # Single-dict part inside content["parts"] is normalized without iterating dict keys
     norm = V.normalize([{"role": "user", "parts": {"text": "hello"}}])
     assert norm == [{"role": "user", "groups": [[{"text": "hello"}]]}]
+
+
+def test_adc_token_wraps_google_auth_failures_as_infrastructure_error(monkeypatch):
+    import sys
+    import types
+
+    class FakeDefaultCredentialsError(Exception):
+        pass
+
+    class FakeRefreshError(Exception):
+        pass
+
+    google_mod = types.ModuleType("google")
+    auth_mod = types.ModuleType("google.auth")
+    transport_mod = types.ModuleType("google.auth.transport")
+    requests_mod = types.ModuleType("google.auth.transport.requests")
+    requests_mod.Request = lambda: object()
+    auth_mod.transport = transport_mod
+    transport_mod.requests = requests_mod
+    google_mod.auth = auth_mod
+    for name, mod in (("google", google_mod), ("google.auth", auth_mod),
+                      ("google.auth.transport", transport_mod), ("google.auth.transport.requests", requests_mod)):
+        monkeypatch.setitem(sys.modules, name, mod)
+
+    # 1. google.auth.default() failure -> InfrastructureError
+    auth_mod.default = lambda scopes=None: (_ for _ in ()).throw(FakeDefaultCredentialsError("no ADC found"))
+    with pytest.raises(InfrastructureError, match="FakeDefaultCredentialsError: no ADC found"):
+        V.adc_token()
+
+    # 2. creds.refresh() failure -> InfrastructureError
+    class BadCreds:
+        token = None
+
+        def refresh(self, req):
+            raise FakeRefreshError("token expired")
+
+    auth_mod.default = lambda scopes=None: (BadCreds(), "proj")
+    with pytest.raises(InfrastructureError, match="FakeRefreshError: token expired"):
+        V.adc_token()

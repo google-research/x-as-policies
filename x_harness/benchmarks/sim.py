@@ -30,9 +30,10 @@ SimEpisode turns its env.Episode into an Episode of the harness:
 Status: these adapters need their external simulator and are not exercised by this repository's tests, which cover
 the adapter logic here with a stand-in package (tests/test_benchmarks.py).
 """
+import copy
 import importlib
 import os
-from collections.abc import Mapping
+from collections.abc import ItemsView, Mapping, ValuesView
 
 from x_harness.benchmarks.base import Benchmark, Episode
 from x_harness.core.errors import InfrastructureError, ProgramError, SplitViolation
@@ -40,11 +41,12 @@ from x_harness.tools.perception import URL_ENV as PERCEPTION_URL_ENV
 from x_harness.tools.vision import Vision
 
 
-class _Cameras(Mapping):
-    """obs["cameras"]: every camera of the episode, rendered when first read and kept for the observation."""
+class _Cameras(dict):
+    """Read-only lazy dict for obs["cameras"]: renders each camera on first read and caches it for the observation."""
 
     def __init__(self, names, render):
         self._names, self._render, self._seen = list(names), render, {}
+        super().__init__({name: None for name in self._names})
 
     def __getitem__(self, name):
         if name not in self._names:
@@ -53,11 +55,52 @@ class _Cameras(Mapping):
             self._seen[name] = self._render(name)
         return self._seen[name]
 
-    def __iter__(self):
-        return iter(self._names)
+    def get(self, name, default=None):
+        if name not in self._names:
+            return default
+        return self[name]
 
-    def __len__(self):
-        return len(self._names)
+    def values(self):
+        return ValuesView(self)
+
+    def items(self):
+        return ItemsView(self)
+
+    def copy(self):
+        return {name: self[name] for name in self._names}
+
+    def __copy__(self):
+        return self.copy()
+
+    def __deepcopy__(self, memo):
+        return copy.deepcopy(self.copy(), memo)
+
+    def __or__(self, other):
+        if not isinstance(other, Mapping):
+            return NotImplemented
+        out = self.copy()
+        out.update({k: other[k] for k in other})
+        return out
+
+    def __ror__(self, other):
+        if not isinstance(other, Mapping):
+            return NotImplemented
+        out = {k: other[k] for k in other}
+        out.update(self.copy())
+        return out
+
+    def __repr__(self):
+        return f"{type(self).__name__}({list(self)!r})"
+
+    def __eq__(self, other):
+        if not isinstance(other, Mapping):
+            return NotImplemented
+        return len(self) == len(other) and set(self) == set(other) and all(self[k] == other[k] for k in self._names)
+
+    def _readonly(self, *args, **kwargs):
+        raise TypeError("_Cameras is read-only")
+
+    __setitem__ = __delitem__ = pop = popitem = clear = update = setdefault = __ior__ = _readonly
 
 
 class _LazyPerception:

@@ -286,7 +286,7 @@ DEFAULT_ADAPTER = "x_harness.benchmarks.real_yam.wire:create_robot"
 
 def create_robot():
     """The default adapter factory; XHARNESS_YAM_BRIDGE overrides the endpoint (still localhost only)."""
-    return BridgeRobot(os.environ.get(BRIDGE_ENV, BRIDGE_DEFAULT))
+    return BridgeRobot(os.environ.get(BRIDGE_ENV) or BRIDGE_DEFAULT)
 
 
 def load_robot(spec):
@@ -359,16 +359,17 @@ class PolicyClient:
         self.infer_calls = 0
         self.infer_seconds = []
         self.closed = False
-        self._ws = connect(self.uri, compression=None, max_size=None, open_timeout=open_timeout,
-                           close_timeout=CLOSE_TIMEOUT_S)
+        self._conn = connect(self.uri, compression=None, max_size=None, open_timeout=open_timeout,
+                             close_timeout=CLOSE_TIMEOUT_S)
+        self._ws = None
         try:
+            self._ws = self._conn.__enter__()
             first = self._ws.recv(timeout=handshake_timeout)
             if isinstance(first, str):
                 raise WireError(f"policy server sent text instead of metadata: {first[:200]}")
             self._metadata = self.unpackb(first)
         except BaseException:
-            self._ws.close()
-            self.closed = True
+            self.close()
             raise
 
     def get_server_metadata(self):
@@ -387,7 +388,13 @@ class PolicyClient:
     def close(self):
         if not self.closed:
             self.closed = True
-            self._ws.close()
+            try:
+                if self._conn is not None:
+                    self._conn.__exit__(None, None, None)
+                elif self._ws is not None:
+                    self._ws.close()
+            finally:
+                self._conn, self._ws = None, None
 
 
 class ClosedPolicy:

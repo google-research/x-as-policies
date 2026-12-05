@@ -94,8 +94,10 @@ class VLAClient:
         finally:
             self.calls += 1
             self.seconds += time.monotonic() - started
+        if isinstance(reply, dict) and reply.get("error"):
+            raise self.InfrastructureError(f"VLA server {self.url} error: {reply['error']}")
         try:
-            actions = np.asarray(reply.get("actions", []), dtype=np.float32)
+            actions = np.asarray(reply.get("actions", []) if isinstance(reply, dict) else [], dtype=np.float32)
         except (TypeError, ValueError) as exc:
             raise self.InfrastructureError("Non-numeric policy actions") from exc
         if actions.ndim != 2 or actions.shape[0] == 0 or actions.shape[1] != ACTION_DIM \

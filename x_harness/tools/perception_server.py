@@ -92,6 +92,7 @@ class Tools:
         self.threshold, self.stride = float(threshold), int(stride)
         self.config = dict(config or {}, default_threshold=self.threshold, default_stride=self.stride,
                            max_detections=MAX_DETECTIONS, depth=depth is not None)
+        self.config.setdefault("tracker", tracker is not None)
         self.lock = threading.Lock()
 
     def health(self, _):
@@ -249,7 +250,7 @@ def load_tools(detector="gdino", tracker="online", depth=False, threshold=0.1, s
         tracker_tool = M.PointTracker(tracker)
         tracker_name = f"cotracker3-{tracker}"
     except (ModuleNotFoundError, ImportError) as exc:
-        print(f"warning: CoTracker not installed ({exc}) — /track disabled; "
+        print(f"warning: CoTracker unavailable ({exc}) — /track disabled; "
               "set XHARNESS_COTRACKER_PATH to enable", file=sys.stderr, flush=True)
         tracker_tool = None
         tracker_name = None

@@ -613,3 +613,13 @@ def test_http_vla_clients_surface_server_error_field():
     finally:
         srv.shutdown()
         srv.server_close()
+
+    # RoboMME VLAClient also surfaces {"error": ...} replies as InfrastructureError
+    from x_harness.benchmarks.robomme import primitives as RM
+    rm_client = object.__new__(RM.VLAClient)
+    rm_client.InfrastructureError = InfrastructureError
+    rm_client.url = "ws://127.0.0.1:8000"
+    rm_client.calls, rm_client.seconds = 0, 0.0
+    rm_client.transport = type("T", (), {"infer": staticmethod(lambda _el: {"error": "robomme ckpt mismatch"})})()
+    with pytest.raises(InfrastructureError, match="robomme ckpt mismatch"):
+        rm_client.act({"prompt": "pick"})

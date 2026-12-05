@@ -408,9 +408,12 @@ def adc_token():
     except ImportError as exc:
         raise InfrastructureError("Vertex AI needs google-auth (pip install 'x-harness[vertex]') or "
                                   "GOOGLE_OAUTH_ACCESS_TOKEN") from exc
-    creds, _ = google.auth.default(scopes=["https://www.googleapis.com/auth/cloud-platform"])
-    creds.refresh(google.auth.transport.requests.Request())
-    return creds.token
+    try:
+        creds, _ = google.auth.default(scopes=["https://www.googleapis.com/auth/cloud-platform"])
+        creds.refresh(google.auth.transport.requests.Request())
+        return creds.token
+    except Exception as exc:  # noqa: BLE001  (DefaultCredentialsError, RefreshError, network faults)
+        raise InfrastructureError(f"Vertex AI credentials failed: {type(exc).__name__}: {exc}") from exc
 
 
 class GeminiClient(VLMClient):

@@ -28,7 +28,8 @@ here: it propagates, so a broken setup can never turn into a 0% result.
 
 evaluate(...) runs a program over seeds and returns one row per episode.
 """
-from collections.abc import Mapping
+import copy
+from collections.abc import ItemsView, Mapping, ValuesView
 
 from x_harness.core.errors import ProgramError
 from x_harness.harness import rescue as R
@@ -40,25 +41,71 @@ TIERS = ("offline", "semi_online", "full_online")
 MAX_ACTIONS_PER_STEP = 4        # a program that makes this many actions per budgeted step without ending is stuck
 
 
-class _ClonedMapping(Mapping):
-    """Read-only lazy clone of a Mapping (e.g. SimEpisode._Cameras) without eagerly triggering lazy renders."""
+class _ClonedMapping(dict):
+    """Read-only lazy dict clone of a Mapping (e.g. SimEpisode._Cameras) without eagerly triggering lazy renders."""
 
     def __init__(self, inner):
         self._inner = inner
+        super().__init__({k: None for k in inner})
 
     def __getitem__(self, key):
+        if not super().__contains__(key):
+            raise KeyError(key)
         return _clone_value(self._inner[key])
 
-    def __iter__(self):
-        return iter(self._inner)
+    def get(self, key, default=None):
+        if not super().__contains__(key):
+            return default
+        return self[key]
 
-    def __len__(self):
-        return len(self._inner)
+    def values(self):
+        return ValuesView(self)
+
+    def items(self):
+        return ItemsView(self)
+
+    def copy(self):
+        return {k: self[k] for k in self}
+
+    def __copy__(self):
+        return self.copy()
+
+    def __deepcopy__(self, memo):
+        return copy.deepcopy(self.copy(), memo)
+
+    def __or__(self, other):
+        if not isinstance(other, Mapping):
+            return NotImplemented
+        out = self.copy()
+        out.update({k: other[k] for k in other})
+        return out
+
+    def __ror__(self, other):
+        if not isinstance(other, Mapping):
+            return NotImplemented
+        out = {k: other[k] for k in other}
+        out.update(self.copy())
+        return out
+
+    def __repr__(self):
+        return f"{type(self).__name__}({list(self)!r})"
+
+    def __eq__(self, other):
+        if not isinstance(other, Mapping):
+            return NotImplemented
+        return len(self) == len(other) and set(self) == set(other) and all(self[k] == other[k] for k in self)
+
+    def _readonly(self, *args, **kwargs):
+        raise TypeError("_ClonedMapping is read-only")
+
+    __setitem__ = __delitem__ = pop = popitem = clear = update = setdefault = __ior__ = _readonly
 
 
 def _clone_value(val):
-    if isinstance(val, dict):
+    if type(val) is dict:
         return {k: _clone_value(v) for k, v in val.items()}
+    if isinstance(val, _ClonedMapping):
+        return _ClonedMapping(val._inner)
     if isinstance(val, Mapping):
         return _ClonedMapping(val)
     if isinstance(val, list):

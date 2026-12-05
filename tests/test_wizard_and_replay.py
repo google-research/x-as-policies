@@ -346,7 +346,9 @@ def test_audit_regressions_wizard_clone_replay_and_pyproject(capsys):
 
 
 def test_replay_captures_sim_cameras_mapping_without_dropping_frames(tmp_path):
+    from collections.abc import Mapping
     from x_harness.benchmarks.sim import _Cameras
+    from x_harness.harness.rescue import camera_images
 
     rendered = []
 
@@ -359,6 +361,7 @@ def test_replay_captures_sim_cameras_mapping_without_dropping_frames(tmp_path):
         "cameras": _Cameras(["front", "wrist"], render),
         "tcp": {"xyz": [0.1, 0.2, 0.3], "gripper_opening_m": 0.04},
     }
+    assert isinstance(obs["cameras"], dict)
     fr = capture_frame(obs, step=1, source="program")
     assert fr["image"] is not None and fr["image"].startswith("data:image/png;base64,")
     assert rendered == ["front"]
@@ -366,3 +369,17 @@ def test_replay_captures_sim_cameras_mapping_without_dropping_frames(tmp_path):
                              "budget": 10, "trace": [fr]}], tmp_path / "sim_replay.html")
     parsed = _extract_replay_json(out.read_text(encoding="utf-8"))
     assert parsed[0]["frames"][0]["image"].startswith("data:image/png;base64,")
+
+    # Rescue camera_images accepts both lazy _Cameras dict subclass and arbitrary Mapping wrappers
+    class CustomMapping(Mapping):
+        def __init__(self, data):
+            self._data = data
+        def __getitem__(self, k):
+            return self._data[k]
+        def __iter__(self):
+            return iter(self._data)
+        def __len__(self):
+            return len(self._data)
+
+    custom_obs = CustomMapping({"cameras": CustomMapping({"front": CustomMapping({"rgb": np.zeros((4, 4, 3), np.uint8)})})})
+    assert len(camera_images(custom_obs)) == 1

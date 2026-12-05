@@ -421,6 +421,213 @@ def test_replay_server_hints_port_8765_tier_warning_and_infra_error(tmp_path, ca
     assert rc_err == 1 and "InfrastructureError" in err_infra
 
 
+def test_replay_structured_forms_audit_exclusions_and_hf_errors(tmp_path, capsys, monkeypatch):
+    import sys
+    import types
+
+    ds = _build_synthetic_dataset(tmp_path / "dataset")
+    replay = _load_script("replay_released_policy")
+    manifest_p = ds / "programs/manifest.json"
+    doc = json.loads(manifest_p.read_text(encoding="utf-8"))
+
+    # 1. Structured-form rules program (LIBERO) auto-detects form=rules and emits --form rules
+    rules_rel = "programs/libero/policy_code_forms/claude-opus-5.5/libero_object_t0_rules.py"
+    rules_fp = ds / rules_rel
+    rules_fp.parent.mkdir(parents=True, exist_ok=True)
+    rules_fp.write_text(
+        "RULES = [('go', 'always_true', 'step_policy', 100)]\n"
+        "class Program:\n"
+        "    def start(self, instruction, ctx):\n"
+        "        self.instruction = instruction\n"
+        "    def update_beliefs(self, ctx):\n"
+        "        pass\n"
+        "    def step_policy(self, ctx):\n"
+        "        return {'control': 'policy', 'instruction': self.instruction, 'steps': 8}\n",
+        encoding="utf-8",
+    )
+
+    # 2. Structured-form coroutine program (mock) executes live with inferred form=coro
+    coro_rel = "programs/mock/policy_code_forms/claude-opus-5.5/pick_cube_coro.py"
+    coro_fp = ds / coro_rel
+    coro_fp.parent.mkdir(parents=True, exist_ok=True)
+    coro_fp.write_text(
+        "class Program:\n"
+        "    def __init__(self, instruction, ctx):\n"
+        "        self.instruction = instruction\n"
+        "    def run(self, ctx):\n"
+        "        while True:\n"
+        "            ctx = yield {'control': 'policy', 'instruction': self.instruction, 'steps': 8}\n",
+        encoding="utf-8",
+    )
+
+    # 3. Archival RoboMME context_rehearsal GRAPH entry
+    ctx_rel = "programs/robomme/robomme_context_and_rehearsal/claude-opus-5.5/BinFill_graph.py"
+    ctx_fp = ds / ctx_rel
+    ctx_fp.parent.mkdir(parents=True, exist_ok=True)
+    ctx_fp.write_text("GRAPH = {'start': 'p1', 'nodes': {}}\n", encoding="utf-8")
+
+    # 4. Archival tool_bank_evolution composed wrapper
+    tevo_rel = "programs/libero/tool_bank_evolution/claude-opus-5.5/libero_object_t0_tevo.py"
+    tevo_fp = ds / tevo_rel
+    tevo_fp.parent.mkdir(parents=True, exist_ok=True)
+    tevo_fp.write_text(
+        "import os\n"
+        "class Program:\n"
+        "    def set_task(self, instruction, obs, vision):\n"
+        "        pass\n"
+        "    def get_action(self):\n"
+        "        return {'control': 'done'}\n"
+        "    def update_step(self, outcome, obs, vision):\n"
+        "        pass\n",
+        encoding="utf-8",
+    )
+
+    # 5. Freeform programs with forbidden imports/builtins (must FAIL --dry-run, never false-pass)
+    bad_cases = [
+        ("prog_bad_cv2", "import cv2\n", "import of 'cv2'"),
+        ("prog_bad_time", "import time\n", "import of 'time'"),
+        ("prog_bad_getattr", "", "getattr"),
+    ]
+    bad_entries = []
+    for pid, imp, _ in bad_cases:
+        rel = f"programs/robocasa/runtime_tiers_pool/claude-opus-5.5/{pid}.py"
+        fp = ds / rel
+        fp.parent.mkdir(parents=True, exist_ok=True)
+        body_call = "        _ = getattr(self, 'x', None)\n" if pid == "prog_bad_getattr" else ""
+        fp.write_text(
+            f"{imp}"
+            "class Program:\n"
+            "    def set_task(self, instruction, obs, vision):\n"
+            f"{body_call}"
+            "        self.instruction = instruction\n"
+            "    def get_action(self):\n"
+            "        return {'control': 'done'}\n"
+            "    def update_step(self, outcome, obs, vision):\n"
+            "        pass\n",
+            encoding="utf-8",
+        )
+        bad_entries.append({
+            "program_id": pid,
+            "rel_path": rel,
+            "sha256": _sha256_file(fp),
+            "benchmark": "robocasa",
+            "task": "OpenDrawer",
+            "study": "runtime_tiers_pool",
+            "setting": "offline_tier_study",
+            "vlm_model": "claude-opus-5.5",
+            "tier": "offline",
+            "interface_version": "harness_program_v1",
+        })
+
+    doc["programs"].extend([
+        {
+            "program_id": "prog_libero_rules_001",
+            "rel_path": rules_rel,
+            "sha256": _sha256_file(rules_fp),
+            "benchmark": "libero",
+            "task": "libero_object_t0",
+            "condition": "swap",
+            "study": "policy_code_forms",
+            "setting": "template_rules",
+            "vlm_model": "claude-opus-5.5",
+            "tier": "offline",
+            "interface_version": "harness_program_v1",
+        },
+        {
+            "program_id": "prog_mock_coro_001",
+            "rel_path": coro_rel,
+            "sha256": _sha256_file(coro_fp),
+            "benchmark": "mock",
+            "task": "pick_cube",
+            "study": "policy_code_forms",
+            "setting": "template_coroutine",
+            "vlm_model": "claude-opus-5.5",
+            "tier": "offline",
+            "interface_version": "harness_program_v1",
+        },
+        {
+            "program_id": "prog_robomme_ctx_001",
+            "rel_path": ctx_rel,
+            "sha256": _sha256_file(ctx_fp),
+            "benchmark": "robomme",
+            "task": "BinFill",
+            "study": "robomme_context_and_rehearsal",
+            "setting": "context_rehearsal",
+            "vlm_model": "claude-opus-5.5",
+            "tier": "offline",
+            "interface_version": "harness_program_v1",
+        },
+        {
+            "program_id": "prog_libero_tevo_001",
+            "rel_path": tevo_rel,
+            "sha256": _sha256_file(tevo_fp),
+            "benchmark": "libero",
+            "task": "libero_object_t0",
+            "study": "tool_bank_evolution",
+            "setting": "shared_tool_bank",
+            "vlm_model": "claude-opus-5.5",
+            "tier": "offline",
+            "interface_version": "harness_program_v1",
+        },
+        *bad_entries,
+    ])
+    manifest_p.write_text(json.dumps(doc, indent=2), encoding="utf-8")
+
+    # Structured-form rules dry-run succeeds with auto-detected form=rules and --form rules in commands
+    assert replay.infer_form({"setting": "template_rules"}) == "rules"
+    assert replay.infer_form({"setting": "template_coroutine"}) == "coro"
+    rc = replay.main(["--local-dir", str(ds), "--program-id", "prog_libero_rules_001", "--dry-run", "--json"])
+    assert rc == 0
+    dry_rules = json.loads(capsys.readouterr().out)
+    assert dry_rules["form"] == "rules" and dry_rules["ast_ok"] is True
+    assert "--form rules" in dry_rules["commands"]["replay_script"]
+    assert "--form rules" in dry_rules["commands"]["xharness_cli"]
+
+    # Structured-form mock coro runs live end-to-end via inferred form=coro
+    rc_coro = replay.main([
+        "--local-dir", str(ds), "--program-id", "prog_mock_coro_001",
+        "--split", "train", "--seeds", "1000", "--json",
+    ])
+    assert rc_coro == 0
+    coro_rep = json.loads(capsys.readouterr().out)
+    assert coro_rep["form"] == "coro" and coro_rep["live_successes"] == 1
+
+    # context_rehearsal and tool_bank_evolution are excluded by classify_runnable
+    for pid, needle in (("prog_robomme_ctx_001", "GRAPH"), ("prog_libero_tevo_001", "BankedHost")):
+        rc_ex = replay.main(["--local-dir", str(ds), "--program-id", pid, "--dry-run", "--json"])
+        assert rc_ex == 3
+        ex_out = json.loads(capsys.readouterr().out)
+        assert ex_out["runnable"] is False and needle in ex_out["reason"]
+
+    # Freeform programs violating ProgramHost audit fail --dry-run (rc=3) with exact audit reason
+    for pid, _, expected_msg in bad_cases:
+        rc_bad = replay.main(["--local-dir", str(ds), "--program-id", pid, "--dry-run"])
+        io = capsys.readouterr()
+        assert rc_bad == 3 and "DRY RUN OK" not in io.out
+        assert "AuditError" in io.err and expected_msg in io.err
+
+    # _lazy_hf_download wraps 404 -> FileNotFoundError and network/Hub errors -> InfrastructureError
+    class EntryNotFoundError(Exception):
+        pass
+
+    class FakeHubNetError(Exception):
+        pass
+
+    fake_hub = types.ModuleType("huggingface_hub")
+    fake_hub.hf_hub_download = lambda **kw: (_ for _ in ()).throw(EntryNotFoundError("404 missing"))
+    monkeypatch.setitem(sys.modules, "huggingface_hub", fake_hub)
+    with pytest.raises(FileNotFoundError, match="404 missing"):
+        replay._lazy_hf_download("org/repo", "programs/manifest.json")
+    rc_404 = replay.main(["--hf-repo", "org/repo", "--list"])
+    assert rc_404 == 1 and "404 missing" in capsys.readouterr().err
+
+    fake_hub.hf_hub_download = lambda **kw: (_ for _ in ()).throw(FakeHubNetError("connection reset"))
+    with pytest.raises(replay.InfrastructureError, match="FakeHubNetError: connection reset"):
+        replay._lazy_hf_download("org/repo", "programs/manifest.json")
+    rc_net = replay.main(["--hf-repo", "org/repo", "--list"])
+    assert rc_net == 1 and "connection reset" in capsys.readouterr().err
+
+
 # ---------------------------------------------------------------- expanded benchmark task-table checks
 def test_expanded_task_tables_are_complete_valid_and_disjoint():
     expected_counts = {

@@ -46,6 +46,7 @@ import hashlib
 import json
 import math
 import time
+from collections.abc import Mapping
 from dataclasses import dataclass
 from fractions import Fraction
 
@@ -451,10 +452,11 @@ def yes_no(text):
 
 def camera_images(obs, limit=3):
     """Up to limit RGB images of an observation's cameras, in camera order."""
-    cameras = obs.get("cameras") if isinstance(obs, dict) else None
+    cameras = obs.get("cameras") if isinstance(obs, Mapping) else None
     images = []
     for name in list(cameras or [])[:limit]:
-        rgb = cameras[name].get("rgb") if isinstance(cameras[name], dict) else None
+        cam = cameras[name]
+        rgb = cam.get("rgb") if isinstance(cam, Mapping) else None
         if rgb is not None:
             images.append(rgb)
     return images

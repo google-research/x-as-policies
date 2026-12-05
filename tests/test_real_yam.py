@@ -306,3 +306,45 @@ def test_real_yam_deterministic_imports_and_perception_url_env(monkeypatch):
     monkeypatch.setenv("XHARNESS_PERCEPTION_URL", "http://127.0.0.1:19")
     with pytest.raises(V.VisionError, match="127.0.0.1:19"):
         V.YamVision(mode="server", url=None, timeout=1.0)
+
+
+def test_create_robot_blank_bridge_env_falls_back_to_default(monkeypatch):
+    seen = []
+
+    def fake_bridge(endpoint):
+        seen.append(endpoint)
+        return ("bridge", endpoint)
+
+    monkeypatch.setenv(W.BRIDGE_ENV, "")
+    monkeypatch.setattr(W, "BridgeRobot", fake_bridge)
+    assert W.create_robot() == ("bridge", W.BRIDGE_DEFAULT)
+    assert seen == [W.BRIDGE_DEFAULT]
+
+
+def test_policy_client_uses_websocket_context_manager():
+    import threading
+    from websockets.sync.server import serve as ws_serve
+
+    packb, unpackb = W.local_packb, W.local_unpackb
+
+    def handler(ws):
+        ws.send(packb({"checkpoint": "test_ckpt"}))
+        req = unpackb(ws.recv())
+        ws.send(packb({"actions": np.zeros((2, 14), dtype=np.float32), "echo": req["prompt"]}))
+
+    srv = ws_serve(handler, "127.0.0.1", 0)
+    port = srv.socket.getsockname()[1]
+    t = threading.Thread(target=srv.serve_forever, daemon=True)
+    t.start()
+    try:
+        client = W.PolicyClient(host="127.0.0.1", port=port)
+        try:
+            assert client.get_server_metadata() == {"checkpoint": "test_ckpt"}
+            reply = client.infer({"prompt": "open left bin"})
+            assert reply["echo"] == "open left bin" and reply["actions"].shape == (2, 14)
+        finally:
+            client.close()
+        assert client.closed and client._conn is None and client._ws is None
+    finally:
+        srv.shutdown()
+        t.join(timeout=2)

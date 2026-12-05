@@ -179,11 +179,12 @@ Install the extras you need inside your harness/simulator environment and copy `
 ```bash
 # Pick only the extras needed in each environment (ws, perception, vertex, yam)
 pip install -e ".[ws,perception,vertex]"
-# Copy template and set XHARNESS_VLM_MODEL + provider key (or Vertex ADC)
+# Copy template, set XHARNESS_VLM_MODEL + provider key (or Vertex ADC), then load it into your shell
 cp .env.example .env
+set -a; source .env; set +a
 ```
 
-For Offline evaluation of frozen or released policies (`--tier offline`), no VLM key is required at test time. See [docs/policies_and_tools.md](policies_and_tools.md) for all VLM provider variables (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `GOOGLE_CLOUD_PROJECT`, `OPENAI_BASE_URL`).
+`x_harness` reads standard shell environment variables and does **not** auto-load `.env` files at runtime: after editing `.env`, load it with `set -a; source .env; set +a` (or `export` only the variables you need directly in your shell). For Offline evaluation of frozen or released policies (`--tier offline`), no VLM key is required at test time. See [docs/policies_and_tools.md](policies_and_tools.md) for all VLM provider variables (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `GOOGLE_CLOUD_PROJECT`, `OPENAI_BASE_URL`).
 
 ### Step 2 — Start the 3D perception server
 

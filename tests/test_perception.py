@@ -71,12 +71,30 @@ IMAGE = np.zeros((64, 64, 3), np.uint8)
 
 
 def test_encoding_round_trips_arrays_and_refuses_object_arrays():
+    from collections.abc import Mapping
+    from x_harness.benchmarks.sim import _Cameras
+
     value = {"a": np.arange(6, dtype=np.int16).reshape(2, 3), "b": [np.float32(1.5), (True, None, "x")],
              "m": np.array([[True, False]])}
     back = P.decode(P.encode(value))
     assert back["a"].dtype == np.int16 and back["a"].tolist() == [[0, 1, 2], [3, 4, 5]] and back["m"].dtype == bool
     assert back["b"] == [1.5, [True, None, "x"]]
     back["a"][0, 0] = 9                                           # a decoded array is writable
+
+    class CustomMapping(Mapping):
+        def __init__(self, data):
+            self._data = data
+        def __getitem__(self, k):
+            return self._data[k]
+        def __iter__(self):
+            return iter(self._data)
+        def __len__(self):
+            return len(self._data)
+
+    cams = _Cameras(["front"], lambda _n: {"rgb": np.ones((2, 2, 3), dtype=np.uint8)})
+    back_map = P.decode(P.encode(CustomMapping({"cams": cams})))
+    assert back_map["cams"]["front"]["rgb"].shape == (2, 2, 3)
+
     with pytest.raises(ValueError, match="object arrays"):
         P.encode({"x": np.array([object()])})
     with pytest.raises(ValueError, match="object arrays"):
@@ -192,7 +210,10 @@ def test_server_runs_without_cotracker_and_reports_503_on_track(monkeypatch, cap
     monkeypatch.setitem(sys.modules, "x_harness.tools.perception_models", fake_pm)
     tools = S.load_tools(detector="gdino", tracker="online", depth=False)
     err = capsys.readouterr().err
-    assert "XHARNESS_COTRACKER_PATH" in err and tools.tracker is None and tools.config["tracker"] is None
+    assert "CoTracker unavailable" in err and "XHARNESS_COTRACKER_PATH" in err
+    assert tools.tracker is None and tools.config["tracker"] is None
+    # Direct Tools(..., tracker=None) also surfaces tracker=False in /health config
+    assert S.Tools(models.detector, models.segmenter, None).config["tracker"] is False
 
     server = S.serve(tools, "127.0.0.1", 0)
     threading.Thread(target=server.serve_forever, daemon=True).start()
