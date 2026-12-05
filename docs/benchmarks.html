@@ -171,9 +171,10 @@ python -m x_harness.benchmarks.real_yam.run --task two_bin \
 <p>Install the extras you need inside your harness/simulator environment and copy <code>.env.example</code> to <code>.env</code>:</p>
 <div class="doc-code"><div class="doc-code-bar"><span class="doc-code-lang">bash</span><button class="doc-copy-btn" type="button">Copy</button></div><pre><code># Pick only the extras needed in each environment (ws, perception, vertex, yam)
 pip install -e &quot;.[ws,perception,vertex]&quot;
-# Copy template and set XHARNESS_VLM_MODEL + provider key (or Vertex ADC)
-cp .env.example .env</code></pre></div>
-<p>For Offline evaluation of frozen or released policies (<code>--tier offline</code>), no VLM key is required at test time. See <a href="policies-and-tools.html">docs/policies_and_tools.md</a> for all VLM provider variables (<code>OPENAI_API_KEY</code>, <code>ANTHROPIC_API_KEY</code>, <code>GEMINI_API_KEY</code>, <code>GOOGLE_CLOUD_PROJECT</code>, <code>OPENAI_BASE_URL</code>).</p>
+# Copy template, set XHARNESS_VLM_MODEL + provider key (or Vertex ADC), then load it into your shell
+cp .env.example .env
+set -a; source .env; set +a</code></pre></div>
+<p><code>x_harness</code> reads standard shell environment variables and does <strong>not</strong> auto-load <code>.env</code> files at runtime: after editing <code>.env</code>, load it with <code>set -a; source .env; set +a</code> (or <code>export</code> only the variables you need directly in your shell). For Offline evaluation of frozen or released policies (<code>--tier offline</code>), no VLM key is required at test time. See <a href="policies-and-tools.html">docs/policies_and_tools.md</a> for all VLM provider variables (<code>OPENAI_API_KEY</code>, <code>ANTHROPIC_API_KEY</code>, <code>GEMINI_API_KEY</code>, <code>GOOGLE_CLOUD_PROJECT</code>, <code>OPENAI_BASE_URL</code>).</p>
 <h3 id="step-2-start-the-3d-perception-server"><a class="anchor-link" href="#step-2-start-the-3d-perception-server" aria-label="Link to Step 2 — Start the 3D perception server">#</a>Step 2 — Start the 3D perception server</h3>
 <p>Run the perception server in a GPU environment with the <code>perception</code> extra (can be isolated from the simulator env):</p>
 <div class="doc-code"><div class="doc-code-bar"><span class="doc-code-lang">bash</span><button class="doc-copy-btn" type="button">Copy</button></div><pre><code>pip install -e &quot;.[perception]&quot;

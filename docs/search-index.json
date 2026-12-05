@@ -193,7 +193,7 @@
     "pageTitle": "Benchmarks & Protocols",
     "id": "step-1-install-harness-extras-configure-vlm-credentials",
     "heading": "Step 1 \u2014 Install harness extras & configure VLM credentials",
-    "text": "Install the extras you need inside your harness/simulator environment and copy .env.example to .env : For Offline evaluation of frozen or released policies ( --tier offline ), no VLM key is required at test time. See docs/policies_and_tools.md for all VLM provider variables ( OPENAI_API_KEY , ANTHROPIC_API_KEY , GEMINI_API_KEY , GOOGLE_CLOUD_PROJECT , OPENAI_BASE_URL )."
+    "text": "Install the extras you need inside your harness/simulator environment and copy .env.example to .env : x_harness reads standard shell environment variables and does not auto-load .env files at runtime: after editing .env , load it with set -a; source .env; set +a (or export only the variables you need directly in your shell). For Offline evaluation of frozen or released policies ( --tier offline ), no VLM key is required at test time. See docs/policies_and_tools.md for all VLM provider variables ( OPENAI_API_KEY , ANTHROPIC_API_KEY , GEMINI_API_KEY , GOOGLE_CLOUD_PROJECT , OPENAI_BASE_URL )."
   },
   {
     "page": "benchmarks.html",
@@ -235,7 +235,7 @@
     "pageTitle": "Released Policies & Logs",
     "id": "2-browse-and-dry-run-a-released-policy-on-cpu-zero-simulator",
     "heading": "2. Browse and dry-run a released policy on CPU (zero simulator)",
-    "text": "If you prefer fetching on demand from Hugging Face Hub without downloading the full dataset first, replace --local-dir ./x-as-policies with --hf-repo yuxianglai117/x-as-policies (or export XHARNESS_HF_REPO=yuxianglai117/x-as-policies )."
+    "text": "Pass --form {freeform,coro,rules,bt,pddl,rekep} to override the auto-detected code form on either --dry-run or live replay. If you prefer fetching on demand from Hugging Face Hub without downloading the full dataset first, replace --local-dir ./x-as-policies with --hf-repo yuxianglai117/x-as-policies (or export XHARNESS_HF_REPO=yuxianglai117/x-as-policies )."
   },
   {
     "page": "released-artifacts.html",
@@ -256,7 +256,7 @@
     "pageTitle": "Released Policies & Logs",
     "id": "compatibility-scope-notes",
     "heading": "Compatibility & Scope Notes",
-    "text": "Runnable vs. archival program interfaces ( interface_version ): harness_program_v1 : standard 3-method class Program ( set_task , get_action , update_step ) compatible with ProgramHost ( 13,432 / 15,489 = 86.7% of released programs); 10,174 / 15,489 (65.7%) are directly runnable via shipped x_harness adapters ( --runnable-only , excluding 3,258 robodojo STATUS_SPEC programs and 14 RoboMME stick-task programs). skill_program_v1 : RoboCasa365 / RoboDojo multi-VLM skill-pool candidates subclassing SkillProgram (require the external skill-pool runtime rather than the standalone single-file ProgramHost ). legacy_robomme_tracker : early RoboMME per"
+    "text": "Runnable vs. archival program interfaces ( interface_version & ProgramHost audit): harness_program_v1 ( 13,432 / 15,489 = 86.7% ): unified class Program files and Study-4 structured-form templates. Across the 7 shipped simulator adapters, 7,935 / 15,489 (51.2%) pass standalone ProgramHost(..., form=...).new() out of the box ( 6,353 freeform + 1,582 Study-4 structured forms coro / rules / bt / pddl / rekep , auto-detected from setting or overridden via --form ). scripts/replay_released_policy.py --runnable-only excludes non-standalone / archival groups up front ( 9,631 candidate entries across the 7 adapters) and runs the real ProgramHost(...,"
   },
   {
     "page": "policies-and-tools.html",
