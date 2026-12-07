@@ -162,7 +162,7 @@ Browse the searchable **[Web Docs Portal](https://google-research.github.io/x-as
 ```bibtex
 @article{lai2026toward,
   title={Toward Agentic Robotics: A Large-Scale Study of Harness Design for Robot-Use Agents},
-  author={Lai, Yuxiang and Zhong, Jike and Li, Yu-Jhe and Wang, Lan and Liu, Chengzhi and Tang, Youbao and Li, Ming and Xiao, Xi and Yang, Xiaofeng and Zhao, Liang and Mai, Zheda and Fan, Ruixi},
+  author={Lai, Yuxiang and Zhong, Jike and Li, Yu-Jhe and Wang, Lan and Liu, Chengzhi and Tang, Youbao and Li, Ming and Xiao, Xi and Chao, Wei-Lun and Psounis, Konstantinos and Yang, Xiaofeng and Zhao, Liang and Mai, Zheda and Fan, Ruixi},
   journal={arXiv preprint arXiv:2611.34778},
   year={2026}
 }
