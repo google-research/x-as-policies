@@ -5,8 +5,31 @@
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => Array.from(document.querySelectorAll(s));
 
+  // ---- Coalesced rAF Scroll & Resize Scheduler (prevents forced-reflow thrashing) ----
+  const scrollHandlers = [];
+  const resizeHandlers = [];
+  let scrollRaf = 0;
+  let resizeRaf = 0;
+  function scheduleScroll() {
+    if (scrollRaf) return;
+    scrollRaf = requestAnimationFrame(() => {
+      scrollRaf = 0;
+      for (let i = 0; i < scrollHandlers.length; i++) scrollHandlers[i]();
+    });
+  }
+  function scheduleResize() {
+    if (resizeRaf) return;
+    resizeRaf = requestAnimationFrame(() => {
+      resizeRaf = 0;
+      for (let i = 0; i < resizeHandlers.length; i++) resizeHandlers[i]();
+    });
+  }
+  window.addEventListener("scroll", scheduleScroll, { passive: true });
+  window.addEventListener("resize", scheduleResize, { passive: true });
+
   // ---- Scroll-aware Floating Glass Nav, Spring Nav Pill & Scroll-Spy ----
   const topbar = $("#topbar");
+  const topbarInner = topbar ? topbar.querySelector(".topbar-inner") : null;
   const scrollBar = $("#scroll-progress");
   const navWrap = $("#nav-links");
   const navThumb = $("#nav-thumb");
@@ -40,32 +63,57 @@
       hoveredNav = null;
       moveNavThumb(activeNavEl);
     });
+    navWrap.addEventListener("transitionend", (e) => {
+      if (e.target === navWrap) moveNavThumb(hoveredNav || activeNavEl);
+    });
+  }
+  if (topbarInner) {
+    topbarInner.addEventListener("transitionend", (e) => {
+      if (e.target === topbarInner && (e.propertyName === "width" || e.propertyName === "padding-left" || e.propertyName === "padding-right" || e.propertyName === "height")) {
+        moveNavThumb(hoveredNav || activeNavEl);
+      }
+    });
   }
 
-  function syncHeader() {
+  function syncHeader(forceThumb) {
+    // Phase 1: layout reads
     const y = window.scrollY;
+    const isScrolled = y > 16;
     const wasScrolled = topbar.classList.contains("is-scrolled");
-    topbar.classList.toggle("is-scrolled", y > 16);
-    if (scrollBar) {
-      const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-      scrollBar.style.width = `${Math.min(100, Math.max(0, (y / maxScroll) * 100)).toFixed(2)}%`;
-    }
+    const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    const ratio = Math.min(1, Math.max(0, y / maxScroll));
     const probe = y + 210;
     let current = null;
-    for (const s of spySections) {
-      if (s.el.offsetTop <= probe) current = s.a;
+    for (let i = 0; i < spySections.length; i++) {
+      if (spySections[i].el.offsetTop <= probe) current = spySections[i].a;
     }
-    activeNavEl = y > 120 ? current : null;
-    navLinks.forEach((a) => a.classList.toggle("is-active", a === activeNavEl));
-    if (wasScrolled !== topbar.classList.contains("is-scrolled")) {
+    const nextActive = y > 120 ? current : null;
+    const navChanged = nextActive !== activeNavEl;
+    const scrollStateChanged = wasScrolled !== isScrolled;
+    activeNavEl = nextActive;
+
+    // Phase 2: DOM writes
+    if (scrollStateChanged) {
+      topbar.classList.toggle("is-scrolled", isScrolled);
+    }
+    if (scrollBar) {
+      scrollBar.style.transform = `scaleX(${ratio.toFixed(4)})`;
+    }
+    if (navChanged || forceThumb) {
+      navLinks.forEach((a) => a.classList.toggle("is-active", a === activeNavEl));
+    }
+    if (scrollStateChanged) {
       requestAnimationFrame(() => moveNavThumb(hoveredNav || activeNavEl));
-    } else {
+    } else if (navChanged || forceThumb) {
       moveNavThumb(hoveredNav || activeNavEl);
     }
   }
-  window.addEventListener("scroll", syncHeader, { passive: true });
-  window.addEventListener("resize", syncHeader, { passive: true });
-  syncHeader();
+  scrollHandlers.push(() => syncHeader(false));
+  resizeHandlers.push(() => syncHeader(true));
+  syncHeader(true);
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => moveNavThumb(hoveredNav || activeNavEl));
+  }
 
   // ---- Smooth Count-Up KPI & Compute Metrics on Load ----
   $$("[data-count]").forEach((el, idx) => {
@@ -121,7 +169,7 @@
       requestAnimationFrame(() => syncSeg(seg, false));
     }
   });
-  window.addEventListener("resize", () => syncAllSegs(true), { passive: true });
+  resizeHandlers.push(() => syncAllSegs(true));
   if (document.fonts && document.fonts.ready) {
     document.fonts.ready.then(() => syncAllSegs(true));
   }
@@ -136,14 +184,22 @@
   }, { passive: true });
 
   // ---- Gentle Apple Scroll Reveals (never hides Hero or leaves skipped sections hidden) ----
-  const reveals = $$(".reveal");
+  let pendingReveals = $$(".reveal");
   function flushVisibleReveals() {
+    if (!pendingReveals.length) return;
     const cutoff = window.innerHeight * 0.98;
-    reveals.forEach((el) => {
-      if (!el.classList.contains("is-visible") && el.getBoundingClientRect().top <= cutoff) {
-        el.classList.add("is-visible");
-      }
-    });
+    const toReveal = [];
+    const stillPending = [];
+    for (let i = 0; i < pendingReveals.length; i++) {
+      const el = pendingReveals[i];
+      if (el.classList.contains("is-visible")) continue;
+      if (el.getBoundingClientRect().top <= cutoff) toReveal.push(el);
+      else stillPending.push(el);
+    }
+    pendingReveals = stillPending;
+    for (let i = 0; i < toReveal.length; i++) {
+      toReveal[i].classList.add("is-visible");
+    }
   }
   if ("IntersectionObserver" in window) {
     const revealIo = new IntersectionObserver((entries) => {
@@ -154,11 +210,13 @@
         }
       });
     }, { threshold: 0.02, rootMargin: "0px 0px -16px 0px" });
-    reveals.forEach((el) => revealIo.observe(el));
-    window.addEventListener("scroll", flushVisibleReveals, { passive: true });
+    pendingReveals.forEach((el) => revealIo.observe(el));
+    scrollHandlers.push(flushVisibleReveals);
+    resizeHandlers.push(flushVisibleReveals);
     flushVisibleReveals();
   } else {
-    reveals.forEach((el) => el.classList.add("is-visible"));
+    pendingReveals.forEach((el) => el.classList.add("is-visible"));
+    pendingReveals = [];
   }
 
   // ---- Theme Toggle (synced with /docs/ portal) ----
@@ -429,8 +487,8 @@
   const clearLabScrollLock = () => { labScrollLockUntil = 0; };
   window.addEventListener("wheel", clearLabScrollLock, { passive: true });
   window.addEventListener("touchstart", clearLabScrollLock, { passive: true });
-  window.addEventListener("scroll", syncLabScroll, { passive: true });
-  window.addEventListener("resize", syncLabScroll, { passive: true });
+  scrollHandlers.push(syncLabScroll);
+  resizeHandlers.push(syncLabScroll);
 
   tkNav.innerHTML = D.takeaways.map((t, i) =>
     `<button class="u-tab${i === 0 ? " active" : ""}" data-id="${t.id}" type="button"><span class="u-tab-id">${t.id}</span>${t.short}</button>`
