@@ -251,7 +251,8 @@ def cmd_evolve(args):
         loop = EvolutionLoop(benchmark, args.task, _vlm(args), seeds=_seeds(args.seeds) if args.seeds else None,
                              rounds=args.rounds, form=args.form or "freeform", out=args.out, start=args.start,
                              gate=SelectionGate(args.max_regressions, ungated=args.ungated),
-                             effort=getattr(args, "vlm_effort", None), log=print)
+                             effort=getattr(args, "vlm_effort", None),
+                             multimodal=not getattr(args, "text_only", False), log=print)
         result = loop.run(initial)
     finally:
         benchmark.close()
@@ -608,6 +609,8 @@ def build_parser():
                    help="auto: also score the policy-alone wrapper and start from the better one")
     p.add_argument("--max-regressions", type=int, default=2)
     p.add_argument("--ungated", action="store_true", help="accept every candidate that loads (the ablation)")
+    p.add_argument("--text-only", action="store_true",
+                   help="disable multimodal observation/video context (Study 2 text-only ablation)")
     p.set_defaults(fn=cmd_evolve)
 
     p = sub.add_parser("freeze", help="score a program on training seeds and record it in FROZEN.json")

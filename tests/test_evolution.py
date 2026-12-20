@@ -297,3 +297,54 @@ def test_rejected_zero_fix_does_not_clobber_near_miss_wrapper_env_and_ungated_lo
     rk_wrapper = EvolutionLoop(robomme, "BinFill", ScriptedVLM([]), form="rekep", start="auto").wrapper_source()
     assert rk_wrapper is not None and '"instruction": None' in rk_wrapper
     assert ProgramHost(rk_wrapper, form="rekep").new() is not None
+
+
+def test_multimodal_evolution_sends_initial_images_scene_graph_demo_video_and_failure_clips(tmp_path):
+    import numpy as np
+    from x_harness.harness import context as C
+    from x_harness.harness.vlm import normalize
+    from x_harness.tools.vision import Vision
+
+    # 1. Default multimodal=True sends initial RGB + pre-coding scene graph on draft, and rollout clips on revisions
+    evo, vlm = loop([P.fenced(P.swap(track=False)), P.fenced(P.swap(track=True))],
+                    task="button_unmask_swap", start="draft", max_video_frames=5)
+    res = evo.run()
+    assert res["evaluation"]["successes"] == 10 and res["manifest"]["multimodal"] is True
+
+    draft_parts = vlm.requests[0]["contents"]
+    draft_text = request_text(draft_parts)
+    assert "INITIAL TRAINING OBSERVATION (seed 1000)" in draft_text
+    assert "INITIAL SCENE GRAPH" in draft_text and "red" in draft_text.lower()
+    assert any(isinstance(p, np.ndarray) and p.shape == (96, 96, 3) for p in draft_parts)
+    draft_blocks = [b for m in normalize(draft_parts) for g in m["groups"] for b in g]
+    assert sum("image" in b for b in draft_blocks) == 1
+
+    rev_parts = vlm.requests[1]["contents"]
+    videos = [p for p in rev_parts if isinstance(p, dict) and "video" in p]
+    assert len(videos) == REPORTS_PER_ROUND
+    assert all(1 <= len(v["video"]) <= 5 for v in videos)
+    rev_blocks = [b for m in normalize(rev_parts) for g in m["groups"] for b in g]
+    assert sum("image" in b for b in rev_blocks) >= REPORTS_PER_ROUND
+
+    # 2. multimodal=False (Study 2 text-only ablation) sends zero images/videos
+    evo_txt, vlm_txt = loop([P.fenced(P.swap(track=False)), P.fenced(P.swap(track=True))],
+                            task="button_unmask_swap", start="draft", multimodal=False)
+    res_txt = evo_txt.run()
+    assert res_txt["manifest"]["multimodal"] is False
+    for req in vlm_txt.requests:
+        assert all(isinstance(p, str) for p in req["contents"])
+
+    # 3. demo_frames are packaged as a bounded video clip, and Vision(backend=None) gracefully skips scene graph
+    fake_obs = {
+        "cameras": {"front": {"rgb": np.zeros((16, 16, 3), dtype=np.uint8), "depth": np.ones((16, 16), dtype=np.int16)}},
+        "tcp": {"xyz": [0.0, 0.0, 0.1], "gripper_opening_m": 0.08},
+        "demo_frames": [np.full((12, 12, 3), i, dtype=np.uint8) for i in range(25)],
+    }
+    parts = C.initial_observation_parts(fake_obs, vision=Vision(backend=None), instruction="pick the red cube",
+                                        seed=1000, video_fps=2.0, max_video_frames=6)
+    assert "INITIAL SCENE GRAPH" not in request_text(parts)
+    demo_videos = [p for p in parts if isinstance(p, dict) and "video" in p]
+    assert len(demo_videos) == 1
+    norm_blocks = [b for m in normalize(parts) for g in m["groups"] for b in g]
+    # 1 initial camera image + at most 6 sampled demo video frames
+    assert 2 <= sum("image" in b for b in norm_blocks) <= 7

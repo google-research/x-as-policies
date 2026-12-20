@@ -280,7 +280,8 @@ class EvolutionLoop:
 
     def __init__(self, benchmark, task, vlm, *, seeds=None, rounds=ROUNDS, form="freeform", gate=None, out=None,
                  start="auto", tier="offline", make_host=None, skill_cards=None, skill_library=None, context_text=None,
-                 write_request=WRITE_REQUEST, log=None, system=None, effort=None):
+                 write_request=WRITE_REQUEST, log=None, system=None, effort=None, multimodal=True,
+                 max_video_frames=C.DEFAULT_VIDEO_FRAMES, video_fps=2.0):
         if start not in ("auto", "draft", "wrapper"):
             raise ValueError("start must be 'auto', 'draft' or 'wrapper'")
         if tier != "offline":
@@ -296,9 +297,12 @@ class EvolutionLoop:
         self.skill_cards = skill_cards if skill_cards is not None else skill_library
         self.skill_library = skill_library
         self.write_request, self.effort = write_request, effort
+        self.multimodal = bool(multimodal)
+        self.max_video_frames = max(1, int(max_video_frames))
+        self.video_fps = float(video_fps)
         self.context_text, self.log = context_text, log or (lambda text: None)
         self.system = system or "You write control programs for robots. Follow the format you are asked for."
-        self._scores, self.history, self.notes, self.vlm_calls = {}, [], None, 0
+        self._scores, self._init_media, self.history, self.notes, self.vlm_calls = {}, None, [], None, 0
 
     # ---- pieces
     def context(self):
@@ -310,6 +314,23 @@ class EvolutionLoop:
             self.context_text = C.build_context(self.benchmark, self.task, form=self.form,
                                                 skill_cards=self.skill_cards, extra=extra or None)
         return self.context_text
+
+    def initial_media(self):
+        """Sample the first training seed once for initial camera views, scene graph, and optional demo video."""
+        if not self.multimodal:
+            return []
+        if self._init_media is None:
+            seed = self.seeds[0]
+            episode = self.benchmark.make_episode(self.task, seed, split="train")
+            try:
+                obs = episode.observe()
+                vision = self.benchmark.make_vision(self.task)
+                self._init_media = C.initial_observation_parts(
+                    obs, vision=vision, instruction=episode.instruction, seed=seed,
+                    video_fps=self.video_fps, max_video_frames=self.max_video_frames)
+            finally:
+                episode.close()
+        return list(self._init_media)
 
     def _publish_skills(self, source, evaluation):
         if self.skill_library is not None:
@@ -328,7 +349,7 @@ class EvolutionLoop:
         key = sha(source)
         if key not in self._scores:
             self._scores[key] = evaluate(self.benchmark, self.host(source, form), self.task, self.seeds,
-                                         split="train")
+                                         split="train", trace=self.multimodal)
         return self._scores[key]
 
     def ask(self, parts):
@@ -368,6 +389,9 @@ class EvolutionLoop:
             shown = sorted(failed, key=lambda r: (r.get("progress", 0.0), r["seed"]))[:C.REPORTS_PER_ROUND]
             parts.append(f"== FAILED TRAINING EPISODES ({len(shown)} of {len(failed)}) ==\n"
                          + "\n".join(C.failure_report(r) for r in shown))
+            if self.multimodal:
+                for row in shown:
+                    parts.extend(C.failure_video_parts(row, max_frames=self.max_video_frames))
         if self.history:
             parts.append("== EARLIER ROUNDS ==\n" + "\n".join(
                 f"Round {e['round']}: {verdict_text(e)}" for e in self.history if e["round"] > 0))
@@ -391,11 +415,12 @@ class EvolutionLoop:
         if initial_source is not None:
             self.host(initial_source)
             return initial_source, "given"
+        media = self.initial_media()
         problem = None
         for _ in range(DRAFT_ATTEMPTS):
-            parts = [self.context(), self.write_request]
+            parts = [self.context()] + media + [self.write_request]
             if problem:
-                parts.insert(1, f"Your previous file was refused: {problem}")
+                parts.insert(len(parts) - 1, f"Your previous file was refused: {problem}")
             source = C.extract_code(self.ask(parts))
             if source is None:
                 problem = "the reply had no ```python block"
@@ -465,7 +490,7 @@ class EvolutionLoop:
         """The entry of the final program; with out, also writes the file, its FROZEN.json entry and the rounds."""
         describe = getattr(self.vlm, "describe", None)
         entry = {
-            "sha256": sha(source), "form": form, "tier": "offline",
+            "sha256": sha(source), "form": form, "tier": "offline", "multimodal": self.multimodal,
             "vlm": describe() if callable(describe) else {"model": getattr(self.vlm, "model", None)},
             "train_seeds": list(self.seeds), "start": start, "rounds_run": len(self.history) - 1,
             "verdicts": [e["verdict"] for e in self.history], "vlm_calls": self.vlm_calls,

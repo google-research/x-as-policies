@@ -217,3 +217,13 @@ def test_cli_rescue_budget_and_vlm_max_tokens_flags(capsys, tmp_path, monkeypatc
                       "--seeds", "1000", "--vlm-provider", "openrouter", "--vlm-model", "openai/gpt-4o",
                       "--vlm-max-tokens", "2048")
     assert code2 == 0 and captured["provider"] == "openrouter" and captured["kw"]["max_tokens"] == 2048
+
+    # evolve --text-only sets multimodal=False in FROZEN.json
+    e_replies = tmp_path / "e_replies.json"
+    e_replies.write_text(json.dumps([P.fenced(P.swap(track=True))]))
+    e_out = tmp_path / "txt_frozen" / "text_only.py"
+    code3, _, _ = run(capsys, "evolve", "--benchmark", "mock", "--task", "button_unmask_swap", "--out", str(e_out),
+                      "--vlm-provider", "scripted", "--vlm-model", str(e_replies), "--rounds", "1", "--text-only")
+    assert code3 == 0
+    _, manifest = load_frozen(e_out)
+    assert manifest is not None and manifest["multimodal"] is False
