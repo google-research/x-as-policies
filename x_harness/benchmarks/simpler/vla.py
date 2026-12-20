@@ -31,13 +31,15 @@ import urllib.request
 
 import numpy as np
 
+from x_harness.core.errors import InfrastructureError
+
 CHUNK, ACTION_DIM = 4, 7
 EXEC_STEPS = {"bridge": 4, "google": 2}
 STICKY_REPEAT = 15
 TIMEOUT_S = 60.0
 
 
-class VLAError(RuntimeError):
+class VLAError(InfrastructureError):
     pass
 
 
@@ -81,8 +83,11 @@ class VLAClient:
         self.calls, self.seconds = 0, 0.0
 
     def health(self):
-        with urllib.request.urlopen(self.url + "/health", timeout=10) as resp:
-            return json.loads(resp.read())
+        try:
+            with urllib.request.urlopen(self.url + "/health", timeout=10) as resp:
+                return json.loads(resp.read())
+        except (urllib.error.URLError, OSError, ValueError) as exc:
+            raise self.error_cls(f"VLA server {self.url}/health failed: {exc}") from exc
 
     def act(self, rgb, eef_pos, task):
         rgb = np.ascontiguousarray(rgb, dtype=np.uint8)

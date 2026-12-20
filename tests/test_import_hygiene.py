@@ -71,7 +71,8 @@ LIGHT_MODULES = ["x_harness", "x_harness.cli", "x_harness.benchmarks.sim", "x_ha
                  "x_harness.benchmarks.real_yam.runtime", "x_harness.benchmarks.real_yam.run",
                  "x_harness.benchmarks.real_yam.vision", "x_harness.tools.metric_depth", "x_harness.tools.tool_bank",
                  "x_harness.tools.geometry.active_geometry", "x_harness.tools.geometry.inhand_geometry",
-                 "x_harness.tools.geometry.micro_search", "x_harness.tools.geometry.obb", "x_harness.core.stats",
+                 "x_harness.tools.geometry.micro_search", "x_harness.tools.geometry.obb", "x_harness.core.collections",
+                 "x_harness.core.stats",
                  "x_harness.policies.transports", "x_harness.harness.vlm", "x_harness.harness.replay"]
 LIGHT_MODULES += [f"x_harness.benchmarks.{name}.{part}" for name in
                   ("mock", "libero", "maniskill", "robocasa", "robomme", "robotwin", "simpler", "vlabench", "robodojo",

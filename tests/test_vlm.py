@@ -141,7 +141,7 @@ def test_openai_responses_and_local_chat_requests():
     assert call["url"] == "https://api.openai.com/v1/responses" and call["headers"]["Authorization"] == "Bearer k"
     body = call["body"]
     assert body["model"] == "gpt-test" and body["instructions"] == "sys" and body["reasoning"] == {"effort": "xhigh"}
-    assert body["stream"] is False and body["max_output_tokens"] == V.MAX_TOKENS
+    assert body["stream"] is False and "max_output_tokens" not in body and "store" not in body
     assert [c["type"] for c in body["input"][0]["content"]] == ["input_text", "input_image"]
     assert body["input"][0]["content"][1]["image_url"].startswith("data:image/png;base64,")
     assert body["input"][1]["content"] == [{"type": "output_text", "text": "ok"}]
@@ -248,7 +248,7 @@ def test_provider_is_chosen_by_model_name_and_environment(monkeypatch):
         with pytest.raises(InfrastructureError, match="missing|needs a project"):
             V.make_vlm(provider, model)
     local = V.make_vlm("auto", "Qwen3.6-35B-A3B-FP8")            # a local server needs no key
-    assert (local.provider, local.api, local.base_url) == ("local", "chat", "http://127.0.0.1:8000/v1")
+    assert (local.provider, local.api, local.base_url) == ("local", "chat", "http://127.0.0.1:8080/v1")
     monkeypatch.setenv(V.MODEL_ENV, "claude-from-env")
     monkeypatch.setenv("ANTHROPIC_API_KEY", "k")
     client = V.make_vlm()
@@ -374,3 +374,146 @@ def test_adc_token_wraps_google_auth_failures_as_infrastructure_error(monkeypatc
     auth_mod.default = lambda scopes=None: (BadCreds(), "proj")
     with pytest.raises(InfrastructureError, match="FakeRefreshError: token expired"):
         V.adc_token()
+
+
+def test_public_api_defaults_openrouter_thinking_modes_and_thinking_tokens(monkeypatch, tmp_path):
+    for var in ("OPENAI_API_KEY", "OPENAI_BASE_URL", "OPENROUTER_API_KEY", "OPENROUTER_BASE_URL",
+                "ANTHROPIC_API_KEY", "GEMINI_API_KEY", V.MAX_TOKENS_ENV, V.EFFORT_ENV, V.PROVIDER_ENV):
+        monkeypatch.delenv(var, raising=False)
+
+    # 1. OpenAI Responses omits max_output_tokens & store unless passed; parses reasoning_tokens
+    post = Post((200, {"output": [{"content": [{"type": "output_text", "text": "ok"}]}],
+                       "usage": {"input_tokens": 5, "output_tokens": 12,
+                                 "output_tokens_details": {"reasoning_tokens": 7}},
+                       "status": "completed"}))
+    oa = V.OpenAIClient("gpt-4o", api_key="k", store=False, max_tokens=2048, post=post)
+    rep = oa.generate("hi")
+    assert post.calls[0]["body"]["max_output_tokens"] == 2048 and post.calls[0]["body"]["store"] is False
+    assert rep.thinking_tokens == 7
+
+    # 2. OpenRouter preserves provider prefix, routes to /chat/completions, requires key, omits max_tokens by default
+    with pytest.raises(InfrastructureError, match="OPENROUTER_API_KEY"):
+        V.make_vlm("openrouter", "openai/gpt-4o")
+    monkeypatch.setenv("OPENROUTER_API_KEY", "or-key")
+    or_post = Post((200, {"choices": [{"message": {"content": "via or"}, "finish_reason": "stop"}],
+                          "usage": {"prompt_tokens": 4, "completion_tokens": 9,
+                                    "completion_tokens_details": {"reasoning_tokens": 3}}}))
+    or_client = V.make_vlm("openrouter", "openai/gpt-4o", post=or_post)
+    or_rep = or_client.generate("hello")
+    assert (or_client.provider, or_client.api) == ("openrouter", "chat")
+    assert or_post.calls[0]["url"] == "https://openrouter.ai/api/v1/chat/completions"
+    assert or_post.calls[0]["body"]["model"] == "openai/gpt-4o"
+    assert "max_tokens" not in or_post.calls[0]["body"]
+    assert or_rep.text == "via or" and or_rep.thinking_tokens == 3
+
+    # 3. Auto-routing honors OPENAI_BASE_URL (openrouter.ai -> openrouter, other custom host -> local chat)
+    assert V.resolve_provider("openai/gpt-4o", environ={"OPENAI_BASE_URL": "https://openrouter.ai/api/v1"}) == "openrouter"
+    assert V.resolve_provider("gpt-4o", environ={"OPENAI_BASE_URL": "http://127.0.0.1:11434/v1"}) == "local"
+    assert V.resolve_provider("gpt-4o", environ={"OPENAI_BASE_URL": "https://api.openai.com/v1"}) == "openai"
+
+    # 4. Anthropic defaults to 8192 max_tokens, uses budget thinking for Claude 3.7/4.x, adaptive for newer
+    ap4 = Post((200, {"content": [{"type": "text", "text": "a4"}],
+                      "usage": {"input_tokens": 2, "output_tokens": 6,
+                                "output_tokens_details": {"thinking_tokens": 4}},
+                      "stop_reason": "end_turn"}))
+    c4 = V.AnthropicClient("claude-sonnet-4-20250514", api_key="k", effort="high", post=ap4)
+    r4 = c4.generate("solve")
+    assert ap4.calls[0]["body"]["thinking"] == {"type": "enabled", "budget_tokens": V.THINKING_BUDGETS["high"]}
+    assert "output_config" not in ap4.calls[0]["body"]
+    assert ap4.calls[0]["body"]["max_tokens"] > V.THINKING_BUDGETS["high"]
+    assert r4.thinking_tokens == 4
+
+    ap_plain = Post((200, ANTHROPIC_REPLY))
+    V.AnthropicClient("claude-sonnet-4-20250514", api_key="k", post=ap_plain).generate("solve")
+    assert ap_plain.calls[0]["body"]["max_tokens"] == V.DEFAULT_ANTHROPIC_MAX_TOKENS
+    assert "thinking" not in ap_plain.calls[0]["body"]
+
+    ap_override = Post((200, ANTHROPIC_REPLY))
+    V.AnthropicClient("claude-opus-5-5", api_key="k", effort="low", thinking_mode="budget",
+                      thinking_budget=2048, post=ap_override).generate("solve")
+    assert ap_override.calls[0]["body"]["thinking"] == {"type": "enabled", "budget_tokens": 2048}
+
+    # 5. Gemini 2.5 uses thinkingBudget; Gemini 3 uses thinkingLevel; omits generationConfig when empty
+    gp25 = Post((200, {"candidates": [{"content": {"parts": [{"text": "g25"}]}, "finishReason": "STOP"}],
+                       "usageMetadata": {"promptTokenCount": 3, "candidatesTokenCount": 2, "thoughtsTokenCount": 11}}))
+    rg25 = V.GeminiClient("gemini-2.5-pro", api_key="k", effort="medium", post=gp25).generate("hi")
+    assert gp25.calls[0]["body"]["generationConfig"] == {"thinkingConfig": {"thinkingBudget": V.THINKING_BUDGETS["medium"]}}
+    assert rg25.thinking_tokens == 11
+
+    gp_empty = Post((200, {"candidates": [{"content": {"parts": [{"text": "g"}]}, "finishReason": "STOP"}], "usageMetadata": {}}))
+    V.GeminiClient("gemini-2.0-flash", api_key="k", post=gp_empty).generate("hi")
+    assert "generationConfig" not in gp_empty.calls[0]["body"]
+
+    # 6. XHARNESS_VLM_MAX_TOKENS sets default max_tokens; CachedVLM preserves thinking_tokens
+    monkeypatch.setenv(V.MAX_TOKENS_ENV, "1234")
+    p_env = Post((200, {"output": [{"content": [{"type": "output_text", "text": "env"}]}],
+                        "usage": {"input_tokens": 1, "output_tokens": 2,
+                                  "output_tokens_details": {"reasoning_tokens": 5}},
+                        "status": "completed"}))
+    cached = V.CachedVLM(V.OpenAIClient("gpt-4o", api_key="k", post=p_env), tmp_path / "c.jsonl")
+    first = cached.generate("q")
+    second = cached.generate("q")
+    assert p_env.calls[0]["body"]["max_output_tokens"] == 1234
+    assert first.thinking_tokens == 5 and second.cached is True and second.thinking_tokens == 5
+
+
+def test_http_post_keepalive_reuse_stale_reconnect_and_proxy_fallback(monkeypatch):
+    import threading
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    for var in V._PROXY_ENV_VARS:
+        monkeypatch.delenv(var, raising=False)
+    V._close_http_pool()
+
+    peer_ports = []
+    close_on_call = {"target": None}
+    calls = {"n": 0}
+
+    class KeepAliveHandler(BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"
+
+        def log_message(self, *args):
+            pass
+
+        def do_POST(self):
+            calls["n"] += 1
+            n = int(self.headers.get("Content-Length", "0"))
+            _ = self.rfile.read(n)
+            peer_ports.append(self.client_address[1])
+            if close_on_call["target"] == calls["n"]:
+                self.connection.close()
+                self.close_connection = True
+                return
+            body = json.dumps({"ok": calls["n"]}).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+    srv = HTTPServer(("127.0.0.1", 0), KeepAliveHandler)
+    url = f"http://127.0.0.1:{srv.server_address[1]}/v1/chat/completions"
+    t = threading.Thread(target=srv.serve_forever, daemon=True)
+    t.start()
+    try:
+        s1, t1 = V.http_post(url, {"Content-Type": "application/json"}, {"a": 1}, 5.0)
+        s2, t2 = V.http_post(url, {"Content-Type": "application/json"}, {"a": 2}, 5.0)
+        assert s1 == 200 and s2 == 200 and json.loads(t2)["ok"] == 2
+        assert peer_ports[0] == peer_ports[1]              # pooled keep-alive reused the same TCP socket
+
+        # Simulate server abruptly dropping the pooled socket before replying: transparent single reconnect succeeds
+        close_on_call["target"] = 3
+        s3, t3 = V.http_post(url, {"Content-Type": "application/json"}, {"a": 3}, 5.0)
+        assert s3 == 200 and json.loads(t3)["ok"] == 4
+        assert peer_ports[-1] != peer_ports[0]
+
+        # Proxy env vars fall back to _urllib_post
+        used_urllib = []
+        monkeypatch.setenv("HTTPS_PROXY", "http://127.0.0.1:9999")
+        monkeypatch.setattr(V, "_urllib_post", lambda u, h, p, to: (used_urllib.append(u) or (200, '{"via":"urllib"}')))
+        sp, tp = V.http_post(url, {"Content-Type": "application/json"}, {"a": 4}, 5.0)
+        assert sp == 200 and json.loads(tp)["via"] == "urllib" and used_urllib == [url]
+    finally:
+        V._close_http_pool()
+        srv.shutdown()
+        srv.server_close()

@@ -55,7 +55,10 @@ OPTIONAL = (("websockets", "OpenPI websocket policy servers (extra: ws)"),
             ("google.auth", "Gemini on Vertex AI with application default credentials (extra: vertex)"),
             ("requests", "Gemini on Vertex AI HTTP transport (extra: vertex)"),
             ("torch", "the perception server (extra: perception)"),
-            ("transformers", "the perception server (extra: perception)"))
+            ("transformers", "the perception server (extra: perception)"),
+            ("PIL", "image I/O for the perception server (extra: perception)"),
+            ("huggingface_hub", "on-demand Hugging Face dataset access (extra: artifacts)"),
+            ("pyarrow", "scanning released Parquet rollout shards (extra: artifacts)"))
 ENV_VARS = ("XHARNESS_POLICY_URL", "XHARNESS_PERCEPTION_URL", "XHARNESS_VLM_MODEL", "XHARNESS_VLM_PROVIDER",
             "XHARNESS_VLM_EFFORT")
 BENCHMARK_ENV_VARS = {
@@ -114,8 +117,10 @@ def _vlm(args):
         with open(args.vlm_model, encoding="utf-8") as f:
             vlm = ScriptedVLM(json.load(f), model=os.path.basename(args.vlm_model))
     else:
-        vlm = make_vlm(args.vlm_provider or "auto", model=args.vlm_model,
-                       effort=getattr(args, "vlm_effort", None))
+        vlm_kw = {"effort": getattr(args, "vlm_effort", None)}
+        if getattr(args, "vlm_max_tokens", None) is not None:
+            vlm_kw["max_tokens"] = args.vlm_max_tokens
+        vlm = make_vlm(args.vlm_provider or "auto", model=args.vlm_model, **vlm_kw)
     return CachedVLM(vlm, args.cache) if getattr(args, "cache", None) else vlm
 
 
@@ -167,7 +172,7 @@ def cmd_doctor(args):
     print(f"x_harness {report['x_harness']}, Python {report['python']}, numpy {report['numpy']}")
     print("Optional packages:")
     for module, what in OPTIONAL:
-        print(f"  {'found  ' if report['optional'][module] else 'missing'} {module:<13} {what}")
+        print(f"  {'found  ' if report['optional'][module] else 'missing'} {module:<16} {what}")
     print("Environment: " + ", ".join(f"{v} {'set' if report['environment'][v] else 'not set'}" for v in ENV_VARS))
     print("Benchmarks:")
     for row in report["benchmarks"]:
@@ -195,8 +200,16 @@ def cmd_run(args):
     rescue_options = {"mode": args.rescue_mode} if args.tier == "semi_online" else None
     if rescue_options is not None and name in R.PRESETS:
         rescue_options["thresholds"] = R.PRESETS[name]
-    if args.tier != "offline" and getattr(args, "vlm_effort", None):
-        rescue_options = dict(rescue_options or {}, effort=args.vlm_effort)
+    if args.tier != "offline":
+        extra_rescue = {}
+        if getattr(args, "vlm_effort", None):
+            extra_rescue["effort"] = args.vlm_effort
+        if getattr(args, "rescue_max_turns", None) is not None:
+            extra_rescue["max_turns"] = args.rescue_max_turns
+        if getattr(args, "rescue_episode_s", None) is not None:
+            extra_rescue["episode_s"] = args.rescue_episode_s
+        if extra_rescue:
+            rescue_options = dict(rescue_options or {}, **extra_rescue)
     try:
         report = evaluate(benchmark, None if args.tier == "full_online" else source, task, seeds, split=args.split,
                           tier=args.tier, form=form or "freeform", vlm=vlm, rescue_options=rescue_options,
@@ -398,7 +411,8 @@ def cmd_wizard(args):
         vlm_tier = _ask_choice("4. VLM coder (frontier / lighter)", ("frontier", "lighter"), "frontier") if interactive else "frontier"
 
     budget = args.tier
-    if not budget:
+    explicit_tier = budget in ("offline", "semi_online")
+    if not explicit_tier:
         budget = _ask_choice("5. Test-time budget (offline / semi_online)", ("offline", "semi_online"), "semi_online") if interactive else "semi_online"
 
     has_accurate_depth = bool(spec.depth and not str(spec.depth).strip().lower().startswith("none"))
@@ -454,14 +468,19 @@ def cmd_wizard(args):
             run_prog = "<program.py>"
             starter_hint = "  # pass --write-starter starter.py to generate one"
         out_path = shlex.quote(f"programs/{bench}/{task}/evolved.py")
+        mock_offline_first = (bench == "mock" and not explicit_tier and tier == "semi_online")
+        first_tier_flag = "" if mock_offline_first else tier_flag
         commands = {
             "preflight": f"xharness doctor {bench}",
             "run_with_replay": (f"xharness run --benchmark {bench} --task {shlex.quote(task)} "
-                                f"--program {run_prog}{policy_flag}{tier_flag}{seed_flag} --replay replay.html{starter_hint}"),
+                                f"--program {run_prog}{policy_flag}{first_tier_flag}{seed_flag} --replay replay.html{starter_hint}"),
             "evolve": (f"xharness evolve --benchmark {bench} --task {shlex.quote(task)} --form {form}{policy_flag} "
                        f"--vlm-model <model-id> --vlm-effort {effort_hint} --rounds {max(4, rec['evolve_rounds']) or 8} "
                        f"--cache replies.jsonl --out {out_path}"),
         }
+        if mock_offline_first:
+            commands["run_semi_online"] = (f"xharness run --benchmark {bench} --task {shlex.quote(task)} "
+                                           f"--program {run_prog}{policy_flag}{tier_flag}{seed_flag} --replay replay.html")
     plan = {
         "benchmark": bench,
         "task": task,
@@ -487,9 +506,14 @@ def cmd_wizard(args):
     if starter:
         print(f"  Starter file: {starter}")
     print("\nNext commands:")
-    print(f"  1. {commands['run_with_replay']}")
+    step = 1
+    print(f"  {step}. {commands['run_with_replay']}")
+    if "run_semi_online" in commands:
+        step += 1
+        print(f"  {step}. {commands['run_semi_online']}")
     if vla != "in_dist" and bench not in ("real_yam", "robodojo"):
-        print(f"  2. {commands['evolve']}")
+        step += 1
+        print(f"  {step}. {commands['evolve']}")
     return 0
 
 
@@ -534,7 +558,7 @@ def build_parser():
     p.add_argument("--task", help="task name (default: benchmark's first example task)")
     p.add_argument("--vla", choices=("in_dist", "shift", "none"), help="base policy regime")
     p.add_argument("--vlm", choices=("frontier", "lighter"), help="VLM coder strength")
-    p.add_argument("--tier", choices=("offline", "semi_online"), help="test-time runtime budget")
+    p.add_argument("--tier", choices=("auto", "offline", "semi_online"), help="test-time runtime budget")
     p.add_argument("--write-starter", metavar="FILE", help="write a new starter Program file to this path")
     p.add_argument("--non-interactive", action="store_true", help="do not prompt; use flags and defaults")
     p.add_argument("--json", action="store_true")
@@ -548,12 +572,14 @@ def build_parser():
         p.add_argument("--policy", help="the base policy: 'mock', 'none', or the address of a policy server")
         p.add_argument("--option", action="append", metavar="KEY=VALUE",
                        help="a benchmark option, e.g. condition=swap for libero (repeatable)")
-        p.add_argument("--vlm-provider", help="openai, local, anthropic, gemini, vertex (default: by the model "
-                       "id), or scripted")
+        p.add_argument("--vlm-provider", help="openai, local, openrouter, anthropic, gemini, vertex (default: by "
+                       "the model id / base URL), or scripted")
         p.add_argument("--vlm-model", help="the model id (default: XHARNESS_VLM_MODEL); with --vlm-provider "
                        "scripted, a JSON file with a list of replies")
         p.add_argument("--vlm-effort", help="reasoning/thinking effort (e.g. low, medium, high; default: "
                        "XHARNESS_VLM_EFFORT)")
+        p.add_argument("--vlm-max-tokens", type=int, help="optional output-token cap (default: provider default or "
+                       "XHARNESS_VLM_MAX_TOKENS)")
         p.add_argument("--cache", help="a reply cache file: a repeated request makes no model call")
 
     p = sub.add_parser("run", help="run policy code on training or test seeds")
@@ -565,6 +591,8 @@ def build_parser():
     p.add_argument("--test-log", default="test_access.jsonl", help="the append-only log of test episodes")
     p.add_argument("--tier", choices=TIERS, default="offline")
     p.add_argument("--rescue-mode", choices=R.MODES, default=R.MODES[0], help="semi_online tier only")
+    p.add_argument("--rescue-max-turns", type=int, help="override max rescue/online turns per episode")
+    p.add_argument("--rescue-episode-s", type=float, help="override rescue/online wall-clock budget (seconds)")
     p.add_argument("--replay", metavar="HTML",
                    help="export a self-contained HTML replay viewer (overwrites existing file)")
     p.add_argument("--json", action="store_true")

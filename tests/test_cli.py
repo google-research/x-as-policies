@@ -189,4 +189,31 @@ def test_doctor_reports_vertex_requests_and_benchmark_env_vars(capsys, monkeypat
     monkeypatch.setenv("XHARNESS_POLICY_URL", "")
     code_blank, out_blank, _ = run(capsys, "doctor", "mock", "--json")
     assert code_blank == 0
-    assert json.loads(out_blank)["environment"]["XHARNESS_POLICY_URL"] is False
+    doc_blank = json.loads(out_blank)
+    assert doc_blank["environment"]["XHARNESS_POLICY_URL"] is False
+    for pkg in ("PIL", "huggingface_hub", "pyarrow"):
+        assert pkg in doc_blank["optional"]
+
+
+def test_cli_rescue_budget_and_vlm_max_tokens_flags(capsys, tmp_path, monkeypatch):
+    replies = tmp_path / "r.json"
+    replies.write_text(json.dumps(['{"control": "hold", "steps": 1}', '{"control": "hold", "steps": 1}']))
+    code, out, _ = run(capsys, "run", "--benchmark", "mock", "--task", "pick_cube", "--tier", "full_online",
+                       "--seeds", "1000", "--vlm-provider", "scripted", "--vlm-model", str(replies),
+                       "--rescue-max-turns", "1", "--rescue-episode-s", "120", "--json")
+    assert code == 0
+    rep = json.loads(out)
+    assert rep["episodes"][0]["status"] == "rescue_exhausted" and rep["episodes"][0]["rescue"]["turns"] == 1
+
+    captured = {}
+    import x_harness.harness.vlm as V
+
+    def fake_make_vlm(provider="auto", model=None, **kw):
+        captured.update(provider=provider, model=model, kw=kw)
+        return V.ScriptedVLM(['{"control": "done"}'])
+
+    monkeypatch.setattr(V, "make_vlm", fake_make_vlm)
+    code2, _, _ = run(capsys, "run", "--benchmark", "mock", "--task", "pick_cube", "--tier", "full_online",
+                      "--seeds", "1000", "--vlm-provider", "openrouter", "--vlm-model", "openai/gpt-4o",
+                      "--vlm-max-tokens", "2048")
+    assert code2 == 0 and captured["provider"] == "openrouter" and captured["kw"]["max_tokens"] == 2048

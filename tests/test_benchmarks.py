@@ -610,6 +610,9 @@ def test_http_vla_clients_surface_server_error_field():
                 cls(url).act({"front": img}, np.zeros(4), "pick")
         with pytest.raises(VLAError, match="checkpoint mismatch"):
             SimplerClient(url).act(img, np.zeros(7), "pick")
+        assert issubclass(VLAError, InfrastructureError)
+        with pytest.raises(VLAError, match="health failed"):
+            SimplerClient("http://127.0.0.1:9").health()
     finally:
         srv.shutdown()
         srv.server_close()

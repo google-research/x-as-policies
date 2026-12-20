@@ -28,9 +28,9 @@ here: it propagates, so a broken setup can never turn into a 0% result.
 
 evaluate(...) runs a program over seeds and returns one row per episode.
 """
-import copy
-from collections.abc import ItemsView, Mapping, ValuesView
+from collections.abc import Mapping
 
+from x_harness.core.collections import LazyReadOnlyDict
 from x_harness.core.errors import ProgramError
 from x_harness.harness import rescue as R
 from x_harness.harness.replay import capture_frame
@@ -41,64 +41,17 @@ TIERS = ("offline", "semi_online", "full_online")
 MAX_ACTIONS_PER_STEP = 4        # a program that makes this many actions per budgeted step without ending is stuck
 
 
-class _ClonedMapping(dict):
+class _ClonedMapping(LazyReadOnlyDict):
     """Read-only lazy dict clone of a Mapping (e.g. SimEpisode._Cameras) without eagerly triggering lazy renders."""
 
     def __init__(self, inner):
         self._inner = inner
-        super().__init__({k: None for k in inner})
+        super().__init__(inner)
 
     def __getitem__(self, key):
         if not super().__contains__(key):
             raise KeyError(key)
         return _clone_value(self._inner[key])
-
-    def get(self, key, default=None):
-        if not super().__contains__(key):
-            return default
-        return self[key]
-
-    def values(self):
-        return ValuesView(self)
-
-    def items(self):
-        return ItemsView(self)
-
-    def copy(self):
-        return {k: self[k] for k in self}
-
-    def __copy__(self):
-        return self.copy()
-
-    def __deepcopy__(self, memo):
-        return copy.deepcopy(self.copy(), memo)
-
-    def __or__(self, other):
-        if not isinstance(other, Mapping):
-            return NotImplemented
-        out = self.copy()
-        out.update({k: other[k] for k in other})
-        return out
-
-    def __ror__(self, other):
-        if not isinstance(other, Mapping):
-            return NotImplemented
-        out = {k: other[k] for k in other}
-        out.update(self.copy())
-        return out
-
-    def __repr__(self):
-        return f"{type(self).__name__}({list(self)!r})"
-
-    def __eq__(self, other):
-        if not isinstance(other, Mapping):
-            return NotImplemented
-        return len(self) == len(other) and set(self) == set(other) and all(self[k] == other[k] for k in self)
-
-    def _readonly(self, *args, **kwargs):
-        raise TypeError("_ClonedMapping is read-only")
-
-    __setitem__ = __delitem__ = pop = popitem = clear = update = setdefault = __ior__ = _readonly
 
 
 def _clone_value(val):
@@ -247,8 +200,10 @@ def run_episode(host, episode, vision, *, rescue=None, tier=None, trace=None):
 def run_full_online(vlm, episode, vision=None, *, describe="", max_turns=None, trace=None, **rescue_options):
     """The Full-online tier: no policy code; the model returns one action per turn from the first step, under the
     same turn deadline and episode budget as a rescue. max_turns defaults to the episode's step budget."""
+    opts = dict(rescue_options)
+    opts.setdefault("vision", vision)
     rescue = R.Rescue(vlm, describe=describe, instruction=episode.instruction, no_program=True,
-                      max_turns=max_turns or max(1, int(episode.budget)), **rescue_options)
+                      max_turns=max_turns or max(1, int(episode.budget)), **opts)
     init_obs = episode.observe()
     if trace is not None:
         trace.append(capture_frame(init_obs, step=episode.steps, source="init"))
@@ -304,8 +259,9 @@ def evaluate(benchmark, program, task, seeds, *, split="train", tier="offline", 
             else:
                 rescue = None
                 if tier == "semi_online":
-                    rescue = R.Rescue(vlm, describe=describe, instruction=episode.instruction,
-                                      **(rescue_options or {}))
+                    opts = dict(rescue_options or {})
+                    opts.setdefault("vision", vision)
+                    rescue = R.Rescue(vlm, describe=describe, instruction=episode.instruction, **opts)
                 row = run_episode(host, episode, vision, rescue=rescue, tier=tier, trace=ep_trace)
             row["seed"] = int(seed)
             if trace:

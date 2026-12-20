@@ -50,7 +50,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from fractions import Fraction
 
-from x_harness.core.errors import InfrastructureError, ProgramError
+from x_harness.core.errors import InfrastructureError, ProgramError, ToolInputError
 from x_harness.harness.vlm import CachedVLM, VLMClient
 
 MODES = ("full_watchdog", "undone_only")
@@ -219,7 +219,7 @@ def check_records(records, mode=None):
     1..n and at most MAX_RESCUE_TURNS; an exhausted record says why; in full_watchdog a gated trigger follows its
     question answered "no", and the per-episode caps on questions hold; in undone_only a layer1_undone hand-over
     follows the one end-of-program check answered "no", and nothing follows a check with another answer."""
-    bad, last_check, checks, held = [], None, [], False
+    bad, last_check, checks, full_checks, held = [], None, [], 0, False
     asked = {t: 0 for t in PROGRESS_TRIGGERS}
     modes = sorted({str(r.get("rescue_mode")) for r in records})
     if len(modes) > 1 or (mode is not None and modes and modes != [mode]):
@@ -236,6 +236,8 @@ def check_records(records, mode=None):
         if kind == "exhausted" and not str(r.get("outcome") or "").startswith(EXHAUST_PREFIXES):
             bad.append(f"record {i}: exhausted without a reason")
         if m == "full_watchdog":
+            if kind == "predone_check":
+                full_checks += 1
             if kind == "progress_check":
                 if trigger not in PROGRESS_TRIGGERS:
                     bad.append(f"record {i}: progress_check of {trigger!r}")
@@ -258,6 +260,8 @@ def check_records(records, mode=None):
                 bad.append(f"record {i}: layer1_undone without an end-of-program check answered no")
     caps = {"drop": DROP_MAX, "no_progress": NOPROG_MAX, "late_incomplete": 1}
     bad += [f"{asked[t]} progress questions of {t} (at most {caps[t]})" for t in asked if asked[t] > caps[t]]
+    if full_checks > PREDONE_MAX:
+        bad.append(f"{full_checks} pre-done checks (at most {PREDONE_MAX})")
     if len(checks) > UNDONE_PREDONE_MAX:
         bad.append(f"{len(checks)} end-of-program checks (at most {UNDONE_PREDONE_MAX})")
     return bad
@@ -462,6 +466,64 @@ def camera_images(obs, limit=3):
     return images
 
 
+TOOL_RESULT_MAX_CHARS = 1200
+
+
+def _json_safe(value):
+    if hasattr(value, "tolist"):
+        return _json_safe(value.tolist())
+    if isinstance(value, Mapping):
+        return {str(k): _json_safe(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_json_safe(v) for v in value]
+    if isinstance(value, float):
+        return round(value, 4) if math.isfinite(value) else None
+    return value
+
+
+def _compact_tool_result(result, limit=TOOL_RESULT_MAX_CHARS):
+    text = json.dumps(_json_safe(result), default=str)
+    return text if len(text) <= limit else text[:limit - 3] + "..."
+
+
+def _state_lines(obs):
+    """Compact lines summarizing current TCP state, xyz_bounds, and controls from obs."""
+    if not isinstance(obs, Mapping):
+        return []
+    lines = []
+    tcp = obs.get("tcp")
+    if isinstance(tcp, Mapping):
+        arms = {"arm": tcp} if "xyz" in tcp else {k: v for k, v in tcp.items() if isinstance(v, Mapping)}
+        parts = []
+        for name, st in arms.items():
+            xyz = st.get("xyz")
+            if isinstance(xyz, (list, tuple)) and len(xyz) == 3 and all(_num(v) for v in xyz):
+                xyz_s = [round(float(v), 4) for v in xyz]
+                grip = None
+                for key in ("gripper_opening_m", "gripper_closedness", "gripper"):
+                    if key in st and _num(st[key]):
+                        grip = f"{key}={round(float(st[key]), 4)}"
+                        break
+                label = "" if len(arms) == 1 and name == "arm" else f"{name} "
+                parts.append(f"{label}xyz={xyz_s}" + (f", {grip}" if grip else ""))
+        if parts:
+            lines.append("Current TCP: " + "; ".join(parts))
+    bounds = obs.get("xyz_bounds")
+    if isinstance(bounds, (list, tuple)) and len(bounds) == 3:
+        try:
+            rounded = [[round(float(lo), 4), round(float(hi), 4)] for lo, hi in bounds]
+            lines.append(f"Workspace xyz_bounds: {rounded}")
+        except (TypeError, ValueError):
+            pass
+    controls = obs.get("controls")
+    if isinstance(controls, (list, tuple)) and controls:
+        lines.append("Available controls: " + ", ".join(str(c) for c in controls))
+    cameras = obs.get("cameras")
+    if isinstance(cameras, Mapping) and cameras:
+        lines.append("Cameras: " + ", ".join(str(k) for k in cameras))
+    return lines
+
+
 class Rescue:
     """The Semi-online guard of one episode. The runner (x_harness/harness/runner.py) calls three hooks and gives
     the rescue a way to act:
@@ -472,15 +534,17 @@ class Rescue:
                                             returns its outcome (ProgramError when the contract refuses it)
 
     vlm: a client with generate(contents, system=, timeout=) (x_harness/harness/vlm.py; ScriptedVLM in tests).
-    describe: the benchmark's text about its robot and actions, shown in every turn."""
+    describe: the benchmark's text about its robot and actions, shown in every turn.
+    vision: optional Vision object enabling {"control": "tool", "name": ..., "args": {...}} queries during take-over."""
 
     def __init__(self, vlm, *, mode=None, thresholds=Thresholds(), arms_of=tcp_arms, watchdog=None, describe="",
                  instruction="", max_turns=MAX_RESCUE_TURNS, turn_s=RESCUE_TURN_S, episode_s=RESCUE_EPISODE_S,
-                 ask_s=90.0, effort=None, retries=0, clock=time.monotonic, images_of=camera_images, no_program=False):
+                 ask_s=90.0, effort=None, retries=0, clock=time.monotonic, images_of=camera_images, no_program=False,
+                 vision=None):
         self.vlm, self.mode, self.no_program = vlm, rescue_mode(mode), bool(no_program)
         self.watching = layer1_watch(self.mode)
         self.wd = (watchdog or Watchdog(thresholds, arms_of)) if self.watching else None
-        self.describe, self.instruction = describe, instruction
+        self.describe, self.instruction, self.vision = describe, instruction, vision
         self.max_turns, self.turn_s, self.ask_s = int(max_turns), float(turn_s), float(ask_s)
         self.effort, self.retries = effort, int(retries)
         self.budget_left, self.clock, self.images_of = float(episode_s), clock, images_of
@@ -561,12 +625,59 @@ class Rescue:
                 return "accept", "done_verified"
             if answer is False and self.mode == "full_watchdog":
                 return "hand_over", "predone_reject"
-        if self.mode == "undone_only" and word != "no":         # no answer: the done stands, unverified
+        if word != "no":         # not asked (e.g. <15% budget left) or no clear "no": the done stands, unverified
             return "accept", "done_unverified"
         if undone_due(self.undone):
             self.undone += 1
             return "hand_over", "layer1_undone"
         return "accept", "done_unverified"
+
+    # ---- vision tools during take-over
+    def _camera(self, name=None):
+        cameras = self.obs.get("cameras") if isinstance(self.obs, Mapping) else None
+        if not isinstance(cameras, Mapping) or not cameras:
+            raise ValueError("observation has no cameras")
+        cam_name = next(iter(cameras)) if name is None else name
+        if cam_name not in cameras:
+            raise ValueError(f"unknown camera {cam_name!r}; available: {list(cameras)}")
+        return cameras[cam_name]
+
+    def _run_tool(self, action):
+        if self.vision is None:
+            raise ValueError("vision tools are not available in this rescue")
+        name = action.get("name")
+        if not isinstance(name, str) or not name or name.startswith("_"):
+            raise ValueError(f"invalid tool name {name!r}")
+        args = action.get("args")
+        if args is None:
+            args = {}
+        if not isinstance(args, dict):
+            raise ValueError("tool 'args' must be a JSON object")
+        if hasattr(self.vision, "start_window"):
+            self.vision.start_window()
+        if name == "detect":
+            cam = self._camera(args.get("camera"))
+            if "text" not in args:
+                raise ValueError("detect needs 'text'")
+            return self.vision.detect(cam["rgb"], args["text"], threshold=args.get("threshold"))
+        if name == "get_scene_graph":
+            cam = self._camera(args.get("camera"))
+            queries = args["phrases"] if "phrases" in args else args.get("queries")
+            if queries is None:
+                raise ValueError("get_scene_graph needs 'phrases'")
+            return self.vision.get_scene_graph(
+                cam["rgb"], cam["depth"], cam["K"], cam["T_w2c"], queries,
+                threshold=args.get("threshold"), n_points=args.get("n_points", 0))
+        toolbox = getattr(self.vision, "_toolbox", None)
+        if toolbox is None or name not in toolbox:
+            raise ValueError(f"unknown vision tool {name!r}")
+        resolved = dict(args)
+        cameras = self.obs.get("cameras") if isinstance(self.obs, Mapping) else None
+        if isinstance(cameras, Mapping):
+            for key in ("camera", "camera1", "camera2"):
+                if isinstance(resolved.get(key), str) and resolved[key] in cameras:
+                    resolved[key] = cameras[resolved[key]]
+        return toolbox.get(name)(**resolved)
 
     # ---- the take-over
     def turn_prompt(self, trigger, detail, history):
@@ -578,6 +689,7 @@ class Rescue:
             f"Why you were called: {trigger}" + (f" ({str(detail)[:300]})" if detail else "") + ".",
             f"Steps used: {self.env_step} of {self.step_lim}. Turn {self.turns + 1} of {self.max_turns}.",
         ]
+        lines += _state_lines(self.obs)
         if self.describe:
             lines += ["About the robot and its actions:", self.describe]
         lines += ["Reply with one JSON object and nothing else: the next action in the action format above, or",
@@ -585,6 +697,13 @@ class Rescue:
                   '  {"control": "abort"}     stop: the task cannot be finished']
         if self.can_hand_back():
             lines.append('  {"control": "handback"}  return control to the program, which resumes from this state')
+        if self.vision is not None:
+            toolbox = getattr(self.vision, "_toolbox", None)
+            extra = ", ".join(toolbox.names()) if toolbox is not None and hasattr(toolbox, "names") else ""
+            tools_hint = "detect, get_scene_graph" + (f", {extra}" if extra else "")
+            lines.append(
+                f'  {{"control": "tool", "name": "...", "args": {{...}}}}  query vision without stepping '
+                f'(tools: {tools_hint}; detect/get_scene_graph take "camera" plus "text" or "phrases")')
         if history:
             lines += ["Earlier turns:"] + [f"  {h}" for h in history[-8:]]
         return "\n".join(lines)
@@ -641,6 +760,18 @@ class Rescue:
             if control == "abort":
                 self._rec("turn", outcome="abort", **base)
                 return "aborted"
+            if control == "tool":
+                tool_name = action.get("name")
+                try:
+                    tool_result = self._run_tool(action)
+                except (ToolInputError, ProgramError, ValueError, KeyError, TypeError) as exc:
+                    self._rec("turn", outcome=f"invalid: tool {exc}"[:300], **base)
+                    history.append(f"turn {self.turns}: tool {tool_name!r} failed ({exc})")
+                    continue
+                summary = _compact_tool_result(tool_result)
+                self._rec("turn", outcome=f"tool: {tool_name}", **base)
+                history.append(f"turn {self.turns}: tool {tool_name} -> {summary}")
+                continue
             try:
                 outcome = act(action)
             except ProgramError as exc:

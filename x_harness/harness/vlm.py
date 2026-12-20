@@ -22,13 +22,14 @@ contents is a string, a list of parts (one user message), or a list of messages 
 video {"video": frames, "fps": f}, which is sent as one frame per second from its start plus its last frame.
 
 Providers (standard library HTTP only; nothing is imported for a provider that is not used):
-  openai     OpenAI Responses API                    OPENAI_API_KEY, OPENAI_BASE_URL
-  local      any OpenAI-compatible chat server       OPENAI_BASE_URL (default http://127.0.0.1:8000/v1); for
-             example vLLM, SGLang or Ollama serving an open-weight model; no key needed
-  anthropic  Anthropic Messages API                  ANTHROPIC_API_KEY, ANTHROPIC_BASE_URL
-  gemini     Gemini API                              GEMINI_API_KEY
-  vertex     Gemini on Vertex AI                     GOOGLE_CLOUD_PROJECT, GOOGLE_CLOUD_LOCATION, and application
-             default credentials (needs google-auth) or GOOGLE_OAUTH_ACCESS_TOKEN
+  openai      OpenAI Responses API                    OPENAI_API_KEY, OPENAI_BASE_URL
+  local       any OpenAI-compatible chat server       OPENAI_BASE_URL (default http://127.0.0.1:8080/v1); for
+              example vLLM, SGLang or Ollama serving an open-weight model; no key needed
+  openrouter  OpenRouter OpenAI-compatible API        OPENROUTER_API_KEY (or OPENAI_API_KEY), OPENROUTER_BASE_URL
+  anthropic   Anthropic Messages API                  ANTHROPIC_API_KEY, ANTHROPIC_BASE_URL
+  gemini      Gemini API                              GEMINI_API_KEY
+  vertex      Gemini on Vertex AI                     GOOGLE_CLOUD_PROJECT, GOOGLE_CLOUD_LOCATION, and application
+              default credentials (needs google-auth) or GOOGLE_OAUTH_ACCESS_TOKEN
 
 The model id is an argument or XHARNESS_VLM_MODEL; no model id is built in, because ids change faster than code
 (PAPER_VLMS lists the models of the paper by name, for reference).
@@ -45,12 +46,15 @@ tested with a fake transport (tests/test_vlm.py); no test calls a live endpoint.
 """
 import base64
 import hashlib
+import http.client
 import json
 import os
 import random
 import struct
+import threading
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import zlib
 from dataclasses import dataclass
@@ -63,11 +67,18 @@ EFFORTS = ("low", "medium", "high")
 OPENAI_EFFORTS = ("none", "low", "medium", "high", "xhigh", "max")
 MAX_IMAGES = 100
 MAX_TOKENS = 64000
+DEFAULT_ANTHROPIC_MAX_TOKENS = 8192
+LOCAL_DEFAULT_BASE_URL = "http://127.0.0.1:8080/v1"
+OPENROUTER_DEFAULT_BASE_URL = "https://openrouter.ai/api/v1"
 ANTHROPIC_API_VERSION = "2023-06-01"
+ANTHROPIC_THINKING_MODES = ("auto", "adaptive", "budget")
+ANTHROPIC_BUDGET_PREFIXES = ("claude-3-7-", "claude-sonnet-4", "claude-opus-4", "claude-haiku-4")
+THINKING_BUDGETS = {"low": 1024, "medium": 8192, "high": 24576}
 CLIP_NOTE = "[Video clip sent as {n} frames: one per second from its start, then its last frame.]"
 ELIDED_IMAGES = "[The images sent with this message are omitted: the endpoint accepts at most {n} images per request.]"
 RETRY_CODES = (429, 500, 502, 503, 504)
 MODEL_ENV, PROVIDER_ENV, EFFORT_ENV = "XHARNESS_VLM_MODEL", "XHARNESS_VLM_PROVIDER", "XHARNESS_VLM_EFFORT"
+MAX_TOKENS_ENV = "XHARNESS_VLM_MAX_TOKENS"
 # The models of the paper: short name -> (name in the paper, provider here, role). Pass the id your account or
 # your local server exposes as model=...; the two Qwen names are the served open-weight models (FP8).
 PAPER_VLMS = {
@@ -80,7 +91,7 @@ PAPER_VLMS = {
     "qwen-35b": ("Qwen3.6-35B-A3B-FP8", "local", "local open-weight rescue, no API"),
     "qwen-27b": ("Qwen3.6-27B-FP8", "local", "local open-weight rescue, no API"),
 }
-PROVIDERS = ("openai", "local", "anthropic", "gemini", "vertex")
+PROVIDERS = ("openai", "local", "openrouter", "anthropic", "gemini", "vertex")
 
 
 class VLMError(InfrastructureError):
@@ -100,6 +111,7 @@ class VLMResponse:
     text: str
     input_tokens: int = 0
     output_tokens: int = 0
+    thinking_tokens: int = 0
     latency_s: float = 0.0
     finish: str = None
     images_elided: int = 0
@@ -200,9 +212,20 @@ def _b64(data):
     return base64.b64encode(data).decode()
 
 
-def http_post(url, headers, body, timeout):
-    """(status, text) of one JSON POST. Timeouts are reported as 408 and unreachable servers as 503."""
-    request = urllib.request.Request(url, data=json.dumps(body).encode(), headers=headers, method="POST")
+_HTTP_POOL = {}
+_HTTP_POOL_LOCK = threading.Lock()
+_HTTP_POOL_MAX_PER_KEY = 4
+_PROXY_ENV_VARS = ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "http_proxy", "https_proxy", "all_proxy")
+_STALE_CONN_ERRORS = (http.client.RemoteDisconnected, http.client.BadStatusLine, http.client.CannotSendRequest,
+                      ConnectionResetError, BrokenPipeError)
+
+
+def _has_proxy_env():
+    return any(os.environ.get(k) for k in _PROXY_ENV_VARS)
+
+
+def _urllib_post(url, headers, payload, timeout):
+    request = urllib.request.Request(url, data=payload, headers=headers, method="POST")
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:
             return response.status, response.read().decode("utf-8", "replace")
@@ -216,6 +239,118 @@ def http_post(url, headers, body, timeout):
         raise VLMError(503, f"connection error: {exc}") from exc
 
 
+def _pool_get(key, timeout):
+    with _HTTP_POOL_LOCK:
+        bucket = _HTTP_POOL.get(key)
+        if bucket:
+            conn = bucket.pop()
+            conn.timeout = timeout
+            if conn.sock is not None:
+                try:
+                    conn.sock.settimeout(timeout)
+                except OSError:
+                    conn.close()
+                    return None, False
+            return conn, True
+    return None, False
+
+
+def _pool_put(key, conn):
+    with _HTTP_POOL_LOCK:
+        bucket = _HTTP_POOL.setdefault(key, [])
+        if len(bucket) < _HTTP_POOL_MAX_PER_KEY:
+            bucket.append(conn)
+            return
+    try:
+        conn.close()
+    except OSError:
+        pass
+
+
+def _close_http_pool():
+    """Close and clear all pooled keep-alive connections (used by tests and cleanup)."""
+    with _HTTP_POOL_LOCK:
+        conns = [c for bucket in _HTTP_POOL.values() for c in bucket]
+        _HTTP_POOL.clear()
+    for conn in conns:
+        try:
+            conn.close()
+        except OSError:
+            pass
+
+
+def _new_conn(scheme, host, port, timeout):
+    cls = http.client.HTTPSConnection if scheme == "https" else http.client.HTTPConnection
+    return cls(host, port, timeout=timeout)
+
+
+def http_post(url, headers, body, timeout):
+    """(status, text) of one JSON POST using pooled keep-alive connections (urllib fallback when proxies are set).
+    Timeouts are reported as 408 and unreachable servers as 503."""
+    payload = json.dumps(body).encode()
+    parsed = urllib.parse.urlparse(url)
+    scheme = parsed.scheme.lower()
+    if _has_proxy_env() or scheme not in ("http", "https") or not parsed.hostname:
+        return _urllib_post(url, headers, payload, timeout)
+    host = parsed.hostname
+    port = parsed.port or (443 if scheme == "https" else 80)
+    target = (parsed.path or "/") + (f"?{parsed.query}" if parsed.query else "")
+    key = (scheme, host, port)
+    req_headers = dict(headers)
+    if not any(k.lower() == "connection" for k in req_headers):
+        req_headers["Connection"] = "keep-alive"
+    conn, reused = _pool_get(key, timeout)
+    if conn is None:
+        conn = _new_conn(scheme, host, port, timeout)
+    for attempt in range(2):
+        try:
+            conn.request("POST", target, body=payload, headers=req_headers)
+            response = conn.getresponse()
+            status = response.status
+            data = response.read()
+            if response.will_close or conn.sock is None:
+                conn.close()
+            else:
+                _pool_put(key, conn)
+            return status, data.decode("utf-8", "replace")
+        except _STALE_CONN_ERRORS as exc:
+            try:
+                conn.close()
+            except OSError:
+                pass
+            if reused and attempt == 0:
+                conn, reused = _new_conn(scheme, host, port, timeout), False
+                continue
+            raise VLMError(503, f"connection error: {exc}") from exc
+        except TimeoutError as exc:
+            try:
+                conn.close()
+            except OSError:
+                pass
+            raise VLMError(408, f"timeout after {timeout:.0f}s") from exc
+        except (http.client.HTTPException, OSError) as exc:
+            try:
+                conn.close()
+            except OSError:
+                pass
+            raise VLMError(503, f"connection error: {exc}") from exc
+
+
+def _parse_max_tokens(value):
+    if value is None:
+        raw = os.environ.get(MAX_TOKENS_ENV)
+        if not raw:
+            return None
+        value = raw
+    try:
+        tokens = int(value)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"max_tokens must be a positive integer, got {value!r}") from exc
+    if tokens < 1:
+        raise ValueError(f"max_tokens must be a positive integer, got {value!r}")
+    return tokens
+
+
 # ---------------------------------------------------------------- clients
 class VLMClient:
     """Base of the provider clients. A subclass builds one request and reads one reply; generate() does the rest:
@@ -224,12 +359,12 @@ class VLMClient:
     provider = ""
     efforts = EFFORTS
 
-    def __init__(self, model=None, *, timeout=300.0, max_tokens=MAX_TOKENS, max_images=MAX_IMAGES, retries=2,
+    def __init__(self, model=None, *, timeout=300.0, max_tokens=None, max_images=MAX_IMAGES, retries=2,
                  effort=None, post=http_post, sleep=time.sleep):
         self.model = model or os.environ.get(MODEL_ENV)
         if not self.model:
             raise ValueError(f"no model: pass model=... or set {MODEL_ENV}")
-        self.timeout, self.max_tokens, self.max_images = float(timeout), int(max_tokens), int(max_images)
+        self.timeout, self.max_tokens, self.max_images = float(timeout), _parse_max_tokens(max_tokens), int(max_images)
         self.retries, self._post, self._sleep = int(retries), post, sleep
         default_effort = effort if effort is not None else (os.environ.get(EFFORT_ENV) or None)
         self.effort = self._effort(default_effort)
@@ -248,7 +383,7 @@ class VLMClient:
         raise NotImplementedError
 
     def parse(self, data):
-        """{"text", "input_tokens", "output_tokens", "finish"} of one reply."""
+        """{"text", "input_tokens", "output_tokens", "thinking_tokens", "finish"} of one reply."""
         raise NotImplementedError
 
     def _effort(self, effort):
@@ -261,7 +396,7 @@ class VLMClient:
         if not messages:
             raise ValueError("nothing to send")
         use_effort = self._effort(self.effort if effort is None else effort)
-        use_tokens = int(max_tokens or self.max_tokens)
+        use_tokens = self.max_tokens if max_tokens is None else _parse_max_tokens(max_tokens)
         url, headers, body = self.request(messages, system, use_effort, use_tokens)
         budget = float(timeout if timeout is not None else self.timeout)
         max_retries = self.retries if retries is None else int(retries)
@@ -295,23 +430,34 @@ class VLMClient:
 
 
 class OpenAIClient(VLMClient):
-    """OpenAI Responses API, or with api="chat" the chat-completions API that local OpenAI-compatible servers
-    (vLLM, SGLang, Ollama) implement."""
+    """OpenAI Responses API, or with api="chat" the chat-completions API that OpenRouter and local
+    OpenAI-compatible servers (vLLM, SGLang, Ollama) implement."""
 
     provider = "openai"
     efforts = OPENAI_EFFORTS
 
-    def __init__(self, model=None, *, api_key=None, base_url=None, api="responses", **kw):
+    def __init__(self, model=None, *, api_key=None, base_url=None, api="responses", provider=None, store=None, **kw):
         super().__init__(model, **kw)
         if api not in ("responses", "chat"):
             raise ValueError("api must be 'responses' or 'chat'")
+        if provider == "openrouter":
+            api = "chat"
         self.api = api
-        self.api_key = api_key if api_key is not None else os.environ.get("OPENAI_API_KEY")
-        default = "https://api.openai.com/v1" if api == "responses" else "http://127.0.0.1:8000/v1"
-        self.base_url = (base_url or os.environ.get("OPENAI_BASE_URL") or default).rstrip("/")
-        if api == "responses" and not self.api_key:
-            raise InfrastructureError("missing OpenAI credentials (set OPENAI_API_KEY)")
-        self.provider = "openai" if api == "responses" else "local"
+        self.store = None if store is None else bool(store)
+        if provider == "openrouter":
+            self.api_key = (api_key if api_key is not None
+                            else (os.environ.get("OPENROUTER_API_KEY") or os.environ.get("OPENAI_API_KEY")))
+            self.base_url = (base_url or os.environ.get("OPENROUTER_BASE_URL") or OPENROUTER_DEFAULT_BASE_URL).rstrip("/")
+            if not self.api_key:
+                raise InfrastructureError("missing OpenRouter credentials (set OPENROUTER_API_KEY)")
+            self.provider = "openrouter"
+        else:
+            self.api_key = api_key if api_key is not None else os.environ.get("OPENAI_API_KEY")
+            default = "https://api.openai.com/v1" if api == "responses" else LOCAL_DEFAULT_BASE_URL
+            self.base_url = (base_url or os.environ.get("OPENAI_BASE_URL") or default).rstrip("/")
+            if api == "responses" and not self.api_key:
+                raise InfrastructureError("missing OpenAI credentials (set OPENAI_API_KEY)")
+            self.provider = provider or ("openai" if api == "responses" else "local")
 
     def describe(self):
         return dict(super().describe(), base_url=self.base_url, api=self.api)
@@ -320,7 +466,8 @@ class OpenAIClient(VLMClient):
         headers = {"Content-Type": "application/json"}
         if self.api_key:
             headers["Authorization"] = f"Bearer {self.api_key}"
-        model = self.model.split("/", 1)[-1] if self.model.startswith("openai/") else self.model
+        model = (self.model.split("/", 1)[-1]
+                 if (self.api == "responses" and self.model.startswith("openai/")) else self.model)
         if self.api == "chat":
             out = [{"role": "system", "content": str(system)}] if system else []
             for m in messages:
@@ -328,7 +475,9 @@ class OpenAIClient(VLMClient):
                     {"type": "text", "text": b["text"]} if "text" in b else
                     {"type": "image_url", "image_url": {"url": f"data:{b['mime']};base64,{_b64(b['image'])}"}}
                     for b in m["blocks"]]})
-            body = {"model": model, "messages": out, "max_tokens": max_tokens, "stream": False}
+            body = {"model": model, "messages": out, "stream": False}
+            if max_tokens is not None:
+                body["max_tokens"] = max_tokens
             if effort:
                 body["reasoning_effort"] = effort
             return f"{self.base_url}/chat/completions", headers, body
@@ -339,7 +488,11 @@ class OpenAIClient(VLMClient):
                 {"type": text_type, "text": b["text"]} if "text" in b else
                 {"type": "input_image", "image_url": f"data:{b['mime']};base64,{_b64(b['image'])}"}
                 for b in m["blocks"]]})
-        body = {"model": model, "input": out, "max_output_tokens": max_tokens, "stream": False}
+        body = {"model": model, "input": out, "stream": False}
+        if max_tokens is not None:
+            body["max_output_tokens"] = max_tokens
+        if self.store is not None:
+            body["store"] = self.store
         if effort:
             body["reasoning"] = {"effort": effort}
         if system:
@@ -353,22 +506,33 @@ class OpenAIClient(VLMClient):
             content = (choice.get("message") or {}).get("content") or ""
             if isinstance(content, list):
                 content = "".join(c.get("text", "") for c in content if isinstance(c, dict))
+            details = usage.get("completion_tokens_details") or usage.get("output_tokens_details") or {}
             return {"text": content, "input_tokens": int(usage.get("prompt_tokens") or 0),
-                    "output_tokens": int(usage.get("completion_tokens") or 0), "finish": choice.get("finish_reason")}
+                    "output_tokens": int(usage.get("completion_tokens") or 0),
+                    "thinking_tokens": int(details.get("reasoning_tokens") or 0),
+                    "finish": choice.get("finish_reason")}
         text = "".join(c.get("text", "") for item in (data.get("output") or []) for c in (item.get("content") or [])
                        if isinstance(c, dict) and c.get("type") in ("output_text", "text", None))
+        details = usage.get("output_tokens_details") or usage.get("completion_tokens_details") or {}
         return {"text": text, "input_tokens": int(usage.get("input_tokens") or 0),
                 "output_tokens": int(usage.get("output_tokens") or 0),
+                "thinking_tokens": int(details.get("reasoning_tokens") or 0),
                 "finish": data.get("status") or data.get("stop_reason")}
 
 
 class AnthropicClient(VLMClient):
-    """Anthropic Messages API. An effort level turns on adaptive thinking."""
+    """Anthropic Messages API. An effort level turns on thinking (budget mode for Claude 3.7 / 4.x, adaptive otherwise)."""
 
     provider = "anthropic"
 
-    def __init__(self, model=None, *, api_key=None, base_url=None, **kw):
+    def __init__(self, model=None, *, api_key=None, base_url=None, thinking_mode="auto", thinking_budget=None, **kw):
         super().__init__(model, **kw)
+        if thinking_mode not in ANTHROPIC_THINKING_MODES:
+            raise ValueError(f"thinking_mode must be one of {ANTHROPIC_THINKING_MODES}, got {thinking_mode!r}")
+        self.thinking_mode = thinking_mode
+        self.thinking_budget = None if thinking_budget is None else int(thinking_budget)
+        if self.thinking_budget is not None and self.thinking_budget < 1:
+            raise ValueError(f"thinking_budget must be a positive integer, got {thinking_budget!r}")
         self.api_key = api_key if api_key is not None else os.environ.get("ANTHROPIC_API_KEY")
         if not self.api_key:
             raise InfrastructureError("missing Anthropic credentials (set ANTHROPIC_API_KEY)")
@@ -377,6 +541,13 @@ class AnthropicClient(VLMClient):
     def describe(self):
         return dict(super().describe(), base_url=self.base_url)
 
+    def _use_budget_thinking(self):
+        if self.thinking_mode == "budget":
+            return True
+        if self.thinking_mode == "adaptive":
+            return False
+        return self.model.startswith(ANTHROPIC_BUDGET_PREFIXES)
+
     def request(self, messages, system, effort, max_tokens):
         headers = {"x-api-key": self.api_key, "anthropic-version": ANTHROPIC_API_VERSION,
                    "content-type": "application/json"}
@@ -384,9 +555,16 @@ class AnthropicClient(VLMClient):
             {"type": "text", "text": b["text"]} if "text" in b else
             {"type": "image", "source": {"type": "base64", "media_type": b["mime"], "data": _b64(b["image"])}}
             for b in m["blocks"]]} for m in messages]
-        body = {"model": self.model, "max_tokens": max_tokens, "messages": out}
+        effective_tokens = DEFAULT_ANTHROPIC_MAX_TOKENS if max_tokens is None else max_tokens
+        body = {"model": self.model, "max_tokens": effective_tokens, "messages": out}
         if effort:
-            body.update(thinking={"type": "adaptive"}, output_config={"effort": effort})
+            if self._use_budget_thinking():
+                budget = self.thinking_budget if self.thinking_budget is not None else THINKING_BUDGETS[effort]
+                body["thinking"] = {"type": "enabled", "budget_tokens": budget}
+                if max_tokens is None and body["max_tokens"] <= budget:
+                    body["max_tokens"] = budget + 4096
+            else:
+                body.update(thinking={"type": "adaptive"}, output_config={"effort": effort})
         if system:
             body["system"] = str(system)
         return f"{self.base_url}/v1/messages", headers, body
@@ -396,7 +574,9 @@ class AnthropicClient(VLMClient):
         text = "".join(b.get("text", "") for b in data.get("content", []) if b.get("type") == "text")
         prompt = sum(usage.get(k) or 0 for k in ("input_tokens", "cache_creation_input_tokens",
                                                  "cache_read_input_tokens"))
+        details = usage.get("output_tokens_details") or {}
         return {"text": text, "input_tokens": int(prompt), "output_tokens": int(usage.get("output_tokens") or 0),
+                "thinking_tokens": int(details.get("thinking_tokens") or 0),
                 "finish": data.get("stop_reason")}
 
 
@@ -456,10 +636,17 @@ class GeminiClient(VLMClient):
         out = [{"role": "model" if m["role"] == "assistant" else "user", "parts": [
             {"text": b["text"]} if "text" in b else {"inlineData": {"mimeType": b["mime"], "data": _b64(b["image"])}}
             for b in m["blocks"]]} for m in messages]
-        config = {"maxOutputTokens": max_tokens}
+        config = {}
+        if max_tokens is not None:
+            config["maxOutputTokens"] = max_tokens
         if effort:
-            config["thinkingConfig"] = {"thinkingLevel": effort}
-        body = {"contents": out, "generationConfig": config}
+            if self.model.startswith("gemini-2.5"):
+                config["thinkingConfig"] = {"thinkingBudget": THINKING_BUDGETS[effort]}
+            else:
+                config["thinkingConfig"] = {"thinkingLevel": effort}
+        body = {"contents": out}
+        if config:
+            body["generationConfig"] = config
         if system:
             body["systemInstruction"] = {"parts": [{"text": str(system)}]}
         return url, headers, body
@@ -471,23 +658,36 @@ class GeminiClient(VLMClient):
         return {"text": "".join(p.get("text", "") for p in parts if not p.get("thought")),
                 "input_tokens": int(usage.get("promptTokenCount") or 0),
                 "output_tokens": int(usage.get("candidatesTokenCount") or 0),
+                "thinking_tokens": int(usage.get("thoughtsTokenCount") or 0),
                 "finish": candidate.get("finishReason")}
 
 
-def resolve_provider(model, provider="auto", environ=None):
-    """The provider of a model id: an explicit name, XHARNESS_VLM_PROVIDER, or by the id's prefix."""
+def _url_host(url):
+    return (urllib.parse.urlparse(str(url)).hostname or "").lower() if url else ""
+
+
+def resolve_provider(model, provider="auto", environ=None, *, base_url=None):
+    """The provider of a model id: an explicit name, XHARNESS_VLM_PROVIDER, or by the id's prefix / base URL."""
     env = os.environ if environ is None else environ
     provider = provider if provider not in (None, "auto") else (env.get(PROVIDER_ENV) or "auto")
     if provider != "auto":
         if provider not in PROVIDERS:
             raise ValueError(f"provider {provider!r} is not one of {PROVIDERS}")
         return provider
+    host = _url_host(base_url or env.get("OPENAI_BASE_URL"))
+    is_openrouter = host == "openrouter.ai" or host.endswith(".openrouter.ai")
     if model.startswith("claude-"):
         return "anthropic"
     if model.startswith(("gpt-", "o1-", "o3-", "o4-", "openai/")):
+        if is_openrouter:
+            return "openrouter"
+        if host and host != "api.openai.com":
+            return "local"
         return "openai"
     if model.startswith("gemini-"):
         return "gemini" if env.get("GEMINI_API_KEY") or not env.get("GOOGLE_CLOUD_PROJECT") else "vertex"
+    if is_openrouter:
+        return "openrouter"
     return "local"
 
 
@@ -496,11 +696,13 @@ def make_vlm(provider="auto", model=None, **kw):
     model = model or os.environ.get(MODEL_ENV)
     if not model:
         raise ValueError(f"no model: pass model=... or set {MODEL_ENV}")
-    provider = resolve_provider(model, provider)
+    provider = resolve_provider(model, provider, base_url=kw.get("base_url"))
     if provider == "openai":
         return OpenAIClient(model, **kw)
     if provider == "local":
         return OpenAIClient(model, api="chat", **kw)
+    if provider == "openrouter":
+        return OpenAIClient(model, api="chat", provider="openrouter", **kw)
     if provider == "anthropic":
         return AnthropicClient(model, **kw)
     return GeminiClient(model, vertex=provider == "vertex", **kw)
@@ -581,8 +783,8 @@ class CachedVLM:
             kw["retries"] = retries
         reply = self.client.generate(contents, **kw)
         self.cache.put(key, {"text": reply.text, "input_tokens": reply.input_tokens,
-                             "output_tokens": reply.output_tokens, "finish": reply.finish, "model": reply.model,
-                             "provider": reply.provider})
+                             "output_tokens": reply.output_tokens, "thinking_tokens": reply.thinking_tokens,
+                             "finish": reply.finish, "model": reply.model, "provider": reply.provider})
         return reply
 
 

@@ -382,3 +382,77 @@ def test_bimanual_grip_commanded_and_metre_scale_presets():
         assert w.observe(mv, {"tcp": {"xyz": [0.0, 0.0, 0.1], "gripper_opening_m": 0.00}}) is None
         assert w.observe(mv, {"tcp": {"xyz": [0.0, 0.0, 0.1], "gripper_opening_m": 0.03}}) is None
         assert w.observe(mv, {"tcp": {"xyz": [0.0, 0.0, 0.1], "gripper_opening_m": 0.00}}) == "drop"
+
+
+def test_full_watchdog_program_done_late_and_unclear_and_predone_cap():
+    # Late program done (last 15% of budget, predone_due == False) accepts done_unverified instead of forcing layer1_undone
+    late_rescue = R.Rescue(ScriptedVLM([]), mode="full_watchdog")
+    late_rescue.see({}, env_step=90, step_lim=100)
+    assert late_rescue.program_done({"control": "done"}) == ("accept", "done_unverified")
+    assert late_rescue.vlm_calls == 0 and late_rescue.triggers == []
+
+    # Unclear answer to pre-done question under full_watchdog also accepts done_unverified
+    unclear = R.Rescue(ScriptedVLM(["I cannot tell."]), mode="full_watchdog")
+    unclear.see({}, env_step=10, step_lim=100)
+    assert unclear.program_done({"control": "done"}) == ("accept", "done_unverified")
+    assert unclear.vlm_calls == 1 and unclear.triggers == []
+
+    # check_records enforces PREDONE_MAX (2) under full_watchdog
+    rec = R.rescue_record
+    too_many = [rec("predone_check", "full_watchdog", outcome="no")] * (R.PREDONE_MAX + 1)
+    assert f"{R.PREDONE_MAX + 1} pre-done checks" in " ".join(R.check_records(too_many, "full_watchdog"))
+
+
+def test_rescue_prompt_state_context_and_vision_tool_queries():
+    bench = make_benchmark("mock")
+    ep = bench.make_episode("pick_cube", 1000)
+    goal = ep.sim.goal_xyz
+    vision = bench.make_vision("pick_cube")
+    seen_prompts = []
+
+    def script(contents, system):
+        prompt = request_text(contents)
+        seen_prompts.append(prompt)
+        n = len(seen_prompts)
+        if n == 1:
+            return json.dumps({"control": "tool", "name": "get_scene_graph",
+                               "args": {"camera": "front", "phrases": ["red cube"]}})
+        if n == 2:
+            return json.dumps({"control": "tool", "name": "_private", "args": {}})
+        if n == 3:
+            return json.dumps({"control": "tool", "name": "table_height", "args": {"camera": "front"}})
+        # Extract red cube xyz returned by get_scene_graph in Earlier turns
+        assert "tool get_scene_graph ->" in prompt and "red cube" in prompt
+        assert "tool '_private' failed" in prompt
+        assert "tool table_height ->" in prompt
+        cube = ep.sim.cube_xyz
+        plan = [
+            {"control": "move", "xyz": [float(cube[0]), float(cube[1]), 0.02]},
+            {"control": "gripper", "value": -1.0},
+            {"control": "move", "xyz": [float(goal[0]), float(goal[1]), 0.03]},
+            {"control": "gripper", "value": 1.0},
+        ]
+        return json.dumps(plan[n - 4])
+
+    res = run_full_online(ScriptedVLM(script), ep, vision, describe=bench.describe())
+    assert res["status"] == "success" and res["success"]
+    # Turn 1 prompt includes compact TCP state, xyz_bounds, controls, cameras, and tool docs
+    p0 = seen_prompts[0]
+    assert "Current TCP:" in p0 and "Workspace xyz_bounds:" in p0 and "Available controls:" in p0
+    assert '"control": "tool"' in p0 and "get_scene_graph" in p0
+    # Tool calls consumed 0 sim steps (only the 4 robot actions stepped the sim)
+    assert res["steps"] == 4 and res["vlm_calls"] == 7
+    assert res["vision"]["calls"] == 1
+    assert res["rescue"]["problems"] == []
+    outcomes = [r["outcome"] for r in res["rescue"]["records"] if r["kind"] == "turn"] if isinstance(res["rescue"]["records"], list) else []
+    assert res["rescue"]["turns"] == 7
+
+    # InfrastructureError from vision backend during rescue tool call still propagates (Invariant 5)
+    from x_harness.core.errors import InfrastructureError
+    from x_harness.tools.vision import Vision
+    ep2 = bench.make_episode("pick_cube", 1001)
+    broken_vision = Vision(backend=None)
+    with pytest.raises(InfrastructureError):
+        run_full_online(ScriptedVLM([json.dumps({"control": "tool", "name": "detect",
+                                                 "args": {"camera": "front", "text": "red cube"}})]),
+                        ep2, broken_vision)

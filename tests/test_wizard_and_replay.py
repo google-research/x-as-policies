@@ -383,3 +383,18 @@ def test_replay_captures_sim_cameras_mapping_without_dropping_frames(tmp_path):
 
     custom_obs = CustomMapping({"cameras": CustomMapping({"front": CustomMapping({"rgb": np.zeros((4, 4, 3), np.uint8)})})})
     assert len(camera_images(custom_obs)) == 1
+
+
+def test_wizard_mock_default_emits_zero_key_runnable_first_command(capsys, tmp_path):
+    import shlex
+    code, out, _ = run_cli(capsys, "wizard", "--non-interactive", "--json")
+    assert code == 0
+    plan = json.loads(out)
+    cmd1 = plan["commands"]["run_with_replay"]
+    assert "--vlm-model" not in cmd1 and "--tier semi_online" not in cmd1
+    assert "--tier semi_online" in plan["commands"]["run_semi_online"]
+    # Execute Command 1 verbatim (redirecting --replay into tmp_path)
+    argv = shlex.split(cmd1)[1:]
+    argv[argv.index("--replay") + 1] = str(tmp_path / "wiz_replay.html")
+    rc, rout, _ = run_cli(capsys, *argv)
+    assert rc == 0 and "success 1/1" in rout and (tmp_path / "wiz_replay.html").is_file()
