@@ -148,7 +148,7 @@ def sample_keyframes(frames, max_frames=DEFAULT_VIDEO_FRAMES):
 
 
 def _video_part(frames, fps=2.0, max_frames=DEFAULT_VIDEO_FRAMES):
-    """Build a vlm.py {"video": ..., "fps": ...} part capped to at most max_frames sampled frames."""
+    """Build a pre-subsampled vlm.py {"video": ..., "fps": 1.0} part capped to at most max_frames frames."""
     items = list(frames or [])
     if not items:
         return None
@@ -157,7 +157,11 @@ def _video_part(frames, fps=2.0, max_frames=DEFAULT_VIDEO_FRAMES):
         return {"video": [items[0]], "fps": 1.0}
     step = max(1, int(round(float(fps))))
     min_step = math.ceil((len(items) - 1) / (cap - 1))
-    return {"video": items, "fps": float(max(step, min_step))}
+    stride = max(step, min_step)
+    idx = list(range(0, len(items), stride))
+    if idx[-1] != len(items) - 1:
+        idx.append(len(items) - 1)
+    return {"video": [items[i] for i in idx], "fps": 1.0}
 
 
 def _uint8_rgb(image):

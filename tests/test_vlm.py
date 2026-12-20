@@ -406,8 +406,14 @@ def test_public_api_defaults_openrouter_thinking_modes_and_thinking_tokens(monke
     assert "max_tokens" not in or_post.calls[0]["body"]
     assert or_rep.text == "via or" and or_rep.thinking_tokens == 3
 
-    # 3. Auto-routing honors OPENAI_BASE_URL (openrouter.ai -> openrouter, other custom host -> local chat)
+    # 3. Auto-routing honors OPENAI_BASE_URL / base_url / OPENROUTER_API_KEY
     assert V.resolve_provider("openai/gpt-4o", environ={"OPENAI_BASE_URL": "https://openrouter.ai/api/v1"}) == "openrouter"
+    assert V.resolve_provider("claude-sonnet-4-20250514", base_url="https://openrouter.ai/api/v1", environ={}) == "openrouter"
+    assert V.resolve_provider("gemini-2.5-flash", base_url="https://openrouter.ai/api/v1", environ={}) == "openrouter"
+    assert V.resolve_provider("openai/gpt-4o", environ={"OPENROUTER_API_KEY": "k"}) == "openrouter"
+    assert V.resolve_provider("openai/gpt-4o", environ={"OPENROUTER_API_KEY": "k", "OPENAI_API_KEY": "o"}) == "openai"
+    assert V.resolve_provider("anthropic/claude-3.5-sonnet", environ={"OPENROUTER_API_KEY": "k"}) == "openrouter"
+    assert V.resolve_provider("google/gemini-2.5-flash", environ={"OPENROUTER_API_KEY": "k"}) == "openrouter"
     assert V.resolve_provider("gpt-4o", environ={"OPENAI_BASE_URL": "http://127.0.0.1:11434/v1"}) == "local"
     assert V.resolve_provider("gpt-4o", environ={"OPENAI_BASE_URL": "https://api.openai.com/v1"}) == "openai"
 
@@ -443,6 +449,20 @@ def test_public_api_defaults_openrouter_thinking_modes_and_thinking_tokens(monke
     gp_empty = Post((200, {"candidates": [{"content": {"parts": [{"text": "g"}]}, "finishReason": "STOP"}], "usageMetadata": {}}))
     V.GeminiClient("gemini-2.0-flash", api_key="k", post=gp_empty).generate("hi")
     assert "generationConfig" not in gp_empty.calls[0]["body"]
+
+    # 5b. GeminiClient supports custom base_url via make_vlm("gemini"|"auto"); vertex rejects base_url cleanly
+    gp_proxy = Post((200, {"candidates": [{"content": {"parts": [{"text": "proxied"}]}, "finishReason": "STOP"}],
+                           "usageMetadata": {}}))
+    monkeypatch.setenv("GEMINI_API_KEY", "k")
+    g_proxy = V.make_vlm("gemini", model="gemini-2.5-flash", base_url="https://proxy.example/v1beta/", post=gp_proxy)
+    assert g_proxy.generate("hi").text == "proxied"
+    assert gp_proxy.calls[0]["url"] == "https://proxy.example/v1beta/models/gemini-2.5-flash:generateContent"
+    assert g_proxy.describe()["base_url"] == "https://proxy.example/v1beta"
+    g_auto = V.make_vlm("auto", model="gemini-2.5-flash", base_url="http://127.0.0.1:8080/v1", post=gp_proxy)
+    assert isinstance(g_auto, V.GeminiClient) and g_auto.base_url == "http://127.0.0.1:8080/v1"
+    with pytest.raises(ValueError, match="base_url is not supported for provider 'vertex'"):
+        V.make_vlm("vertex", model="gemini-2.5-flash", base_url="https://proxy.example/v1", project="p")
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
 
     # 6. XHARNESS_VLM_MAX_TOKENS sets default max_tokens; CachedVLM preserves thinking_tokens
     monkeypatch.setenv(V.MAX_TOKENS_ENV, "1234")

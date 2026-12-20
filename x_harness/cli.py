@@ -589,7 +589,7 @@ def build_parser():
         p.add_argument("--vlm-max-tokens", type=int, help="optional output-token cap (default: provider default or "
                        "XHARNESS_VLM_MAX_TOKENS)")
         p.add_argument("--vlm-base-url", help="optional VLM API base URL (overrides OPENAI_BASE_URL / "
-                       "OPENROUTER_BASE_URL)")
+                       "OPENROUTER_BASE_URL / ANTHROPIC_BASE_URL or sets a Gemini API base URL)")
         p.add_argument("--cache", help="a reply cache file: a repeated request makes no model call")
 
     p = sub.add_parser("run", help="run policy code on training or test seeds")

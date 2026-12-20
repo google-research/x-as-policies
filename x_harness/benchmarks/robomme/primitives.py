@@ -78,7 +78,11 @@ class VLAClient:
         ws_url, _, _ = ws_url_target(self.url)
         self.transport = OpenPIWebSocketTransport(ws_url, timeout=VLA_TIMEOUT_S)
         meta = self.metadata = self.transport.metadata
-        use_strict = (not bool(os.environ.get(ALLOW_ANY_SERVER_ENV))) if strict is None else bool(strict)
+        if strict is None:
+            raw = str(os.environ.get(ALLOW_ANY_SERVER_ENV, "")).strip().lower()
+            use_strict = raw in ("", "0", "false", "no")
+        else:
+            use_strict = bool(strict)
         if use_strict:
             checkpoint = Path(str(meta.get("checkpoint", "")))
             expected = {"policy_type": VLA_POLICY_TYPE, "symbolic_subgoals": True, "streaming_history_buffer": False,

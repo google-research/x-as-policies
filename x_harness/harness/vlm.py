@@ -13,7 +13,7 @@
 # limitations under the License.
 """One interface to the vision-language models that write, revise and rescue policy code.
 
-    vlm = make_vlm("anthropic", model="<model id>")          # or "openai", "local", "gemini", "vertex", "auto"
+    vlm = make_vlm("anthropic", model="<model id>")          # or "openai", "openrouter", "local", "gemini", "vertex", "auto"
     reply = vlm.generate(["Describe the scene.", image], system="You control a robot.", effort="high")
     reply.text, reply.input_tokens, reply.output_tokens, reply.latency_s
 
@@ -602,10 +602,13 @@ class GeminiClient(VLMClient):
 
     provider = "gemini"
 
-    def __init__(self, model=None, *, api_key=None, vertex=False, project=None, location=None, token_fn=None, **kw):
+    def __init__(self, model=None, *, api_key=None, base_url=None, vertex=False, project=None, location=None,
+                 token_fn=None, **kw):
         super().__init__(model, **kw)
         self.vertex = bool(vertex)
         if self.vertex:
+            if base_url:
+                raise ValueError("base_url is not supported for provider 'vertex'; pass provider='gemini' or 'local'")
             self.provider = "vertex"
             self.project = project or os.environ.get("GOOGLE_CLOUD_PROJECT")
             self.location = location or os.environ.get("GOOGLE_CLOUD_LOCATION") or "global"
@@ -613,13 +616,15 @@ class GeminiClient(VLMClient):
                 raise InfrastructureError("Vertex AI needs a project (set GOOGLE_CLOUD_PROJECT)")
             self._token = token_fn or (lambda: os.environ.get("GOOGLE_OAUTH_ACCESS_TOKEN") or adc_token())
             self.api_key = None
+            self.base_url = ""
         else:
             self.api_key = api_key if api_key is not None else os.environ.get("GEMINI_API_KEY")
             if not self.api_key:
                 raise InfrastructureError("missing Gemini credentials (set GEMINI_API_KEY)")
+            self.base_url = (base_url or "https://generativelanguage.googleapis.com/v1beta").rstrip("/")
 
     def describe(self):
-        extra = {"project": self.project, "location": self.location} if self.vertex else {}
+        extra = {"project": self.project, "location": self.location} if self.vertex else {"base_url": self.base_url}
         return dict(super().describe(), **extra)
 
     def request(self, messages, system, effort, max_tokens):
@@ -631,7 +636,7 @@ class GeminiClient(VLMClient):
                    f"{self.model}:generateContent")
             headers["Authorization"] = f"Bearer {self._token()}"
         else:
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent"
+            url = f"{self.base_url}/models/{self.model}:generateContent"
             headers["x-goog-api-key"] = self.api_key
         out = [{"role": "model" if m["role"] == "assistant" else "user", "parts": [
             {"text": b["text"]} if "text" in b else {"inlineData": {"mimeType": b["mime"], "data": _b64(b["image"])}}
@@ -676,17 +681,19 @@ def resolve_provider(model, provider="auto", environ=None, *, base_url=None):
         return provider
     host = _url_host(base_url or env.get("OPENAI_BASE_URL"))
     is_openrouter = host == "openrouter.ai" or host.endswith(".openrouter.ai")
+    if is_openrouter:
+        return "openrouter"
     if model.startswith("claude-"):
         return "anthropic"
     if model.startswith(("gpt-", "o1-", "o3-", "o4-", "openai/")):
-        if is_openrouter:
-            return "openrouter"
         if host and host != "api.openai.com":
             return "local"
+        if model.startswith("openai/") and env.get("OPENROUTER_API_KEY") and not env.get("OPENAI_API_KEY"):
+            return "openrouter"
         return "openai"
     if model.startswith("gemini-"):
         return "gemini" if env.get("GEMINI_API_KEY") or not env.get("GOOGLE_CLOUD_PROJECT") else "vertex"
-    if is_openrouter:
+    if "/" in model and not host and env.get("OPENROUTER_API_KEY"):
         return "openrouter"
     return "local"
 

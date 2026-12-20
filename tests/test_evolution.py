@@ -345,6 +345,8 @@ def test_multimodal_evolution_sends_initial_images_scene_graph_demo_video_and_fa
     assert "INITIAL SCENE GRAPH" not in request_text(parts)
     demo_videos = [p for p in parts if isinstance(p, dict) and "video" in p]
     assert len(demo_videos) == 1
+    assert 2 <= len(demo_videos[0]["video"]) <= 6 and demo_videos[0]["fps"] == 1.0
+    assert int(demo_videos[0]["video"][0][0, 0, 0]) == 0 and int(demo_videos[0]["video"][-1][0, 0, 0]) == 24
     norm_blocks = [b for m in normalize(parts) for g in m["groups"] for b in g]
     # 1 initial camera image + at most 6 sampled demo video frames
     assert 2 <= sum("image" in b for b in norm_blocks) <= 7

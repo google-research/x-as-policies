@@ -695,9 +695,13 @@ def test_robomme_strict_handshake_opt_out_and_robocasa_mobile_base_option(monkey
     t = threading.Thread(target=srv.serve_forever, daemon=True)
     t.start()
     try:
-        monkeypatch.delenv("XHARNESS_ROBOMME_ALLOW_ANY_SERVER", raising=False)
-        with pytest.raises(InfrastructureError, match="not the expected MME-VLA sub-goal checkpoint"):
-            RMP.VLAClient(url)
+        for falsy in (None, "", "0", "false", "FALSE", "no"):
+            if falsy is None:
+                monkeypatch.delenv("XHARNESS_ROBOMME_ALLOW_ANY_SERVER", raising=False)
+            else:
+                monkeypatch.setenv("XHARNESS_ROBOMME_ALLOW_ANY_SERVER", falsy)
+            with pytest.raises(InfrastructureError, match="not the expected MME-VLA sub-goal checkpoint"):
+                RMP.VLAClient(url)
 
         c_opt = RMP.VLAClient(url, strict=False)
         try:
