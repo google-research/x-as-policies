@@ -23,13 +23,13 @@ task goal varies by episode ("put two red cubes into the bin, then press the but
 env.Episode.instruction is the episode's own goal from RoboMME's reset info.
 video_demo: RoboMME shows a demonstration video before the first executable frame (utils.py TASK_WITH_VIDEO_DEMO).
 
-Seeds. Episodes are indexed by TEST_SEEDS = 0..19 and TRAIN_SEEDS = 1000..1004; env.Episode(env, task, s) starts
+Seeds. Episodes are indexed by TEST_SEEDS = 0..19 and TRAIN_SEEDS = 1000..1009; env.Episode(env, task, s) starts
 RoboMME episode EPISODE_MAP[task][s] of split SPLIT_MAP[task][s]: test index s is test episode s (the first 20 of
 RoboMME's 50 test episodes), train index 1000 + i val episode i (the val split is never scored). Each split has 50
 episodes per task (env_metadata/{test,val}).
 """
 
-TRAIN_SEEDS = DEV_SEEDS = (1000, 1001, 1002, 1003, 1004)
+TRAIN_SEEDS = DEV_SEEDS = tuple(range(1000, 1010))
 TEST_SEEDS = tuple(range(20))
 HORIZON = 1300
 VIDEO_DEMO = ("VideoUnmask", "VideoUnmaskSwap", "VideoPlaceButton", "VideoPlaceOrder", "VideoRepick", "MoveCube",

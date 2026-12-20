@@ -25,7 +25,8 @@ SPEC = BenchmarkSpec(
     status=STATUS_ADAPTER, requires=("robocasa", "robosuite", "mujoco"),
     setup="Install robocasa with its kitchen assets and robosuite; serve a policy with vla_server.py or your own server.",
     policies=("pi05_robocasa", "rldx1", "xr1", "awomo_05i"), example_tasks=("OpenDrawer", "TurnOnSinkFaucet", "PrepareCoffee"),
-    notes="All 50 tasks (37 fixed-base + 13 mobile-base); this adapter keeps the mobile base fixed.")
+    notes="All 50 tasks (37 fixed-base + 13 mobile-base); base stays fixed by default (pass allow_mobile_base=True "
+          "to let policy base/torso actions through).")
 
 
 def make(**options):

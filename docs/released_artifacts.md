@@ -7,7 +7,7 @@ This repository (`google-research/x-as-policies`) provides the harness runtime, 
 - [`scripts/verify_released_logs.py`](../scripts/verify_released_logs.py): verify `SHA256SUMS.txt` / `MANIFEST.json`, reconcile totals against [`results/paper_tables.json`](../results/paper_tables.json), and query cell summaries or per-episode rollout logs on CPU (no simulator needed).
 - [`scripts/replay_released_policy.py`](../scripts/replay_released_policy.py): browse `programs/manifest.json`, verify per-file SHA-256 integrity, dry-run preflight checks on CPU, and execute live replays with HTML replay export.
 
-Both scripts work with a local downloaded dataset directory (`--local-dir ./x-as-policies`, pure stdlib + NumPy for JSON/JSONL.gz and policy replay; optional `pyarrow` for scanning Parquet shards directly) or directly against Hugging Face Hub (`--hf-repo yuxianglai117/x-as-policies` or `XHARNESS_HF_REPO=yuxianglai117/x-as-policies`, lazily importing optional `huggingface_hub`).
+Both scripts work with a local downloaded dataset directory (`--local-dir ./x-as-policies`, pure stdlib + NumPy for JSON/JSONL.gz and policy replay; optional `pyarrow` for scanning Parquet shards directly) or directly against Hugging Face Hub (`--hf-repo yuxianglai117/x-as-policies` or `XHARNESS_HF_REPO=yuxianglai117/x-as-policies`, lazily importing optional `huggingface_hub`). Install both optional packages at once with `pip install -e ".[artifacts]"`.
 
 ---
 
@@ -16,16 +16,16 @@ Both scripts work with a local downloaded dataset directory (`--local-dir ./x-as
 ### 1. Download & verify rollout logs on CPU (30 seconds, zero simulator)
 
 ```bash
-# Optional extras for Parquet inspection and direct HF Hub downloads:
-# pip install pyarrow huggingface_hub
+# Optional extra for Parquet row scanning and direct HF Hub downloads:
+# pip install -e ".[artifacts]"
 
 # Download from https://huggingface.co/datasets/yuxianglai117/x-as-policies
 hf download yuxianglai117/x-as-policies --repo-type dataset \
   --local-dir ./x-as-policies
 
-# Verify SHA-256 checksums and reconcile against results/paper_tables.json
+# Verify SHA-256 checksums, reconcile counts, and check mapped Table 2 cells from cells_summary.json
 python scripts/verify_released_logs.py --local-dir ./x-as-policies \
-  --check-integrity --summary
+  --check-integrity --summary --verify-tables
 
 # Query cell summaries and sample episodes for a benchmark, task, or VLM
 python scripts/verify_released_logs.py --local-dir ./x-as-policies \
@@ -33,12 +33,15 @@ python scripts/verify_released_logs.py --local-dir ./x-as-policies \
   --model claude-opus-5.5 --limit 10
 ```
 
+Without `pyarrow`, `--summary` prints `Recon match: SKIPPED` instead of claiming a direct Parquet row count, while `--verify-tables` still recomputes 28 mapped Table 2 cells directly from `logs/cells_summary.json` (pure stdlib) and lists the 7 unmapped rows whose aggregates live in `logs/study_tables/*.parquet`.
+
 ### 2. Browse and dry-run a released policy on CPU (zero simulator)
 
 ```bash
-# List runnable evolved policies for a benchmark
+# List runnable evolved policies (filter by --role, --round, --setting, --vla; add --audit to verify ProgramHost AST)
 python scripts/replay_released_policy.py --local-dir ./x-as-policies \
-  --list --benchmark libero --model claude-opus-5.5 --runnable-only
+  --list --benchmark libero --role evolved_final --model claude-opus-5.5 \
+  --runnable-only --audit --limit 20
 
 # Verify SHA-256, full ProgramHost AST/form audit, and print runnable commands
 # (auto-detects Study-4 structured forms from `setting`, or override with --form {freeform,coro,rules,bt,pddl,rekep})
@@ -46,14 +49,14 @@ python scripts/replay_released_policy.py --local-dir ./x-as-policies \
   --program-id <program_id> --dry-run
 ```
 
-Pass `--form {freeform,coro,rules,bt,pddl,rekep}` to override the auto-detected code form on either `--dry-run` or live replay. If you prefer fetching on demand from Hugging Face Hub without downloading the full dataset first, replace `--local-dir ./x-as-policies` with `--hf-repo yuxianglai117/x-as-policies` (or `export XHARNESS_HF_REPO=yuxianglai117/x-as-policies`).
+When `programs/manifest.json` leaves `success_rate=null` and `--local-dir` contains `logs/cells_summary.json`, `replay_released_policy.py` joins `reported_sr` on an exact unique `(benchmark, task, condition, vlm_model, vla_policy, setting)` match (marked with `*` and footnote `*from logs/cells_summary.json`; ambiguous or unmatched rows remain `n/a`). Pass `--form {freeform,coro,rules,bt,pddl,rekep}` to override the auto-detected code form on either `--dry-run` or live replay. If you prefer fetching on demand from Hugging Face Hub without downloading the full dataset first, replace `--local-dir ./x-as-policies` with `--hf-repo yuxianglai117/x-as-policies` (or `export XHARNESS_HF_REPO=yuxianglai117/x-as-policies`).
 
 ### 3. Run a live simulator replay
 
 Once the target simulator, perception server, and base policy server are running:
 
 ```bash
-# Training split (default)
+# Training split (default, Offline execution)
 python scripts/replay_released_policy.py --local-dir ./x-as-policies \
   --program-id <program_id> --split train --seeds 1000,1001,1002 \
   --html-replay replay_train.html
@@ -62,9 +65,15 @@ python scripts/replay_released_policy.py --local-dir ./x-as-policies \
 python scripts/replay_released_policy.py --local-dir ./x-as-policies \
   --program-id <program_id> --split test --allow-test --seeds 0,1,2 \
   --test-log test_access.jsonl --html-replay replay_test.html
+
+# Semi-online watchdog rescue on top of a released policy (pass VLM options)
+python scripts/replay_released_policy.py --local-dir ./x-as-policies \
+  --program-id <program_id> --exec-tier semi_online \
+  --vlm-model <model-id> --rescue-mode full_watchdog --cache replies.jsonl \
+  --split train --seeds 1000,1001
 ```
 
-At completion, the script prints the live measured success rate (plus `reported_sr` if populated in `programs/manifest.json`; in the public release `programs/manifest.json` leaves `success_rate=null`, and per-cell SRs live in `logs/cells_summary.json` / `.parquet`, queried via `verify_released_logs.py --query`).
+At completion, the script prints the live measured success rate alongside `reported_sr` (from `programs/manifest.json`, or from `logs/cells_summary.json` marked with `*` on an exact unique cell match; otherwise `n/a`).
 
 ---
 
@@ -74,13 +83,13 @@ Every adapted benchmark below has its task table, action contract, scene-graph f
 
 | Benchmark | Tasks shipped / paper | Required env vars | Base policy server | Perception server | Replay notes |
 |---|---|---|---|---|---|
-| `robomme` | 14 / 16 | `ROBOMME_POLICY_ROOT`, `XHARNESS_POLICY_URL`, `XHARNESS_PERCEPTION_URL` | MME-VLA sub-goal WebSocket server (`ws://127.0.0.1:8000`, from RoboMME checkout) | `python scripts/serve_perception.py --port 8765` | 14 Panda gripper tasks adapted; the 2 stick tasks (`PatternLock`, `RouteStick`) are archival only |
+| `robomme` | 14 / 16 | `ROBOMME_POLICY_ROOT`, `XHARNESS_POLICY_URL`, `XHARNESS_PERCEPTION_URL` | MME-VLA sub-goal WebSocket server (`ws://127.0.0.1:8000`; set `XHARNESS_ROBOMME_ALLOW_ANY_SERVER=1` for custom checkpoints) | `python scripts/serve_perception.py --port 8765` | 14 Panda gripper tasks adapted; the 2 stick tasks (`PatternLock`, `RouteStick`) are archival only |
 | `libero` | 40 / 40 | `XHARNESS_POLICY_URL`, `XHARNESS_PERCEPTION_URL` | OpenPI `pi05_libero` WebSocket server (`ws://127.0.0.1:8000`; WebSocket only) | `python scripts/serve_perception.py --port 8765` | Pass `--condition std \| object \| swap \| lan \| task` for LIBERO-PRO shifts |
 | `maniskill` | 14 / 14 | `XHARNESS_PERCEPTION_URL` | None (primitives only) | `python scripts/serve_perception.py --port 8765` | No policy server required; runs purely with perception tools and motion primitives |
 | `robotwin` | 50 / 50 | `ROBOTWIN_ROOT`, `XHARNESS_POLICY_URL`, `XHARNESS_PERCEPTION_URL` | `python -m x_harness.benchmarks.robotwin.vla_server --checkpoint <ckpt> --tokenizer <tok> --port 8000` (or custom HTTP `POST /act`) | `python scripts/serve_perception.py --port 8765` | Two-arm `aloha-agilex`; CuRobo + RoboTwin assets required under `ROBOTWIN_ROOT` |
-| `robocasa` | 50 / 50 | `XHARNESS_POLICY_URL`, `XHARNESS_PERCEPTION_URL` | `python -m x_harness.benchmarks.robocasa.vla_server --checkpoint <ckpt> --tokenizer <tok> --port 8000` (or custom HTTP `POST /act`) | `python scripts/serve_perception.py --port 8765` | All 37 fixed-base + 13 mobile-base tasks indexed; shipped adapter keeps the mobile base fixed |
-| `simpler` | 6 / 6 | `XHARNESS_POLICY_URL`, `XHARNESS_PERCEPTION_URL` | Custom HTTP `POST /act` server matching `x_harness/benchmarks/simpler/vla.py` (`pi0` Bridge / Fractal) | `python scripts/serve_perception.py --port 8765` | 4 WidowX Bridge tasks + 2 Google-robot tasks |
-| `vlabench` | 50 / 49 | `VLABENCH_ROOT`, `XHARNESS_POLICY_URL`, `XHARNESS_PERCEPTION_URL` | Custom HTTP `POST /act` server matching `x_harness/benchmarks/vlabench/primitives.py` (`pi0.5` / `pi0`) | `python scripts/serve_perception.py --port 8765` | 5 tracks x 10 tasks (49 scored in Table 2 plus `t2_insert_flower`) |
+| `robocasa` | 50 / 50 | `XHARNESS_POLICY_URL`, `XHARNESS_PERCEPTION_URL` | `python -m x_harness.benchmarks.robocasa.vla_server --checkpoint <ckpt> --tokenizer <tok> --port 8000` (or custom HTTP `POST /act`) | `python scripts/serve_perception.py --port 8765` | All 37 fixed-base + 13 mobile-base tasks indexed; mobile base fixed by default (`--option allow_mobile_base=true` opt-in in `xharness run`) |
+| `simpler` | 6 / 6 | `XHARNESS_POLICY_URL`, `XHARNESS_PERCEPTION_URL` | `python -m x_harness.benchmarks.simpler.vla_server --callable <module:fn> --port 8000` (or `--policy mock` for wire smoke test) | `python scripts/serve_perception.py --port 8765` | 4 WidowX Bridge tasks + 2 Google-robot tasks |
+| `vlabench` | 50 / 49 | `VLABENCH_ROOT`, `XHARNESS_POLICY_URL`, `XHARNESS_PERCEPTION_URL` | `python -m x_harness.benchmarks.vlabench.vla_server --callable <module:fn> --port 8000` (or `--policy mock` for wire smoke test) | `python scripts/serve_perception.py --port 8765` | 5 tracks x 10 tasks (49 scored in Table 2 plus `t2_insert_flower`) |
 | `robodojo` | 0 / 42 (`STATUS_SPEC`) | External Isaac Sim stack | External stack (`pi0.5`, `DM0.5`, `Awomo-0.5I`, `WALL-OSS-1.0-lite`) | External stack | Not runnable directly from `x_harness`; bind `ProgramHost` inside your RoboDojo stack (see [docs/benchmarks.md#robodojo](benchmarks.md#robodojo)) |
 
 ### Example per-benchmark commands

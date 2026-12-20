@@ -215,15 +215,29 @@ def test_cli_rescue_budget_and_vlm_max_tokens_flags(capsys, tmp_path, monkeypatc
     monkeypatch.setattr(V, "make_vlm", fake_make_vlm)
     code2, _, _ = run(capsys, "run", "--benchmark", "mock", "--task", "pick_cube", "--tier", "full_online",
                       "--seeds", "1000", "--vlm-provider", "openrouter", "--vlm-model", "openai/gpt-4o",
-                      "--vlm-max-tokens", "2048")
+                      "--vlm-max-tokens", "2048", "--vlm-base-url", "https://custom.example/v1")
     assert code2 == 0 and captured["provider"] == "openrouter" and captured["kw"]["max_tokens"] == 2048
+    assert captured["kw"]["base_url"] == "https://custom.example/v1"
 
-    # evolve --text-only sets multimodal=False in FROZEN.json
+    # evolve --text-only sets multimodal=False in FROZEN.json and --skill-library publishes exported helpers
+    skill_path = tmp_path / "skills.json"
+    exported_prog = (
+        'EXPORT_SKILLS = {"double_z": "Add clearance to a z height."}\n'
+        'SKILL_NOTE = "Remember frame-0 object location before covers close."\n'
+        'def double_z(z):\n'
+        '    return z + 0.05\n'
+        + P.swap(track=True)
+    )
     e_replies = tmp_path / "e_replies.json"
-    e_replies.write_text(json.dumps([P.fenced(P.swap(track=True))]))
+    e_replies.write_text(json.dumps([P.fenced(exported_prog)]))
     e_out = tmp_path / "txt_frozen" / "text_only.py"
     code3, _, _ = run(capsys, "evolve", "--benchmark", "mock", "--task", "button_unmask_swap", "--out", str(e_out),
-                      "--vlm-provider", "scripted", "--vlm-model", str(e_replies), "--rounds", "1", "--text-only")
+                      "--vlm-provider", "scripted", "--vlm-model", str(e_replies), "--rounds", "1", "--text-only",
+                      "--skill-library", str(skill_path))
     assert code3 == 0
     _, manifest = load_frozen(e_out)
     assert manifest is not None and manifest["multimodal"] is False
+    assert skill_path.is_file()
+    saved_skills = json.loads(skill_path.read_text(encoding="utf-8"))
+    names = {c["name"] for c in saved_skills["cards"]}
+    assert {"double_z", "note"} <= names

@@ -305,7 +305,7 @@ def build_summary(local_dir, hf_repo, revision=None):
         "paper_table5_core_rollouts": recon.get("paper", {}).get("table5_conservative_core_rollouts") if recon else None,
         "cells_match_paper_settings": cells_ok,
         "episodes_match_reconciliation": (
-            None if recon_total is None else (total_episodes == recon_total)
+            None if (recon_total is None or ep_source != "episode_files") else (total_episodes == recon_total)
         ),
     }
 
@@ -401,6 +401,137 @@ def run_query(local_dir, hf_repo, *, benchmark=None, task=None, model=None, stud
     }
 
 
+_OFFLINE_8R = "Offline (program after 8 practice rounds)"
+_TABLE2_VLM_COLS = (
+    ("flash", "gemini-3.8-flash"),
+    ("sonnet", "claude-sonnet-5.5"),
+    ("opus", "claude-opus-5.5"),
+)
+
+
+def _table2_slice_specs():
+    """Exact documented mappings from logs/cells_summary.json slices to results/paper_tables.json Table 2 rows."""
+    return [
+        ("LIBERO, standard (40)", "pi0.5", _TABLE2_VLM_COLS,
+         lambda c, v: (c.get("benchmark") == "libero" and c.get("batch_id") == 1
+                       and c.get("setting") == _OFFLINE_8R
+                       and str(c.get("slice") or "").startswith("LIBERO standard")
+                       and c.get("vlm_model") == v)),
+        ("LIBERO-PRO (40 x 4 shifts)", "pi0.5", _TABLE2_VLM_COLS,
+         lambda c, v: (c.get("benchmark") == "libero" and c.get("batch_id") == 1
+                       and c.get("setting") == _OFFLINE_8R
+                       and str(c.get("slice") or "").startswith("LIBERO-PRO")
+                       and c.get("vlm_model") == v)),
+        ("RoboCasa365, fixed base (37)", "pi0.5", _TABLE2_VLM_COLS,
+         lambda c, v: (c.get("benchmark") == "robocasa" and c.get("batch_id") == 1
+                       and c.get("setting") == _OFFLINE_8R and c.get("vla_policy") == "pi0.5-robocasa"
+                       and c.get("vlm_model") == v)),
+        ("RoboCasa365, mobile base (13)", "pi0.5", _TABLE2_VLM_COLS,
+         lambda c, v: (c.get("benchmark") == "robocasa" and c.get("batch_id") == 8
+                       and c.get("setting") == _OFFLINE_8R and c.get("vla_policy") == "pi0.5-robocasa"
+                       and c.get("vlm_model") == v)),
+        ("RoboDojo (42)", "pi0.5", _TABLE2_VLM_COLS,
+         lambda c, v: (c.get("benchmark") == "robodojo" and c.get("batch_id") == 1
+                       and c.get("setting") == _OFFLINE_8R and c.get("vla_policy") == "pi0.5-robodojo"
+                       and c.get("vlm_model") == v)),
+        ("RoboDojo (42)", "DM0.5", _TABLE2_VLM_COLS,
+         lambda c, v: (c.get("benchmark") == "robodojo" and c.get("batch_id") == 5
+                       and c.get("setting") == _OFFLINE_8R and c.get("vla_policy") == "dm0.5"
+                       and c.get("vlm_model") == v)),
+        ("VLABench (49)", "pi0.5", _TABLE2_VLM_COLS,
+         lambda c, v: (c.get("benchmark") == "vlabench" and c.get("batch_id") == 7
+                       and c.get("setting") == _OFFLINE_8R and c.get("vlm_model") == v)),
+        ("SimplerEnv (6)", "pi0", (("rerun", "claude-opus-5.5"),) + _TABLE2_VLM_COLS,
+         lambda c, v, col=None: (
+             c.get("benchmark") == "simpler" and c.get("batch_id") == 9
+             and c.get("setting") == ("VLA alone" if col == "rerun" else _OFFLINE_8R)
+             and c.get("vlm_model") == v)),
+        ("ManiSkill3 (14)", "none", _TABLE2_VLM_COLS,
+         lambda c, v: (c.get("benchmark") == "maniskill" and c.get("batch_id") == 1
+                       and c.get("setting") == _OFFLINE_8R and c.get("vlm_model") == v)),
+    ]
+
+
+def verify_tables(local_dir, hf_repo, revision=None, *, tol_pp=0.1, paper_tables_path=PAPER_TABLES_PATH):
+    """Recompute Table 2 success rates from logs/cells_summary.json and compare against results/paper_tables.json."""
+    pt_path = Path(paper_tables_path)
+    if not pt_path.is_file():
+        return {"ok": False, "error": f"paper tables file not found: {pt_path}",
+                "matched": 0, "mismatched": 0, "unmapped": [], "checks": []}
+    paper_tables = json.loads(pt_path.read_text(encoding="utf-8"))
+    cells_json_p = _resolve_optional(local_dir, hf_repo, "logs/cells_summary.json", revision=revision)
+    cells_pq_p = _resolve_optional(local_dir, hf_repo, "logs/cells_summary.parquet", revision=revision)
+    source = None
+    if cells_json_p is not None:
+        cells = _read_records(cells_json_p)
+        source = "logs/cells_summary.json"
+    elif cells_pq_p is not None and _lazy_pyarrow_parquet() is not None:
+        cells = _read_records(cells_pq_p)
+        source = "logs/cells_summary.parquet"
+    else:
+        return {"ok": False, "error": "logs/cells_summary.json not found (and pyarrow unavailable for Parquet)",
+                "matched": 0, "mismatched": 0, "unmapped": [], "checks": []}
+
+    top_rows = {(r["benchmark"], r["vla"]): r for r in paper_tables.get("table2", {}).get("top", [])}
+    checks = []
+    mapped_keys = set()
+    for bm_label, vla_label, cols, pred in _table2_slice_specs():
+        row = top_rows.get((bm_label, vla_label))
+        if row is None:
+            continue
+        mapped_keys.add((bm_label, vla_label))
+        for col, vlm_name in cols:
+            expected = row.get(col)
+            if expected is None:
+                continue
+            sub = [c for c in cells if (pred(c, vlm_name, col) if col == "rerun" else pred(c, vlm_name))]
+            succ = sum(int(c.get("successes") or 0) for c in sub)
+            eps = sum(int(c.get("episodes") or 0) for c in sub)
+            if eps == 0:
+                continue
+            computed = round(100.0 * succ / eps, 1)
+            diff = round(computed - float(expected), 2)
+            checks.append({
+                "benchmark": bm_label,
+                "vla": vla_label,
+                "column": col,
+                "cells": len(sub),
+                "successes": succ,
+                "episodes": eps,
+                "computed_sr": computed,
+                "paper_sr": float(expected),
+                "diff_pp": diff,
+                "ok": abs(diff) <= tol_pp + 1e-9,
+            })
+
+    unmapped = []
+    unmapped_reasons = {
+        ("RoboMME (16)", "MME-VLA"): "16-task total includes 2 stick tasks beyond the 14 gripper cells in cells_summary; see logs/study_tables/study5_where_harness_helps.parquet",
+        ("RoboTwin 2.0 (50)", "pi0.5"): "cells_summary batch 1 holds an earlier RoboTwin snapshot; final Table 2 numbers live in logs/study_tables/study5_where_harness_helps.parquet",
+    }
+    for row in paper_tables.get("table2", {}).get("top", []):
+        key = (row["benchmark"], row["vla"])
+        if key not in mapped_keys:
+            unmapped.append({"section": "table2.top", "row": f"{row['benchmark']} ({row['vla']})",
+                             "reason": unmapped_reasons.get(key, "no exact slice mapping in cells_summary.json")})
+    for row in paper_tables.get("table2", {}).get("bottom", []):
+        unmapped.append({"section": "table2.bottom", "row": f"{row['setting']} ({row['vla']})",
+                         "reason": "stronger-VLA / pool / multi-turn tier aggregates live in logs/study_tables/study7_*.parquet (requires pyarrow)"})
+
+    matched = sum(1 for c in checks if c["ok"])
+    mismatched = sum(1 for c in checks if not c["ok"])
+    return {
+        "ok": mismatched == 0 and matched > 0,
+        "source": source,
+        "tolerance_pp": tol_pp,
+        "matched": matched,
+        "mismatched": mismatched,
+        "unmapped_count": len(unmapped),
+        "checks": checks,
+        "unmapped": unmapped,
+    }
+
+
 def _print_summary(summary):
     print("Released Rollout Log Summary")
     print(f"  Total episodes : {summary['total_episodes']:,} (source: {summary['episode_count_source']})")
@@ -417,6 +548,8 @@ def _print_summary(summary):
         print(f"  Cells == paper : {'OK' if rec['cells_match_paper_settings'] else 'MISMATCH'}")
     if rec.get("episodes_match_reconciliation") is not None:
         print(f"  Recon match    : {'OK' if rec['episodes_match_reconciliation'] else 'MISMATCH'}")
+    elif summary.get("episode_count_source") != "episode_files":
+        print("  Recon match    : SKIPPED (install pyarrow to count Parquet rows directly)")
     if summary.get("note"):
         print(f"  Note           : {summary['note']}")
     print()
@@ -427,6 +560,26 @@ def _print_summary(summary):
         ce = f"{info['cells']:,}" if info["cells"] is not None else "n/a"
         pr = f"{info['programs']:,}" if info["programs"] is not None else "n/a"
         print(f"  {bm:<12} {info['episodes']:>10,} {t5:>12} {ce:>7} {pr:>9}")
+
+
+def _print_table_verification(vt):
+    status = "PASS" if vt["ok"] else "FAIL"
+    print(f"Table 2 SR Verification ({vt.get('source', 'none')}): {status} "
+          f"({vt['matched']} matched, {vt['mismatched']} mismatched, {vt.get('unmapped_count', 0)} unmapped rows)")
+    if vt.get("error"):
+        print(f"  Error: {vt['error']}")
+    if vt["checks"]:
+        print(f"  {'row':<32} {'vla':<7} {'col':<7} {'computed':>8} {'paper':>7} {'diff':>7} {'episodes':>10}  status")
+        print(f"  {'-' * 32} {'-' * 7} {'-' * 7} {'-' * 8} {'-' * 7} {'-' * 7} {'-' * 10}  ------")
+        for c in vt["checks"]:
+            tag = "OK" if c["ok"] else "MISMATCH"
+            ep_s = f"{c['successes']}/{c['episodes']}"
+            print(f"  {c['benchmark']:<32} {c['vla']:<7} {c['column']:<7} {c['computed_sr']:>7.1f}% "
+                  f"{c['paper_sr']:>6.1f}% {c['diff_pp']:>+6.1f} {ep_s:>10}  {tag}")
+    if vt.get("unmapped"):
+        print("  Unmapped Table 2 rows (not directly aggregated from cells_summary.json):")
+        for u in vt["unmapped"]:
+            print(f"    - [{u['section']}] {u['row']}: {u['reason']}")
 
 
 def _print_query(res):
@@ -463,6 +616,8 @@ def build_parser():
                    help="Verify SHA256SUMS.txt / MANIFEST.json checksums under --local-dir.")
     p.add_argument("--summary", action="store_true",
                    help="Print per-benchmark summary reconciled against results/paper_tables.json (default).")
+    p.add_argument("--verify-tables", action="store_true",
+                   help="Recompute Table 2 success rates from logs/cells_summary.json and compare against results/paper_tables.json.")
     p.add_argument("--query", action="store_true", help="Query matching cell summaries and episode rows.")
     p.add_argument("--benchmark", help="Filter by benchmark name.")
     p.add_argument("--task", help="Filter by task name.")
@@ -483,7 +638,7 @@ def main(argv=None):
         print(f"error: --local-dir is not an existing directory: {args.local_dir}", file=sys.stderr)
         return 2
 
-    want_summary = args.summary or (not args.check_integrity and not args.query)
+    want_summary = args.summary or (not args.check_integrity and not args.query and not args.verify_tables)
     out = {}
     exit_code = 0
 
@@ -513,6 +668,16 @@ def main(argv=None):
                     print()
                 _print_summary(summary)
 
+        if args.verify_tables:
+            vt = verify_tables(args.local_dir, args.hf_repo, revision=args.revision)
+            out["table_verification"] = vt
+            if not vt["ok"]:
+                exit_code = 2
+            if not args.json:
+                if args.check_integrity or want_summary:
+                    print()
+                _print_table_verification(vt)
+
         if args.query:
             qres = run_query(
                 args.local_dir, args.hf_repo, benchmark=args.benchmark, task=args.task,
@@ -521,7 +686,7 @@ def main(argv=None):
             )
             out["query"] = qres
             if not args.json:
-                if args.check_integrity or want_summary:
+                if args.check_integrity or want_summary or args.verify_tables:
                     print()
                 _print_query(qres)
     except (RuntimeError, ImportError, OSError) as exc:

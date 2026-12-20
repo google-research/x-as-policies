@@ -57,20 +57,20 @@ Install each real simulator (`robomme`, `libero`, `maniskill`, `robotwin`, `robo
 
 ## 6. Verify & replay released policies and rollout logs
 
-Download the companion Hugging Face dataset (`yuxianglai117/x-as-policies`) or pass `--hf-repo yuxianglai117/x-as-policies` to verify rollout logs offline on CPU and dry-run/replay released evolved policies:
+Download the companion Hugging Face dataset (`yuxianglai117/x-as-policies`) or pass `--hf-repo yuxianglai117/x-as-policies` (install `pip install -e ".[artifacts]"` for `huggingface_hub` + `pyarrow`) to verify rollout logs offline on CPU and dry-run/replay released evolved policies:
 
 ```bash
 hf download yuxianglai117/x-as-policies --repo-type dataset \
   --local-dir ./x-as-policies
 python scripts/verify_released_logs.py --local-dir ./x-as-policies \
-  --check-integrity --summary
+  --check-integrity --summary --verify-tables
 python scripts/replay_released_policy.py --local-dir ./x-as-policies \
-  --list --benchmark libero --runnable-only
+  --list --benchmark libero --role evolved_final --runnable-only --audit
 python scripts/replay_released_policy.py --local-dir ./x-as-policies \
   --program-id <program_id> --dry-run
 ```
 
-See [docs/released_artifacts.md](../../../docs/released_artifacts.md) for full CLI flags and live simulator replay usage.
+For live evolution and rescue, `x_harness` supports OpenAI, OpenRouter (`--vlm-provider openrouter`), local OpenAI-compatible servers (default `http://127.0.0.1:8080/v1`), Anthropic, Gemini, and Vertex AI (`--vlm-max-tokens`, `--vlm-base-url`, `--text-only`, `--skill-library`, `--rescue-max-turns`, `--rescue-episode-s`; live replay supports `--exec-tier offline|semi_online`). See [docs/released_artifacts.md](../../../docs/released_artifacts.md) for full CLI flags and live simulator replay usage.
 
 ## 7. Verify before finishing any repo edit
 

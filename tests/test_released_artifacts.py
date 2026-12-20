@@ -678,3 +678,223 @@ def test_expanded_task_tables_are_complete_valid_and_disjoint():
     assert len(rt.INSTRUCTIONS) == 50 and len(rt.DEMO_FRAMES) == 50
     for task in rt.TASKS:
         assert all(s in rt.INSTRUCTIONS[task] and rt.INSTRUCTIONS[task][s] for s in (*rt.TEST_SEEDS, *rt.TRAIN_SEEDS))
+    for bm in ("libero", "maniskill", "robocasa", "robomme", "robotwin", "simpler", "vlabench"):
+        assert len(get_spec(bm).train_seeds) == 10, bm
+
+
+def test_verify_released_logs_skipped_recon_without_pyarrow_and_verify_tables(tmp_path, capsys, monkeypatch):
+    import builtins
+
+    ds = _build_synthetic_dataset(tmp_path / "dataset")
+    verify = _load_script("verify_released_logs")
+
+    # 1. Parquet-only episodes without pyarrow -> Recon match: SKIPPED (never self-referential OK)
+    ep_dir = ds / "logs" / "episodes"
+    (ep_dir / "episodes_libero.jsonl.gz").unlink()
+    (ep_dir / "episodes_libero.parquet").write_bytes(b"PAR1fake")
+
+    real_import = builtins.__import__
+
+    def block_pyarrow(name, *a, **k):
+        if name.split(".")[0] == "pyarrow":
+            raise ModuleNotFoundError("No module named 'pyarrow'", name="pyarrow")
+        return real_import(name, *a, **k)
+
+    monkeypatch.setattr(builtins, "__import__", block_pyarrow)
+    rc_skip = verify.main(["--local-dir", str(ds), "--summary"])
+    out_skip = capsys.readouterr().out
+    assert rc_skip == 0
+    assert "SKIPPED (install pyarrow to count Parquet rows directly)" in out_skip
+    assert "Recon match    : OK" not in out_skip
+
+    rc_json = verify.main(["--local-dir", str(ds), "--summary", "--json"])
+    assert rc_json == 0
+    js = json.loads(capsys.readouterr().out)
+    assert js["summary"]["reconciliation"]["episodes_match_reconciliation"] is None
+    monkeypatch.undo()
+
+    # 2. --verify-tables matches exact Table 2 values (SimplerEnv Opus = 82.5%) and flags mismatches (exit 2)
+    simpler_cells = [
+        {"benchmark": "simpler", "batch_id": 9, "vlm_model": "claude-opus-5.5", "vla_policy": "pi0-simpler",
+         "setting": "Offline (program after 8 practice rounds)", "task": "t1", "successes": 17, "episodes": 20,
+         "success_rate": 0.85},
+        {"benchmark": "simpler", "batch_id": 9, "vlm_model": "claude-opus-5.5", "vla_policy": "pi0-simpler",
+         "setting": "Offline (program after 8 practice rounds)", "task": "t2", "successes": 16, "episodes": 20,
+         "success_rate": 0.80},
+    ]
+    (ds / "logs" / "cells_summary.json").write_text(json.dumps({"cells": simpler_cells}, indent=2), encoding="utf-8")
+    rc_ok = verify.main(["--local-dir", str(ds), "--verify-tables", "--json"])
+    assert rc_ok == 0
+    vt_ok = json.loads(capsys.readouterr().out)["table_verification"]
+    assert vt_ok["ok"] is True and vt_ok["matched"] == 1 and vt_ok["mismatched"] == 0
+    assert vt_ok["checks"][0]["computed_sr"] == 82.5 and vt_ok["checks"][0]["paper_sr"] == 82.5
+
+    # Perturb successes so computed SR mismatches paper Table 2 -> exit 2
+    simpler_cells[0]["successes"] = 10
+    (ds / "logs" / "cells_summary.json").write_text(json.dumps({"cells": simpler_cells}, indent=2), encoding="utf-8")
+    rc_bad = verify.main(["--local-dir", str(ds), "--verify-tables", "--json"])
+    assert rc_bad == 2
+    vt_bad = json.loads(capsys.readouterr().out)["table_verification"]
+    assert vt_bad["ok"] is False and vt_bad["mismatched"] == 1
+
+
+def test_replay_new_filters_audit_cells_sr_join_and_semi_online_exec(tmp_path, capsys):
+    ds = _build_synthetic_dataset(tmp_path / "dataset")
+    replay = _load_script("replay_released_policy")
+    manifest_p = ds / "programs" / "manifest.json"
+    doc = json.loads(manifest_p.read_text(encoding="utf-8"))
+
+    # Add role fields, null success_rate entries, an ambiguous cell entry, and an audit-failing entry
+    doc["programs"][0].update(role="evolved_final", round=1, setting="offline_evolved_8rounds")
+    doc["programs"][1].update(role="evolved_final", round=8, setting="offline_evolved_8rounds", success_rate=None)
+
+    snap_rel = "programs/libero/reference_recipe/claude-opus-5.5/libero_object_t0_snap.py"
+    snap_fp = ds / snap_rel
+    snap_fp.write_text((ds / doc["programs"][1]["rel_path"]).read_text(encoding="utf-8"), encoding="utf-8")
+
+    ambig_rel = "programs/libero/reference_recipe/claude-opus-5.5/libero_10_t1_ambig.py"
+    ambig_fp = ds / ambig_rel
+    ambig_fp.write_text((ds / doc["programs"][1]["rel_path"]).read_text(encoding="utf-8"), encoding="utf-8")
+
+    bad_rel = "programs/libero/reference_recipe/claude-opus-5.5/libero_10_t1_bad.py"
+    bad_fp = ds / bad_rel
+    bad_fp.write_text("import cv2\n" + (ds / doc["programs"][1]["rel_path"]).read_text(encoding="utf-8"), encoding="utf-8")
+
+    # Failing mock program that exits with 'done' early so semi_online rescue can take over
+    weak_rel = "programs/mock/reference_recipe/claude-opus-5.5/pick_cube_weak.py"
+    weak_fp = ds / weak_rel
+    weak_fp.write_text(
+        "class Program:\n"
+        "    def set_task(self, instruction, obs, vision):\n"
+        "        self.instruction = instruction\n"
+        "    def get_action(self):\n"
+        "        return {'control': 'done'}\n"
+        "    def update_step(self, outcome, obs, vision):\n"
+        "        pass\n",
+        encoding="utf-8",
+    )
+
+    doc["programs"].extend([
+        {
+            "program_id": "prog_libero_snap",
+            "rel_path": snap_rel,
+            "sha256": _sha256_file(snap_fp),
+            "benchmark": "libero",
+            "task": "libero_object_t0",
+            "condition": "swap",
+            "study": "reference_recipe",
+            "setting": "offline_evolved_8rounds",
+            "role": "evolved_tested_snapshot",
+            "round": 3,
+            "vlm_model": "claude-opus-5.5",
+            "vla_policy": "pi0.5-libero",
+            "tier": "offline",
+            "success_rate": None,
+            "interface_version": "harness_program_v1",
+        },
+        {
+            "program_id": "prog_libero_ambig",
+            "rel_path": ambig_rel,
+            "sha256": _sha256_file(ambig_fp),
+            "benchmark": "libero",
+            "task": "libero_10_t1",
+            "condition": "std",
+            "study": "reference_recipe",
+            "setting": "offline_evolved_8rounds",
+            "role": "evolved_final",
+            "round": 8,
+            "vlm_model": "claude-opus-5.5",
+            "vla_policy": "pi0.5-libero",
+            "tier": "offline",
+            "success_rate": None,
+            "interface_version": "harness_program_v1",
+        },
+        {
+            "program_id": "prog_libero_bad_audit",
+            "rel_path": bad_rel,
+            "sha256": _sha256_file(bad_fp),
+            "benchmark": "libero",
+            "task": "libero_10_t1",
+            "condition": "std",
+            "study": "reference_recipe",
+            "setting": "offline_evolved_8rounds",
+            "role": "evolved_final",
+            "round": 8,
+            "vlm_model": "claude-opus-5.5",
+            "vla_policy": "pi0.5-libero",
+            "tier": "offline",
+            "success_rate": None,
+            "interface_version": "harness_program_v1",
+        },
+        {
+            "program_id": "prog_mock_weak",
+            "rel_path": weak_rel,
+            "sha256": _sha256_file(weak_fp),
+            "benchmark": "mock",
+            "task": "pick_cube",
+            "condition": "std",
+            "study": "reference_recipe",
+            "setting": "offline_evolved_8rounds",
+            "role": "evolved_final",
+            "round": 1,
+            "vlm_model": "claude-opus-5.5",
+            "vla_policy": "mock",
+            "tier": "offline",
+            "success_rate": 0.0,
+            "interface_version": "harness_program_v1",
+        },
+    ])
+    manifest_p.write_text(json.dumps(doc, indent=2), encoding="utf-8")
+
+    # Populate cells_summary.json: 1 unique cell for libero_object_t0/swap, 2 ambiguous cells for libero_10_t1/std
+    cells = [
+        {"benchmark": "libero", "task": "libero_object_swap/libero_object_t0", "vlm_model": "claude-opus-5.5",
+         "vla_policy": "pi0.5-libero", "setting": "Offline (program after 8 practice rounds)", "success_rate": 0.95},
+        {"benchmark": "libero", "task": "std/libero_10_t1", "vlm_model": "claude-opus-5.5",
+         "vla_policy": "pi0.5-libero", "setting": "Offline (program after 8 practice rounds)", "success_rate": 0.9},
+        {"benchmark": "libero", "task": "libero_10_std/libero_10_t1", "vlm_model": "claude-opus-5.5",
+         "vla_policy": "pi0.5-libero", "setting": "Offline (program after 8 practice rounds)", "success_rate": 1.0},
+    ]
+    (ds / "logs" / "cells_summary.json").write_text(json.dumps({"cells": cells}, indent=2), encoding="utf-8")
+
+    # 1. --role, --round, --setting, --vla filters + --audit drops prog_libero_bad_audit
+    rc = replay.main([
+        "--local-dir", str(ds), "--list", "--benchmark", "libero",
+        "--role", "evolved_final", "--round", "8", "--setting", "offline_evolved_8rounds",
+        "--vla", "pi0.5-libero", "--runnable-only", "--audit",
+    ])
+    out = capsys.readouterr().out
+    assert rc == 0
+    assert "prog_libero_000000000002" in out and "95.0%*" in out
+    assert "*from logs/cells_summary.json" in out
+    assert "prog_libero_ambig" in out and "n/a" in out          # ambiguous (2 cells) stays n/a
+    assert "prog_libero_bad_audit" not in out                   # filtered out by --audit
+    assert "prog_libero_snap" not in out                        # filtered out by --role / --round
+
+    # 2. Intermediate snapshot does NOT falsely borrow final 8-round cell SR
+    rc_snap = replay.main(["--local-dir", str(ds), "--list", "--program-id", "prog_libero_snap", "--json"])
+    assert rc_snap == 0
+    snap_js = json.loads(capsys.readouterr().out)["programs"][0]
+    assert snap_js["reported_sr"] is None and snap_js["reported_sr_source"] is None
+
+    # 3. --audit without --local-dir exits 2 loudly
+    rc_no_dir = replay.main(["--hf-repo", "org/repo", "--list", "--audit"])
+    assert rc_no_dir == 2 and "--local-dir" in capsys.readouterr().err
+
+    # 4. --exec-tier semi_online runs live rescue on mock with ScriptedVLM
+    replies = tmp_path / "rescue_replies.json"
+    replies.write_text(json.dumps([
+        "NO",  # predone check rejects premature done -> hands over to rescue
+        '{"control": "policy", "instruction": "pick up the red cube", "steps": 8}',
+        '{"control": "policy", "instruction": "pick up the red cube", "steps": 8}',
+        '{"control": "done"}',
+    ]), encoding="utf-8")
+    rc_so = replay.main([
+        "--local-dir", str(ds), "--program-id", "prog_mock_weak",
+        "--exec-tier", "semi_online", "--vlm-provider", "scripted", "--vlm-model", str(replies),
+        "--rescue-max-turns", "4", "--split", "train", "--seeds", "1000", "--json",
+    ])
+    assert rc_so == 0
+    so = json.loads(capsys.readouterr().out)
+    assert so["exec_tier"] == "semi_online" and so["episodes"][0]["vlm_calls"] >= 1
+    assert so["live_successes"] == 1

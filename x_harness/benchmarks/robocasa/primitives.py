@@ -361,7 +361,12 @@ class PrimitiveRun:
             entry["vla_calls"] += 1
             self.vla_calls += 1
         row = np.asarray(state["queue"].pop(0), dtype=np.float64).copy()
-        row[BASE_DIMS], row[TORSO_DIM], row[MODE_DIM] = 0.0, 0.0, -1.0
+        if getattr(self.ep, "allow_mobile_base", False):
+            row[BASE_DIMS] = np.clip(row[BASE_DIMS], -1.0, 1.0)
+            row[TORSO_DIM] = float(np.clip(row[TORSO_DIM], -1.0, 1.0))
+            row[MODE_DIM] = 1.0 if row[MODE_DIM] > 0 else -1.0
+        else:
+            row[BASE_DIMS], row[TORSO_DIM], row[MODE_DIM] = 0.0, 0.0, -1.0
         self.gripper_cmd = -1.0 if row[GRIPPER_DIM] > 0 else 1.0
         return row
 

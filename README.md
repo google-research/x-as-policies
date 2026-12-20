@@ -31,7 +31,7 @@
 **X-Harness** is the reference implementation of the policy harness studied in our technical report. A vision-language model (VLM) writes compact, auditable **policy code** that orchestrates a robot's base policy (VLA / WAM), perception tools, and 3D motion primitives in closed loop—lifting frozen base policies up to **+42.8 points** without weight updates.
 
 > [!NOTE]
-> **What ships here:** This repository ships the unified harness runtime, 10 benchmark adapters, a built-in CPU `mock` suite for quick verification, and a safety-gated Real YAM client. Running real benchmarks requires setting up each simulator environment, perception server, and base policy server (see [Full Environment Setup](docs/benchmarks.md#full-environment-setup)); companion evolved policies and rollout logs live on Hugging Face at **[yuxianglai117/x-as-policies](https://huggingface.co/datasets/yuxianglai117/x-as-policies)** ([Released Policies & Rollout Logs](docs/released_artifacts.md) · [Scope & Limitations](docs/results.md#scope-and-limitations)).
+> **What ships here:** This repository ships the unified harness runtime, 7 simulator adapters, a built-in CPU `mock` suite, a safety-gated Real YAM client, and a RoboDojo protocol specification. Running real benchmarks requires setting up each simulator environment, perception server, and base policy server (see [Full Environment Setup](docs/benchmarks.md#full-environment-setup)); companion evolved policies and rollout logs live on Hugging Face at **[yuxianglai117/x-as-policies](https://huggingface.co/datasets/yuxianglai117/x-as-policies)** ([Released Policies & Rollout Logs](docs/released_artifacts.md) · [Scope & Limitations](docs/results.md#scope-and-limitations)).
 
 <p align="center"><img src="assets/section-divider.svg" alt="" width="100%" height="4" /></p>
 
@@ -80,7 +80,8 @@ pip install -e ".[perception]"
 python scripts/serve_perception.py --port 8765
 
 # Terminal 2 (isolated simulator env, e.g. libero)
-pip install -e ".[ws,vertex]"
+# OpenAI/Anthropic/Gemini/OpenRouter/local VLMs need zero extras; add `vertex` only for Vertex AI
+pip install -e ".[ws]"
 export XHARNESS_PERCEPTION_URL=http://127.0.0.1:8765
 export XHARNESS_POLICY_URL=ws://127.0.0.1:8000  # local VLA / WAM server
 xharness doctor libero
@@ -92,14 +93,14 @@ See **[Full Environment Setup](docs/benchmarks.md#full-environment-setup)** for 
 <summary>🛠️ Optional extras &amp; running the test suite</summary>
 
 ```bash
-# Extras: dev (pytest), ws, perception, vertex, yam
+# Extras: dev (pytest), ws, perception, vertex, yam, artifacts (huggingface_hub + pyarrow)
 pip install -e ".[dev]"
 pytest -q                      # full CPU regression & release-hygiene suite
 xharness doctor                # inspect installed adapters, servers & env
 ls examples/                   # 5 runnable CPU examples (01_quickstart..05_*)
 ```
 
-See [docs/policies_and_tools.md](docs/policies_and_tools.md) for optional extra details (`ws`, `perception`, `vertex`, `yam`).
+See [docs/policies_and_tools.md](docs/policies_and_tools.md) for optional extra details (`ws`, `perception`, `vertex`, `yam`, `artifacts`).
 
 </details>
 
@@ -130,9 +131,9 @@ class Program:
 
 ```text
 x-as-policies/
-├── x_harness/   # Unified runtime, ProgramHost, forms, tools, policies & 10 adapters
-├── programs/    # Frozen reference programs & SHA-pinned FROZEN.json manifests
-├── scripts/     # Released log verifier, policy replay CLI & paper table renderer
+├── x_harness/   # Unified runtime, ProgramHost, forms, tools, policies, 7 sim adapters, mock, Real YAM & RoboDojo spec
+├── programs/    # Mock reference programs & FROZEN.json manifests (full evolved archive on HF)
+├── scripts/     # CLI wrappers (run_xharness.py, serve_policy.py, serve_perception.py), HF verifier/replay & table renderer
 ├── examples/    # Five runnable CPU examples (quickstart, evolution, rescue, forms)
 ├── docs/        # Human guide, benchmark protocols, results, artifacts & agent docs
 ├── results/     # Machine-readable paper_tables.json backing rendered doc tables

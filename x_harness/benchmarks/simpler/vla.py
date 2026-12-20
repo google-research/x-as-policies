@@ -13,6 +13,7 @@
 # limitations under the License.
 
 """Client of the SimplerEnv policy server and the checkpoints' gripper conventions (NumPy only).
+See ``x_harness.benchmarks.simpler.vla_server`` for a minimal reference HTTP ``POST /act`` server wrapper.
 
 The server returns chunks of 4 actions [xyz, axis-angle, raw gripper g]; the client maps g as the checkpoints' own
 evaluation adapters do and runs the first EXEC_STEPS actions of each chunk:

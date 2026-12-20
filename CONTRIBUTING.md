@@ -29,7 +29,7 @@ Guidelines](https://opensource.google/conduct/).
 ```bash
 pip install -e ".[dev]"
 pytest -q                                  # CPU only, no network
-python scripts/render_tables.py --check    # README tables against results/paper_tables.json
+python scripts/render_tables.py --check    # README.md, docs/benchmarks.md & docs/results.md vs results/paper_tables.json
 ```
 
 ## Checklist for a change
@@ -42,8 +42,8 @@ python scripts/render_tables.py --check    # README tables against results/paper
       failed episode.
 - [ ] Nothing learns from test seeds; a new benchmark declares disjoint `train_seeds` and `test_seeds`.
 - [ ] No internal names, cluster paths, job ids, keys or tokens in any file, docstrings and comments included.
-- [ ] No number is typed into the README: result tables come from `results/paper_tables.json`
-      (`python scripts/render_tables.py --write`).
+- [ ] No number is typed into `README.md`, `docs/benchmarks.md`, or `docs/results.md`: rendered tables come from
+      `results/paper_tables.json` and benchmark specs (`python scripts/render_tables.py --write`).
 - [ ] A benchmark's status says what this repository can show. "Verified" means a test here runs it.
 - [ ] Frozen programs are added, not edited (`xharness freeze`, `xharness evolve --out`).
 - [ ] Code that can move a real robot keeps every gate listed in `docs/benchmarks.md`.

@@ -27,15 +27,14 @@ horizon: the budget in env steps, upstream openpi examples/libero/main.py's max_
 the benchmark task's language under std, object and swap, the condition's BDDL language under lan and task; env.LBEnv
 checks it against LIBERO at its first build. It is the same on every episode of a task.
 
-Seeds. Episodes are indexed by TEST_SEEDS = 0..19 and TRAIN_SEEDS = 1000..1004; env.Episode(env, task, s) starts
+Seeds. Episodes are indexed by TEST_SEEDS = 0..19 and TRAIN_SEEDS = 1000..1009; env.Episode(env, task, s) starts
 LIBERO init state SEED_MAP[task][s]: test index s is init state 10 + s, train index 1000 + i init state 30 + i (the
-paper trains on states 30-39 and tests on 10-29; this table carries the first five training states). Each task's
-suite has 50 init states.
+paper trains on states 30-39 and tests on 10-29). Each task's suite has 50 init states.
 """
 CONDITIONS = ("std", "object", "swap", "lan", "task")
 SUITE_SUFFIX = {"std": "", "object": "_object", "swap": "_swap", "lan": "_lan", "task": "_task"}
 
-TRAIN_SEEDS = DEV_SEEDS = (1000, 1001, 1002, 1003, 1004)
+TRAIN_SEEDS = DEV_SEEDS = tuple(range(1000, 1010))
 TEST_SEEDS = tuple(range(20))
 HORIZON = {"libero_10": 520, "libero_spatial": 220, "libero_goal": 300, "libero_object": 280}
 

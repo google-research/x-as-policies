@@ -66,6 +66,11 @@ perception = [
     "huggingface_hub>=0.23",
     "pillow>=10.0",
 ]
+# Companion Hugging Face dataset verification & on-demand replay (scripts/verify_released_logs.py, replay_released_policy.py)
+artifacts = [
+    "huggingface_hub>=0.23",
+    "pyarrow>=15.0",
+]
 # The full test suite (the wire tests use the websocket and ZMQ packages)
 dev = [
     "pytest>=7.4",

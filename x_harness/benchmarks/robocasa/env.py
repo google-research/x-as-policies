@@ -96,9 +96,10 @@ class RCEnv:
     the current episode) at which the real check passed, for the caller's records only.
     """
 
-    def __init__(self, task, hide_success=False):
+    def __init__(self, task, hide_success=False, allow_mobile_base=False):
         assert task in TASKS, task
         self.task, self.hide_success = task, bool(hide_success)
+        self.allow_mobile_base = bool(allow_mobile_base)
         self.raw, self.true_success_step, self.n_steps = None, None, 0
 
     def build(self, seed):
@@ -118,8 +119,10 @@ class RCEnv:
             self.raw = None
 
 
-def make_env(task, hide_success=False):
-    return RCEnv(task, hide_success=hide_success)
+def make_env(task, hide_success=False, allow_mobile_base=False):
+    """Build an RCEnv. allow_mobile_base=True (opt-in, not verified by CPU CI) lets policy actions pass
+    base [7:10], torso [10] and base_mode [11] through to robosuite instead of locking the base fixed."""
+    return RCEnv(task, hide_success=hide_success, allow_mobile_base=allow_mobile_base)
 
 
 def env_seed_of(task, seed):
@@ -138,11 +141,12 @@ def _yaw_frame(pos, mat):
 
 
 class Episode:
-    def __init__(self, env, task, seed, video=False, raw_seed=False):
+    def __init__(self, env, task, seed, video=False, raw_seed=False, allow_mobile_base=None):
         """raw_seed=True (tests only: the reach screen): seed is the env seed itself, no mapping
-        and no reach guard."""
+        and no reach guard. allow_mobile_base: overrides env.allow_mobile_base when set (opt-in)."""
         assert isinstance(env, RCEnv) and env.task == task, (task, getattr(env, "task", None))
         self.env, self.task, self.seed = env, task, int(seed)
+        self.allow_mobile_base = bool(env.allow_mobile_base if allow_mobile_base is None else allow_mobile_base)
         self.env_seed = self.seed if raw_seed else env_seed_of(task, self.seed)
         self.robot = TASKS[task]["robot"]
         self.budget = int(TASKS[task]["horizon"])
@@ -307,11 +311,16 @@ class Episode:
             self._refusing = before
 
     def step_env(self, row):
-        """One env step with a 12-D action row (base, torso zero and base_mode -1 enforced here)."""
+        """One env step with a 12-D action row (base, torso zero and base_mode -1 unless allow_mobile_base=True)."""
         row = np.asarray(row, dtype=np.float64).copy()
-        row[P.BASE_DIMS] = 0.0
-        row[P.TORSO_DIM] = 0.0
-        row[P.MODE_DIM] = -1.0
+        if self.allow_mobile_base:
+            row[P.BASE_DIMS] = np.clip(row[P.BASE_DIMS], -1.0, 1.0)
+            row[P.TORSO_DIM] = float(np.clip(row[P.TORSO_DIM], -1.0, 1.0))
+            row[P.MODE_DIM] = 1.0 if row[P.MODE_DIM] > 0 else -1.0
+        else:
+            row[P.BASE_DIMS] = 0.0
+            row[P.TORSO_DIM] = 0.0
+            row[P.MODE_DIM] = -1.0
         self.raw.step(row)
         self.steps += 1
         self.env.n_steps = self.steps

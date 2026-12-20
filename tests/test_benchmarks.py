@@ -626,3 +626,122 @@ def test_http_vla_clients_surface_server_error_field():
     rm_client.transport = type("T", (), {"infer": staticmethod(lambda _el: {"error": "robomme ckpt mismatch"})})()
     with pytest.raises(InfrastructureError, match="robomme ckpt mismatch"):
         rm_client.act({"prompt": "pick"})
+
+
+def test_simpler_and_vlabench_reference_vla_servers_roundtrip(tmp_path):
+    import json
+    from x_harness.benchmarks.simpler import vla as SV
+    from x_harness.benchmarks.simpler import vla_server as SS
+    from x_harness.benchmarks.vlabench import primitives as VP
+    from x_harness.benchmarks.vlabench import vla_server as VS
+
+    # 1. SimplerEnv reference server
+    s_ready = tmp_path / "simpler_ready.json"
+    s_srv = SS.serve(SS.mock_policy, port=0, model="mock_simpler", ready_file=str(s_ready), background=True)
+    try:
+        info = json.loads(s_ready.read_text(encoding="utf-8"))
+        url = f"http://127.0.0.1:{info['port']}"
+        client = SV.VLAClient(url)
+        h = client.health()
+        assert h["ok"] is True and h["model"] == "mock_simpler"
+        img = np.zeros((16, 16, 3), dtype=np.uint8)
+        chunk = client.act(img, np.zeros(8, dtype=np.float64), "pick up coke")
+        assert chunk.shape == (SV.CHUNK, SV.ACTION_DIM) and np.allclose(chunk[:, -1], 1.0)
+        assert client.health()["calls"] == 1
+    finally:
+        s_srv.shutdown()
+        s_srv.server_close()
+
+    # 2. VLABench reference server
+    v_ready = tmp_path / "vlabench_ready.json"
+    v_srv = VS.serve(VS.mock_policy, port=0, model="mock_vlabench", ready_file=str(v_ready), background=True)
+    try:
+        info = json.loads(v_ready.read_text(encoding="utf-8"))
+        url = f"http://127.0.0.1:{info['port']}"
+        client = VP.VLAClient(url)
+        img = np.zeros((16, 16, 3), dtype=np.uint8)
+        st = np.array([0.1, 0.2, 0.3, 0.0, 0.0, 0.0, 1.0], dtype=np.float64)
+        chunk = client.act({"image": img, "wrist_image": img}, st, "select the book")
+        assert chunk.shape == (VS.DEFAULT_CHUNK, VS.ACTION_DIM) and np.allclose(chunk[0], st)
+    finally:
+        v_srv.shutdown()
+        v_srv.server_close()
+
+
+def test_robomme_strict_handshake_opt_out_and_robocasa_mobile_base_option(monkeypatch):
+    import threading
+    from websockets.sync.server import serve as ws_serve
+    from x_harness.benchmarks.robocasa import primitives as RCP
+    from x_harness.benchmarks.robomme import primitives as RMP
+    from x_harness.policies.transports import msgpack_numpy
+
+    # 1. RoboMME strict=True rejects custom metadata; strict=False or env var allows it
+    packb, unpackb = msgpack_numpy()
+
+    def ws_handler(ws):
+        ws.send(packb({"policy_type": "custom_vla", "checkpoint": "custom/ckpt"}))
+        try:
+            while True:
+                req = unpackb(ws.recv())
+                if req.get("reset"):
+                    ws.send(packb({"ok": True}))
+                else:
+                    ws.send(packb({"actions": np.zeros((1, 8), dtype=np.float64)}))
+        except Exception:  # noqa: BLE001
+            pass
+
+    srv = ws_serve(ws_handler, "127.0.0.1", 0)
+    url = f"ws://127.0.0.1:{srv.socket.getsockname()[1]}"
+    t = threading.Thread(target=srv.serve_forever, daemon=True)
+    t.start()
+    try:
+        monkeypatch.delenv("XHARNESS_ROBOMME_ALLOW_ANY_SERVER", raising=False)
+        with pytest.raises(InfrastructureError, match="not the expected MME-VLA sub-goal checkpoint"):
+            RMP.VLAClient(url)
+
+        c_opt = RMP.VLAClient(url, strict=False)
+        try:
+            assert c_opt.metadata["policy_type"] == "custom_vla"
+        finally:
+            c_opt.close()
+
+        monkeypatch.setenv("XHARNESS_ROBOMME_ALLOW_ANY_SERVER", "1")
+        c_env = RMP.VLAClient(url)
+        try:
+            assert c_env.metadata["policy_type"] == "custom_vla"
+        finally:
+            c_env.close()
+    finally:
+        srv.shutdown()
+        t.join(timeout=2)
+
+    # 2. RoboCasa allow_mobile_base=False (default) zeroes base/torso/mode; True preserves them
+    raw_row = np.array([0.1, 0.2, 0.3, 0.0, 0.0, 0.0, -1.0, 0.5, -0.4, 0.25, 0.3, 0.8], dtype=np.float64)
+
+    class FakeVLA:
+        def act(self, images, state, instruction):
+            return raw_row[None, :].copy()
+
+    class FakeEp:
+        def __init__(self, allow_mobile_base):
+            self.allow_mobile_base = allow_mobile_base
+            self.vla = FakeVLA()
+
+        def finger_values(self):
+            return np.array([0.04, -0.04])
+
+        def vla_observation(self):
+            state = {
+                "robot0_base_to_eef_pos": np.zeros(3),
+                "robot0_base_to_eef_quat": np.array([0, 0, 0, 1.0]),
+                "robot0_base_pos": np.zeros(3),
+                "robot0_base_quat": np.array([0, 0, 0, 1.0]),
+                "robot0_gripper_qpos": np.zeros(2),
+            }
+            return {"robot0_agentview_left": np.zeros((4, 4, 3), dtype=np.uint8)}, state
+
+    fixed = RCP.PrimitiveRun(FakeEp(False), {"control": "policy", "instruction": "open", "steps": 1}, 1.0).next_row()
+    mobile = RCP.PrimitiveRun(FakeEp(True), {"control": "policy", "instruction": "open", "steps": 1}, 1.0).next_row()
+    assert np.allclose(fixed[RCP.BASE_DIMS], 0.0) and fixed[RCP.TORSO_DIM] == 0.0 and fixed[RCP.MODE_DIM] == -1.0
+    assert np.allclose(mobile[RCP.BASE_DIMS], [0.5, -0.4, 0.25]) and mobile[RCP.TORSO_DIM] == 0.3
+    assert mobile[RCP.MODE_DIM] == 1.0

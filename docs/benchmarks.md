@@ -17,11 +17,11 @@ outcome = episode.execute({"control": "pick", "xyz": [0.5, 0.0, 0.05]})
 | Benchmark | Robot | Simulator | Tasks here / in the paper | Train / test seeds | Status |
 |---|---|---|---|---|---|
 | `mock` Mock tabletop (built in) | point gripper | pure numpy | 3 / – | 10 / 20 | Verified (CPU) |
-| `robomme` RoboMME | Franka Panda | SAPIEN (ManiSkill) | 14 / 16 | 5 / 20 | Adapter ready (needs external sim) |
-| `libero` LIBERO / LIBERO-PRO | Franka Panda | robosuite + MuJoCo | 40 / 40 | 5 / 20 | Adapter ready (needs external sim) |
-| `maniskill` ManiSkill3 | Franka Panda | SAPIEN 3 | 14 / 14 | 5 / 20 | Adapter ready (needs external sim) |
-| `robotwin` RoboTwin 2.0 | two-arm aloha-agilex | SAPIEN 3 | 50 / 50 | 5 / 20 | Adapter ready (needs external sim) |
-| `robocasa` RoboCasa365 | mobile Panda (PandaOmron) | robosuite + MuJoCo | 50 / 50 | 5 / 20 | Adapter ready (needs external sim) |
+| `robomme` RoboMME | Franka Panda | SAPIEN (ManiSkill) | 14 / 16 | 10 / 20 | Adapter ready (needs external sim) |
+| `libero` LIBERO / LIBERO-PRO | Franka Panda | robosuite + MuJoCo | 40 / 40 | 10 / 20 | Adapter ready (needs external sim) |
+| `maniskill` ManiSkill3 | Franka Panda | SAPIEN 3 | 14 / 14 | 10 / 20 | Adapter ready (needs external sim) |
+| `robotwin` RoboTwin 2.0 | two-arm aloha-agilex | SAPIEN 3 | 50 / 50 | 10 / 20 | Adapter ready (needs external sim) |
+| `robocasa` RoboCasa365 | mobile Panda (PandaOmron) | robosuite + MuJoCo | 50 / 50 | 10 / 20 | Adapter ready (needs external sim) |
 | `robodojo` RoboDojo | two-arm ARX-X5 | Isaac Sim 5.1 | 0 / 42 | 20 / 20 | Specification / external checkout |
 | `simpler` SimplerEnv | WidowX 250 / Google robot | SAPIEN 2 (ManiSkill2_real2sim) | 6 / 6 | 10 / 20 | Adapter ready (needs external sim) |
 | `vlabench` VLABench | Franka Panda | dm_control + MuJoCo | 50 / 49 | 10 / 20 | Adapter ready (needs external sim) |
@@ -42,8 +42,9 @@ outcome = episode.execute({"control": "pick", "xyz": [0.5, 0.0, 0.05]})
 Every benchmark declares training seeds and test seeds (disjoint). The paper's protocol: training seeds 1000 and
 up (10 per task by default), test seeds 0 to 19; LIBERO uses initial states 30 to 39 for training and 10 to 29
 for test; RoboDojo uses its own training layouts (seeds 100 and up) and tests on layouts 0 to 19 of its official
-seed. The seed tables in this repository carry 5 training seeds for libero, maniskill, robocasa, robomme and
-robotwin, 10 for simpler, vlabench and mock, and 20 for robodojo.
+seed. All seven shipped simulator adapters (`libero`, `maniskill`, `robocasa`, `robomme`, `robotwin`, `simpler`,
+`vlabench`) and `mock` carry 10 verified training seeds (`1000..1009`) alongside 20 test seeds (`0..19`), and
+`robodojo` specifies 20 training layouts (`100..119`) and 20 test layouts (`0..19`).
 
 A test episode needs `allow_test=True` (`--allow-test`) and is appended to a log. Evolution refuses test seeds.
 
@@ -67,16 +68,16 @@ policy-alone wrapper on your simulator machine before launching a larger run.
 
 | Benchmark | Tasks here | In the paper | Robots and controls | Notes |
 |---|---|---|---|---|
-| `robomme` | 14 | 16 | `panda_wristcam`: move, pick, place, push, gripper, hold, policy, done | the two stick tasks are not adapted; needs `ROBOMME_POLICY_ROOT`; video-demo tasks expose `obs["demo_frames"]`; the policy client only accepts the MME-VLA sub-goal server |
+| `robomme` | 14 | 16 | `panda_wristcam`: move, pick, place, push, gripper, hold, policy, done | the two stick tasks are not adapted; needs `ROBOMME_POLICY_ROOT`; video-demo tasks expose `obs["demo_frames"]`; strict MME-VLA sub-goal metadata check by default (set `XHARNESS_ROBOMME_ALLOW_ANY_SERVER=1` or `strict=False` for custom checkpoints) |
 | `libero` | 40 | 40 | `panda`: all eight controls | `condition="std" \| "object" \| "swap" \| "lan" \| "task"` selects a LIBERO-PRO shift |
 | `maniskill` | 14 | 14 | `panda`, `panda_wristcam`: no `policy`; `panda_stick`: move, push, hold, done | primitives only |
 | `robotwin` | 50 | 50 | `aloha_agilex`: arm controls take `"arm"`, plus `move_both` | needs `ROBOTWIN_ROOT` |
-| `robocasa` | 50 | 50 | `panda_omron`: all eight controls | all 37 fixed-base + 13 mobile-base tasks; the mobile base stays fixed in this adapter |
+| `robocasa` | 50 | 50 | `panda_omron`: all eight controls | all 37 fixed-base + 13 mobile-base tasks; mobile base stays fixed by default (`--option allow_mobile_base=true` / `allow_mobile_base=True` forwards base/torso/mode policy actions; opt-in, not verified by CPU CI) |
 | `simpler` | 6 | 6 | `widowx`, `widowx_sink_camera_setup`, `google_robot_static` | bounds follow the robot's family |
 | `vlabench` | 50 | 49 | `franka`: all eight controls | 5 tracks x 10 tasks; `VLABENCH_ROOT` |
 
 Environment variables read at run time (never at import): `XHARNESS_POLICY_URL`, `XHARNESS_PERCEPTION_URL`,
-`ROBOMME_POLICY_ROOT`, `ROBOTWIN_ROOT`, `VLABENCH_ROOT`.
+`ROBOMME_POLICY_ROOT`, `ROBOTWIN_ROOT`, `VLABENCH_ROOT`, `XHARNESS_ROBOMME_ALLOW_ANY_SERVER`.
 
 ## mock
 
@@ -177,14 +178,15 @@ Only the core harness runtime and the built-in `mock` benchmark run with minimal
 Install the extras you need inside your harness/simulator environment and copy `.env.example` to `.env`:
 
 ```bash
-# Pick only the extras needed in each environment (ws, perception, vertex, yam)
-pip install -e ".[ws,perception,vertex]"
+# Pick only the extras needed in each environment (ws, perception, vertex, yam, artifacts)
+# OpenAI/Anthropic/Gemini/OpenRouter/local VLMs need zero extras; add 'vertex' only for Vertex AI
+pip install -e ".[ws]"
 # Copy template, set XHARNESS_VLM_MODEL + provider key (or Vertex ADC), then load it into your shell
 cp .env.example .env
 set -a; source .env; set +a
 ```
 
-`x_harness` reads standard shell environment variables and does **not** auto-load `.env` files at runtime: after editing `.env`, load it with `set -a; source .env; set +a` (or `export` only the variables you need directly in your shell). For Offline evaluation of frozen or released policies (`--tier offline`), no VLM key is required at test time. See [docs/policies_and_tools.md](policies_and_tools.md) for all VLM provider variables (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `GOOGLE_CLOUD_PROJECT`, `OPENAI_BASE_URL`).
+`x_harness` reads standard shell environment variables and does **not** auto-load `.env` files at runtime: after editing `.env`, load it with `set -a; source .env; set +a` (or `export` only the variables you need directly in your shell). For Offline evaluation of frozen or released policies (`--tier offline`), no VLM key is required at test time. See [docs/policies_and_tools.md](policies_and_tools.md) for all VLM provider variables (`OPENAI_API_KEY`, `OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `GOOGLE_CLOUD_PROJECT`, `OPENAI_BASE_URL`, `XHARNESS_VLM_MAX_TOKENS`).
 
 ### Step 2 — Start the 3D perception server
 
@@ -205,16 +207,16 @@ Install the simulator packages into an isolated environment and serve the matchi
 
 | Benchmark | Upstream repository & packages | Required env vars | Base policy server & notes |
 |---|---|---|---|
-| `robomme` | [RoboMME](https://robomme.github.io/) ([benchmark](https://github.com/RoboMME/robomme_benchmark), [policy learning](https://github.com/RoboMME/robomme_policy_learning)), `mani_skill`, `mplib`, `gymnasium` | `ROBOMME_POLICY_ROOT`, `XHARNESS_POLICY_URL` | MME-VLA sub-goal WebSocket server (`ws://...`; `primitives.py` verifies server metadata, see [policies_and_tools.md](policies_and_tools.md)) |
+| `robomme` | [RoboMME](https://robomme.github.io/) ([benchmark](https://github.com/RoboMME/robomme_benchmark), [policy learning](https://github.com/RoboMME/robomme_policy_learning)), `mani_skill`, `mplib`, `gymnasium` | `ROBOMME_POLICY_ROOT`, `XHARNESS_POLICY_URL` | MME-VLA sub-goal WebSocket server (`ws://...`; strict metadata handshake by default, set `XHARNESS_ROBOMME_ALLOW_ANY_SERVER=1` or `strict=False` for custom checkpoints; see [policies_and_tools.md](policies_and_tools.md)) |
 | `libero` | [LIBERO](https://github.com/Lifelong-Robot-Learning/LIBERO) (plus [LIBERO-PRO](https://github.com/Zxy-MLlab/LIBERO-PRO) for shifted suites), `robosuite` 1.4.1, `mujoco` | `XHARNESS_POLICY_URL` | Serve $\pi_{0.5}$ via [OpenPI](https://github.com/Physical-Intelligence/openpi) WebSocket (`ws://127.0.0.1:8000`; requires `.[ws]` extra) |
 | `maniskill` | [ManiSkill3](https://github.com/haosulab/ManiSkill) (`mani_skill`), `mplib`, `gymnasium` | *(none beyond perception)* | 3D motion primitives only — no base policy server required |
-| `robotwin` | [RoboTwin 2.0](https://github.com/RoboTwin-Platform/RoboTwin) checkout + assets + CuRobo, `sapien`, `pyyaml` | `ROBOTWIN_ROOT`, `XHARNESS_POLICY_URL` | Run `x_harness/benchmarks/robotwin/vla_server.py` (needs [LeRobot](https://github.com/huggingface/lerobot)) or an HTTP `POST /act` server |
-| `robocasa` | [RoboCasa365](https://github.com/robocasa/robocasa) (`robocasa` + kitchen assets), `robosuite`, `mujoco` | `XHARNESS_POLICY_URL` | Run `x_harness/benchmarks/robocasa/vla_server.py` (needs [LeRobot](https://github.com/huggingface/lerobot)) or an HTTP `POST /act` server |
-| `simpler` | [SimplerEnv](https://github.com/simpler-env/SimplerEnv) (`ManiSkill2_real2sim`), `sapien` (SAPIEN 2) | `XHARNESS_POLICY_URL` | Serve $\pi_0$ (INT-ACT Bridge / open-pi-zero Fractal) behind HTTP `POST /act` matching `simpler/vla.py` |
-| `vlabench` | [VLABench](https://github.com/OpenMOSS/VLABench) + assets, `dm_control`, `mujoco` | `VLABENCH_ROOT`, `XHARNESS_POLICY_URL` | Serve $\pi_{0.5}$ or $\pi_0$ for VLABench behind HTTP `POST /act` matching `vlabench/primitives.py` |
+| `robotwin` | [RoboTwin 2.0](https://github.com/RoboTwin-Platform/RoboTwin) checkout + assets + CuRobo, `sapien`, `pyyaml` | `ROBOTWIN_ROOT`, `XHARNESS_POLICY_URL` | Run `x_harness/benchmarks/robotwin/vla_server.py` (needs [LeRobot](https://github.com/huggingface/lerobot), tested with `0.6.1`) or an HTTP `POST /act` server |
+| `robocasa` | [RoboCasa365](https://github.com/robocasa/robocasa) (`robocasa` + kitchen assets), `robosuite`, `mujoco` | `XHARNESS_POLICY_URL` | Run `x_harness/benchmarks/robocasa/vla_server.py` (needs [LeRobot](https://github.com/huggingface/lerobot), tested with `0.6.1`) or an HTTP `POST /act` server; pass `--option allow_mobile_base=true` to forward base/torso/mode actions (opt-in, not verified by CPU CI) |
+| `simpler` | [SimplerEnv](https://github.com/simpler-env/SimplerEnv) (`ManiSkill2_real2sim`, `allenzren` fork), `sapien` (SAPIEN 2) | `XHARNESS_POLICY_URL` | Serve $\pi_0$ (INT-ACT Bridge / open-pi-zero Fractal) behind HTTP `POST /act` via `python -m x_harness.benchmarks.simpler.vla_server --callable <module:fn> --port 8000` (or `--policy mock` for wire smoke testing) |
+| `vlabench` | [VLABench](https://github.com/OpenMOSS/VLABench) + assets, `dm_control`, `mujoco` | `VLABENCH_ROOT`, `XHARNESS_POLICY_URL` | Serve $\pi_{0.5}$ or $\pi_0$ for VLABench behind HTTP `POST /act` via `python -m x_harness.benchmarks.vlabench.vla_server --callable <module:fn> --port 8000` (or `--policy mock` for wire smoke testing) |
 | `robodojo` | [RoboDojo](https://robodojo-benchmark.com) + Isaac Sim 5.1 stack | *(external stack)* | Specification only here — integrate `ProgramHost` inside RoboDojo's evaluation stack (see `x_harness/benchmarks/robodojo/env.py`) |
 
-For RoboCasa365 and RoboTwin 2.0, launch the bundled [LeRobot](https://github.com/huggingface/lerobot)-backed HTTP server explicitly with `--port 8000` (the default `--port 0` binds an ephemeral port; pair with `--ready-file` for scripted orchestration):
+For RoboCasa365 and RoboTwin 2.0, launch the bundled [LeRobot](https://github.com/huggingface/lerobot)-backed (`0.6.1`) HTTP server explicitly with `--port 8000` (the default `--port 0` binds an ephemeral port; pair with `--ready-file` for scripted orchestration). For SimplerEnv and VLABench, plug your model inference callable into the minimal stdlib+NumPy reference `vla_server.py` wrapper:
 
 ```bash
 # RoboCasa365 (or swap robocasa -> robotwin for RoboTwin 2.0)
@@ -222,6 +224,10 @@ python -m x_harness.benchmarks.robocasa.vla_server \
   --checkpoint /path/to/pi05_robocasa \
   --tokenizer /path/to/paligemma_tokenizer \
   --port 8000
+
+# SimplerEnv / VLABench reference HTTP wrapper (--policy mock for wire smoke testing)
+python -m x_harness.benchmarks.simpler.vla_server \
+  --callable my_pkg.my_mod:predict --port 8000
 export XHARNESS_POLICY_URL=http://127.0.0.1:8000
 ```
 

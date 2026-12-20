@@ -120,6 +120,8 @@ def _vlm(args):
         vlm_kw = {"effort": getattr(args, "vlm_effort", None)}
         if getattr(args, "vlm_max_tokens", None) is not None:
             vlm_kw["max_tokens"] = args.vlm_max_tokens
+        if getattr(args, "vlm_base_url", None):
+            vlm_kw["base_url"] = args.vlm_base_url
         vlm = make_vlm(args.vlm_provider or "auto", model=args.vlm_model, **vlm_kw)
     return CachedVLM(vlm, args.cache) if getattr(args, "cache", None) else vlm
 
@@ -247,10 +249,15 @@ def cmd_evolve(args):
     if args.initial:
         with open(args.initial, encoding="utf-8") as f:
             initial = f.read()
+    skill_library = None
+    if getattr(args, "skill_library", None):
+        from x_harness.tools.skill_cards import SkillCardLibrary
+        skill_library = SkillCardLibrary(args.skill_library)
     try:
         loop = EvolutionLoop(benchmark, args.task, _vlm(args), seeds=_seeds(args.seeds) if args.seeds else None,
                              rounds=args.rounds, form=args.form or "freeform", out=args.out, start=args.start,
                              gate=SelectionGate(args.max_regressions, ungated=args.ungated),
+                             skill_library=skill_library,
                              effort=getattr(args, "vlm_effort", None),
                              multimodal=not getattr(args, "text_only", False), log=print)
         result = loop.run(initial)
@@ -581,6 +588,8 @@ def build_parser():
                        "XHARNESS_VLM_EFFORT)")
         p.add_argument("--vlm-max-tokens", type=int, help="optional output-token cap (default: provider default or "
                        "XHARNESS_VLM_MAX_TOKENS)")
+        p.add_argument("--vlm-base-url", help="optional VLM API base URL (overrides OPENAI_BASE_URL / "
+                       "OPENROUTER_BASE_URL)")
         p.add_argument("--cache", help="a reply cache file: a repeated request makes no model call")
 
     p = sub.add_parser("run", help="run policy code on training or test seeds")
@@ -611,6 +620,8 @@ def build_parser():
     p.add_argument("--ungated", action="store_true", help="accept every candidate that loads (the ablation)")
     p.add_argument("--text-only", action="store_true",
                    help="disable multimodal observation/video context (Study 2 text-only ablation)")
+    p.add_argument("--skill-library", metavar="JSON",
+                   help="path to a SkillCardLibrary JSON file (reads cross-task cards and saves accepted exports)")
     p.set_defaults(fn=cmd_evolve)
 
     p = sub.add_parser("freeze", help="score a program on training seeds and record it in FROZEN.json")

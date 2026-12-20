@@ -14,6 +14,7 @@
 
 # The whole core runs on numpy: the mock benchmark, the examples, `xharness list / doctor / run / evolve`.
 # Optional extras are in pyproject.toml: pip install -e ".[dev]" for the test suite, ".[ws]" for OpenPI websocket
-# policy servers, ".[yam]" for the Real YAM client, ".[vertex]", ".[perception]". Simulators install separately
-# (xharness doctor says what each benchmark needs).
+# policy servers, ".[yam]" for the Real YAM client, ".[vertex]", ".[perception]", ".[artifacts]" for Hugging Face
+# dataset verification and Parquet scanning. Simulators install separately (xharness doctor says what each benchmark
+# needs).
 numpy>=1.24

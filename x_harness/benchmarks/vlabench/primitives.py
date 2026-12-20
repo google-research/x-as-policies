@@ -188,7 +188,8 @@ def is_grasping(opening):
 
 
 class VLAClient:
-    """Client of the policy server at XHARNESS_POLICY_URL: POST /act {"images", "state", "task"} -> {"actions"}."""
+    """Client of the policy server at XHARNESS_POLICY_URL: POST /act {"images", "state", "task"} -> {"actions"}.
+    See ``x_harness.benchmarks.vlabench.vla_server`` for a minimal reference HTTP server wrapper."""
 
     def __init__(self, url=None):
         from x_harness.core.errors import InfrastructureError

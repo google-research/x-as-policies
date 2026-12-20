@@ -20,8 +20,9 @@ xh.make_benchmark("libero", policy="ws://gpu-node:8000")    # simulator server U
 ### The paper's checkpoints
 
 `xh.POLICY_CATALOG` lists the 15 public checkpoints the paper used, as data: name, family, the benchmarks it runs
-on, its role. **None ships here**, and neither does inference code: serve a checkpoint with its own repository and
-point `XHARNESS_POLICY_URL` at the server.
+on, its role, and `source` (verified public Hugging Face / GitHub URLs for 13 checkpoints; left blank for
+`pi05_robodojo` and `dm05` where no verified public URL is recorded). **None ships here**, and neither does
+inference code: serve a checkpoint with its own repository and point `XHARNESS_POLICY_URL` at the server.
 
 | Checkpoint | Benchmarks |
 |---|---|
@@ -44,34 +45,44 @@ point `XHARNESS_POLICY_URL` at the server.
 
 Every transport fault raises `InfrastructureError`. A wrong checkpoint behind the right address is the failure to guard against:
 
-- **RoboMME WebSocket handshake (`x_harness/benchmarks/robomme/primitives.py`):** On connect, `VLAClient` verifies the server's initial metadata dict before sending any action and raises `InfrastructureError` unless `policy_type == "mme_vla_suite"`, `symbolic_subgoals is True`, `streaming_history_buffer is False`, `seeded_reset is True`, `numerics` matches `expected_numerics(os.environ.get("XHARNESS_XLA_AUTOTUNE"))` (`"unpinned"` when unset), and `checkpoint` ends in `symbolic-grounded-subgoal/79999`, then resets the policy with seed `7`.
-- **RoboCasa365 & RoboTwin 2.0 HTTP servers (`vla_server.py`):** Both packages ship a [LeRobot](https://github.com/huggingface/lerobot)-backed `POST /act` server (`python -m x_harness.benchmarks.{robocasa,robotwin}.vla_server --checkpoint <ckpt> --tokenizer <tok> --port 8000`; default `--port 0` binds an ephemeral port, optional `--ready-file <path>` writes `{port, pid}`).
-- **Per-benchmark request schemas:** Documented at the top of each benchmark's `primitives.py` (and `simpler/vla.py` for SimplerEnv's `{"task", "eef_pos", "image"}` payload).
+- **RoboMME WebSocket handshake (`x_harness/benchmarks/robomme/primitives.py`):** On connect, `VLAClient` verifies the server's initial metadata dict before sending any action and raises `InfrastructureError` unless `policy_type == "mme_vla_suite"`, `symbolic_subgoals is True`, `streaming_history_buffer is False`, `seeded_reset is True`, `numerics` matches `expected_numerics(os.environ.get("XHARNESS_XLA_AUTOTUNE"))` (`"unpinned"` when unset), and `checkpoint` ends in `symbolic-grounded-subgoal/79999`, then resets the policy with seed `7`. To connect a custom RoboMME VLA checkpoint, pass `strict=False` or set `XHARNESS_ROBOMME_ALLOW_ANY_SERVER=1`.
+- **RoboCasa365 & RoboTwin 2.0 HTTP servers (`vla_server.py`):** Both packages ship a [LeRobot](https://github.com/huggingface/lerobot)-backed (tested with `0.6.1`) `POST /act` server (`python -m x_harness.benchmarks.{robocasa,robotwin}.vla_server --checkpoint <ckpt> --tokenizer <tok> --port 8000`; default `--port 0` binds an ephemeral port, optional `--ready-file <path>` writes `{port, pid}`).
+- **SimplerEnv & VLABench reference HTTP servers (`vla_server.py`):** Both packages ship minimal stdlib + NumPy `POST /act` server wrappers (`python -m x_harness.benchmarks.{simpler,vlabench}.vla_server --callable <module:fn> --port 8000`, or `--policy mock` for wire smoke testing) matching the exact schemas expected by `simpler/vla.py` (`{"task", "eef_pos", "image"}`) and `vlabench/primitives.py` (`{"task", "state", "images"}`).
 
 ## Models (`x_harness/harness/vlm.py`)
 
 ```python
-# Provider: "openai", "anthropic", "gemini", "vertex", "local", or "auto"
+# Provider: "openai", "openrouter", "local", "anthropic", "gemini", "vertex", or "auto"
 vlm = xh.make_vlm("anthropic", model="<model id>")
 reply = vlm.generate(["Describe the scene.", image], system="...", effort="high")
-reply.text, reply.input_tokens, reply.output_tokens
+reply.text, reply.input_tokens, reply.output_tokens, reply.thinking_tokens
 ```
 
 | Provider | Endpoint | Configuration |
 |---|---|---|
 | `openai` | OpenAI Responses API | `OPENAI_API_KEY`, `OPENAI_BASE_URL` |
-| `local` | any OpenAI-compatible chat server (vLLM, SGLang, Ollama) | `OPENAI_BASE_URL` (default `http://127.0.0.1:8000/v1`) |
+| `openrouter` | OpenRouter Chat Completions API (preserves `openai/` prefixes) | `OPENROUTER_API_KEY` (or `OPENAI_API_KEY`), `OPENROUTER_BASE_URL` (default `https://openrouter.ai/api/v1`) |
+| `local` | any OpenAI-compatible chat server (vLLM, SGLang, Ollama) | `OPENAI_BASE_URL` (default `http://127.0.0.1:8080/v1`, avoiding policy port `8000`) |
 | `anthropic` | Anthropic Messages API | `ANTHROPIC_API_KEY` |
 | `gemini` | Gemini API | `GEMINI_API_KEY` |
 | `vertex` | Gemini on Vertex AI | `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION`, the `vertex` extra |
 
-No model id is built in: pass `model=` or set `XHARNESS_VLM_MODEL`. Set a default reasoning/thinking effort with
-`effort=` (CLI `--vlm-effort`, or `XHARNESS_VLM_EFFORT`: `low` / `medium` / `high`; OpenAI also accepts `none`,
-`xhigh`, `max`). `PAPER_VLMS` lists the paper's models by name. The clients use the standard library's HTTP only.
+No model id is built in: pass `model=` or set `XHARNESS_VLM_MODEL`. When `provider="auto"` and `OPENAI_BASE_URL` points
+to a non-`api.openai.com` host, OpenAI model IDs route automatically to `openrouter` (for `openrouter.ai`) or `local`
+(`/chat/completions`). Set a default reasoning/thinking effort with `effort=` (CLI `--vlm-effort`, or
+`XHARNESS_VLM_EFFORT`: `low` / `medium` / `high`; OpenAI also accepts `none`, `xhigh`, `max`). Output-token limits
+default to provider defaults (omitted on OpenAI/OpenRouter/local/Gemini; `8192` on Anthropic); override with
+`max_tokens=` (CLI `--vlm-max-tokens`, or `XHARNESS_VLM_MAX_TOKENS`) and override the API endpoint with `--vlm-base-url`.
+`PAPER_VLMS` lists the paper's models by name. The clients use standard-library HTTP with persistent keep-alive
+connection pooling (falling back to `urllib` whenever proxy env vars are set) and need zero extra packages except
+`vertex` (and `artifacts` for Hugging Face Hub / Parquet scripts).
 
-- `xh.CachedVLM(vlm, "replies.jsonl")` stores every reply under a hash of its request; a repeated request makes no
-  call. Use it for evolution.
+- `xh.CachedVLM(vlm, "replies.jsonl")` stores every reply (including `thinking_tokens`) under a hash of its request; a
+  repeated request makes no call. Use it for evolution.
 - `xh.ScriptedVLM([...])` answers from a script: the stand-in for a model in the tests and examples.
+- `EvolutionLoop(..., multimodal=True)` sends initial camera observations, scene graph, demo video (when present), and
+  sampled failed-episode frames by default; pass `--text-only` to `xharness evolve` for the text-only ablation (T2), and
+  `--skill-library <path.json>` to read/write cross-task `SkillCardLibrary` exports.
 
 ## Tools
 
@@ -137,25 +148,32 @@ paragraph of its docstring, in the prompt (`vision.describe()`). Built in: `worl
 
 `active_geometry` (rays, triangulation, viewpoints, spiral insertion, hinge arcs), `obb` (oriented box of an
 object from mask and depth), `inhand_geometry` (pose of a held object, handover, intercept), `micro_search`
-(repairing a move that did not arrive). The pure functions are tested by their self-tests. The closed-loop helpers
-are generators over a small robot-handle protocol stated in `geometry/__init__.py`; the package ships no handle.
+(repairing a move that did not arrive). **How these are exposed:** the built-in tools in `x_harness/tools/toolbox.py`
+(`world_to_pixel`, `pixel_to_world`, `color_blob_3d`, `table_height`, `triangulate_pixels`, `object_obb_3d`,
+`arc_waypoints`, `probe_offsets`) are automatically registered on `vision.<tool>(...)` and surfaced in
+`vision.describe()`, whereas the modules under `x_harness/tools/geometry/` are standalone Python libraries — they are
+not auto-registered on `vision` and cannot be imported directly inside `ProgramHost` unless you expose specific helpers
+via `@register_tool` or a `BankedHost` tool bank. The pure functions are verified by their self-tests; the closed-loop
+helpers are generators over a small robot-handle protocol stated in `geometry/__init__.py` (the package ships no handle).
 
 ### Skill cards (`x_harness/tools/skill_cards.py`)
 
 An accepted program may export helper functions (`EXPORT_SKILLS`) and a short lesson (`SKILL_NOTE`). A
-`SkillCardLibrary` stores them with training evidence and shows a task the cards that *other* tasks contributed.
-Cards are shown to the model as text, never imported.
+`SkillCardLibrary` stores them with training evidence and shows a task the cards that *other* tasks contributed
+(pass `--skill-library <path.json>` to `xharness evolve`). Cards are shown to the model as text, never imported.
 
 ### Reference implementations
 
 > [!NOTE]
 > The two modules below are clean standalone **reference implementations** aligned with the report's methodology and
-> verified on synthetic data. They are not the exact experiment scripts that produced the paper's numbers.
+> verified on synthetic data. They are not auto-registered on `vision` and are not the exact experiment scripts that
+> produced the paper's numbers.
 
-- `x_harness/tools/metric_depth.py`: metric depth for a camera without a depth sensor. A monocular model gives
-  inverse depth up to scale and shift; `1/Z = a d + b` is fitted (RANSAC, then Huber-reweighted least squares) to
-  anchors from a table plane, known robot points, and two-view triangulation (rays within 3 cm; or a search along
-  the ray with patch correlation of at least 0.7).
+- `x_harness/tools/metric_depth.py`: standalone reference metric-depth calibrator for a camera without a depth sensor
+  (importable from host/tool code or wrapped via `@register_tool`; not exposed on `vision` by default). A monocular
+  model gives inverse depth up to scale and shift; `1/Z = a d + b` is fitted (RANSAC, then Huber-reweighted least
+  squares) to anchors from a table plane, known robot points, and two-view triangulation (rays within 3 cm; or a search
+  along the ray with patch correlation of at least 0.7).
 - `x_harness/tools/tool_bank.py`: a four-hook tool bank around frozen policy code (episode initialization,
   detection refinement, action expansion, per-step hook). `BankedHost(host, bank)` has the host's interface, so
   the runner and the evolution loop take it unchanged.

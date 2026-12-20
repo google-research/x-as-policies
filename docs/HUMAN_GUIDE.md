@@ -103,17 +103,17 @@ Watch the 4-part selection gate in action across four candidate revisions:
 2. Its diff and regression report are fed back into the next round.
 3. A candidate that raises training successes with **≤ 2** regressions is **accepted**.
 
-To run real evolution with any cloud or local OpenAI-compatible VLM:
+To run real evolution with any cloud (OpenAI, Anthropic, Gemini, OpenRouter) or local OpenAI-compatible VLM (default local port `8080`, avoiding policy port `8000`):
 
 ```bash
-# Or OPENAI_API_KEY, GEMINI_API_KEY, or OPENAI_BASE_URL for local vLLM
+# Or OPENAI_API_KEY, OPENROUTER_API_KEY, GEMINI_API_KEY, or OPENAI_BASE_URL=http://127.0.0.1:8080/v1
 export ANTHROPIC_API_KEY=...
 xharness evolve --benchmark mock --task pick_cube \
-  --vlm-model <model-id> --vlm-effort high --cache replies.jsonl \
-  --out programs/mock/pick_cube/<model>.py
+  --vlm-model <model-id> --vlm-effort high --vlm-max-tokens 8192 \
+  --cache replies.jsonl --out programs/mock/pick_cube/<model>.py
 ```
 
-`--cache replies.jsonl` hashes every prompt and caches replies locally, making interrupted runs free to resume.
+By default, `xharness evolve` attaches initial camera observations, scene graph, demo video (if present), and sampled failed-episode frames (pass `--text-only` for the T2 text-only ablation, or `--skill-library skills.json` to share accepted helpers across tasks). `--cache replies.jsonl` hashes every prompt and caches replies locally, making interrupted runs free to resume.
 
 ---
 

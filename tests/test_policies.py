@@ -28,6 +28,11 @@ def test_catalog_lists_the_fifteen_checkpoints_of_the_paper_as_data():
     assert {p.key for p in list_policies("robodojo")} == {"pi05_robodojo", "dm05", "wall_oss_lite", "awomo_05i"}
     assert list_policies("maniskill") == []                                    # no public language-conditioned VLA
     assert all("Not shipped" in p.note for p in POLICY_CATALOG)
+    assert all(isinstance(p.source, str) for p in POLICY_CATALOG)
+    assert get_policy_spec("pi05_robocasa").source.startswith("https://huggingface.co/")
+    assert get_policy_spec("pi05_libero").source.startswith("https://github.com/")
+    assert get_policy_spec("pi05_robodojo").source == "" and get_policy_spec("dm05").source == ""
+    assert sum(p.source.startswith("https://") for p in POLICY_CATALOG) == 13
     assert get_policy_spec("pi0").benchmarks == ("simpler", "vlabench")
     with pytest.raises(KeyError, match="no checkpoint 'pi9'"):
         get_policy_spec("pi9")

@@ -45,29 +45,40 @@ class PolicySpec:
     role: str                   # what it is used for there
     transport: str = "any"      # "openpi-websocket", "http", or "any": the protocol its server is expected to speak
     note: str = BRING_YOUR_OWN
+    source: str = ""            # verified public repository / Hugging Face URL, or "" when external/unspecified
 
 
 POLICY_CATALOG = (
     PolicySpec("mme_vla_memory", "MME-VLA, memory (frame sampling)", "MME-VLA", ("robomme",), "VLA alone",
-               "openpi-websocket"),
-    PolicySpec("pi05_robomme", "pi0.5 RoboMME baseline", "pi0.5", ("robomme",), "reference", "openpi-websocket"),
+               "openpi-websocket", source="https://huggingface.co/Yinpei/perceptual-framesamp-modul"),
+    PolicySpec("pi05_robomme", "pi0.5 RoboMME baseline", "pi0.5", ("robomme",), "reference", "openpi-websocket",
+               source="https://huggingface.co/Yinpei/pi05_baseline"),
     PolicySpec("mme_vla_marked", "MME-VLA, target-marked sub-goal", "MME-VLA", ("robomme",), "base policy of the harness",
-               "openpi-websocket"),
+               "openpi-websocket", source="https://huggingface.co/Yinpei/mme_vla_suite"),
     PolicySpec("mme_vla_language", "MME-VLA, language-only sub-goal", "MME-VLA", ("robomme",),
-               "action-level study", "openpi-websocket"),
-    PolicySpec("pi05_libero", "pi0.5 LIBERO", "pi0.5", ("libero",), "LIBERO and LIBERO-PRO", "openpi-websocket"),
-    PolicySpec("pi05_robocasa", "pi0.5 RoboCasa", "pi0.5", ("robocasa",), "RoboCasa365"),
-    PolicySpec("pi05_robotwin", "pi0.5 RoboTwin", "pi0.5", ("robotwin",), "RoboTwin 2.0"),
+               "action-level study", "openpi-websocket", source="https://huggingface.co/Yinpei/mme_vla_suite"),
+    PolicySpec("pi05_libero", "pi0.5 LIBERO", "pi0.5", ("libero",), "LIBERO and LIBERO-PRO", "openpi-websocket",
+               source="https://github.com/Physical-Intelligence/openpi"),
+    PolicySpec("pi05_robocasa", "pi0.5 RoboCasa", "pi0.5", ("robocasa",), "RoboCasa365", "http",
+               source="https://huggingface.co/lerobot/pi05_robocasa"),
+    PolicySpec("pi05_robotwin", "pi0.5 RoboTwin", "pi0.5", ("robotwin",), "RoboTwin 2.0", "http",
+               source="https://huggingface.co/SidneyXie/pi05_robotwin"),
     PolicySpec("pi05_robodojo", "pi0.5 RoboDojo", "pi0.5", ("robodojo",), "RoboDojo"),
-    PolicySpec("pi05_vlabench", "pi0.5 VLABench", "pi0.5", ("vlabench",), "VLABench"),
-    PolicySpec("pi0", "pi0", "pi0", ("simpler", "vlabench"), "SimplerEnv and VLABench (three public fine-tunes, "
-               "counted as one model)"),
-    PolicySpec("rldx1", "RLDX-1", "RLDX", ("robocasa",), "RoboCasa365"),
-    PolicySpec("xr1", "Xiaomi-Robotics-1 (XR-1)", "XR", ("robocasa",), "RoboCasa365"),
+    PolicySpec("pi05_vlabench", "pi0.5 VLABench", "pi0.5", ("vlabench",), "VLABench", "http",
+               source="https://huggingface.co/VLABench/pi05-primitive-10task"),
+    PolicySpec("pi0", "pi0", "pi0", ("simpler", "vlabench"),
+               "SimplerEnv (INT-ACT Bridge, open-pi-zero Fractal) and VLABench (VLABench/pi0-primitive-10task)",
+               "http", source="https://huggingface.co/juexzz/INTACT-pi0-finetune-bridge"),
+    PolicySpec("rldx1", "RLDX-1", "RLDX", ("robocasa",), "RoboCasa365", "http",
+               source="https://huggingface.co/RLWRLD/RLDX-1-FT-RC365"),
+    PolicySpec("xr1", "Xiaomi-Robotics-1 (XR-1)", "XR", ("robocasa",), "RoboCasa365", "http",
+               source="https://huggingface.co/XiaomiRobotics/Xiaomi-Robotics-1-RoboCasa365"),
     PolicySpec("dm05", "DM0.5", "DM", ("robodojo",), "RoboDojo"),
-    PolicySpec("wall_oss_lite", "WALL-OSS-1.0-lite", "WALL-OSS", ("robodojo",), "RoboDojo, stronger-policy rows"),
-    PolicySpec("awomo_05i", "Awomo-0.5I", "Awomo", ("robocasa", "robodojo"), "RoboCasa365 and RoboDojo, "
-               "stronger-policy rows (official weights for each)"),
+    PolicySpec("wall_oss_lite", "WALL-OSS-1.0-lite", "WALL-OSS", ("robodojo",), "RoboDojo, stronger-policy rows",
+               source="https://huggingface.co/x-square-robot/WALL-OSS-1.0-lite-robodojo"),
+    PolicySpec("awomo_05i", "Awomo-0.5I", "Awomo", ("robocasa", "robodojo"),
+               "RoboCasa365 (Auwomo/Awomo-0.5I-RoboCasa365) and RoboDojo (Auwomo/Awomo-0.5I-Robodojo), "
+               "stronger-policy rows", source="https://huggingface.co/Auwomo/Awomo-0.5I-RoboCasa365"),
 )
 
 

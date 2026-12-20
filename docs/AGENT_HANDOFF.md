@@ -103,15 +103,15 @@ See [programs/README.md](../programs/README.md). Read with `evolution.load_froze
 | export browser HTML replay | `x_harness.export_replay(episodes, path, benchmark=, task=)` or `xharness run ... --replay out.html` |
 | load and audit a program | `x_harness.ProgramHost(source, form=)`; `audit_source(source)` for the problems only |
 | get the model's prompt | `x_harness.harness.context.build_context(benchmark, task, form=)` |
-| call a model | `x_harness.make_vlm(provider, model=, effort=)`; `.generate(contents, system=, effort=)` -> `.text` |
+| call a model | `x_harness.make_vlm(provider, model=, effort=, max_tokens=, base_url=)`; providers: `openai`, `openrouter`, `local` (default `:8080/v1`), `anthropic`, `gemini`, `vertex`, `auto`; `.generate(...)` -> `.text`, `.thinking_tokens` |
 | script a model in a test | `x_harness.ScriptedVLM([reply, ...])` or `ScriptedVLM(lambda contents, system: reply)` |
-| evolve | `x_harness.EvolutionLoop(benchmark, task, vlm, rounds=, out=, effort=, skill_library=).run()` |
-| rescue | `x_harness.Rescue(vlm, mode=, thresholds=, effort=)` passed to `run_episode` |
+| evolve | `x_harness.EvolutionLoop(benchmark, task, vlm, rounds=, out=, effort=, multimodal=True, skill_library=).run()` (CLI: `--text-only`, `--skill-library`, `--vlm-max-tokens`) |
+| rescue | `x_harness.Rescue(vlm, mode=, thresholds=, effort=, vision=)` passed to `run_episode` (CLI: `--rescue-max-turns`, `--rescue-episode-s`) |
 | register a tool | `@x_harness.register_tool(category=)` |
 | register a benchmark | `x_harness.register_benchmark(name, factory, spec)` |
 | compare two arms statistically | `x_harness.core.stats.paired_table`, `pair_stats`, `holm` |
-| verify released rollout logs | `python scripts/verify_released_logs.py --local-dir ./x-as-policies --check-integrity --summary` |
-| replay or dry-run a released policy | `python scripts/replay_released_policy.py --local-dir ./x-as-policies --program-id <id> --dry-run` |
+| verify released rollout logs | `python scripts/verify_released_logs.py --local-dir ./x-as-policies --check-integrity --summary --verify-tables` |
+| replay or dry-run a released policy | `python scripts/replay_released_policy.py --local-dir ./x-as-policies --list --role evolved_final --runnable-only --audit` / `--program-id <id> --dry-run` (live `--exec-tier offline\|semi_online`) |
 | start localhost 3D perception server | `python scripts/serve_perception.py --port 8765 --depth` (or `xharness serve-perception`) |
 
 ## 3. Playbooks
@@ -130,7 +130,7 @@ Each ends with the same check: `pytest -q` passes and `git status` shows only th
 6. Register it in `x_harness/benchmarks/__init__.py` (`BUILT_IN`), or call `register_benchmark` from your code.
 7. Tests: a contract test (accepted and refused actions), and an episode test if it runs on a CPU. Add the name
    to the lists in `tests/test_benchmarks.py` and `tests/test_import_hygiene.py` that it belongs to.
-8. `python scripts/render_tables.py --write` updates the README's benchmark table.
+8. `python scripts/render_tables.py --write` updates the rendered tables in `README.md`, `docs/benchmarks.md`, and `docs/results.md`.
 
 ### 3.2 Add a policy server
 

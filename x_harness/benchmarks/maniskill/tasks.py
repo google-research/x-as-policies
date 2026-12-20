@@ -20,7 +20,7 @@ actors: phrase -> env attribute of the sim actor it names; only perception smoke
 it, never policy code.
 """
 
-TRAIN_SEEDS = DEV_SEEDS = (1000, 1001, 1002, 1003, 1004)
+TRAIN_SEEDS = DEV_SEEDS = tuple(range(1000, 1010))
 TEST_SEEDS = tuple(range(20))
 
 TASKS = {

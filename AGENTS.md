@@ -22,9 +22,9 @@ xharness run --program programs/mock/pick_cube/reference.py \
   --replay replay.html
 python examples/01_quickstart.py
 python scripts/verify_released_logs.py --local-dir ./x-as-policies \
-  --check-integrity --summary
+  --check-integrity --summary --verify-tables
 python scripts/replay_released_policy.py --local-dir ./x-as-policies \
-  --list --benchmark libero --runnable-only
+  --list --benchmark libero --role evolved_final --runnable-only --audit
 python scripts/render_tables.py --check  # tables vs results/paper_tables.json
 ```
 
@@ -55,7 +55,7 @@ Run the whole suite before you call a change done. Tests in other files scan the
 | `x_harness/benchmarks/sim.py` | the adapter over the simulator packages |
 | `x_harness/benchmarks/<name>/` | `tasks.py`, `contract.py`, and per benchmark `env.py`, `primitives.py`, `perception.py`, `facts.py` |
 | `x_harness/benchmarks/real_yam/` | real-robot client: `wire.py`, `env.py`, `runtime.py`, `run.py`, `profiles.py` |
-| `x_harness/core/` | `errors.py`, `split_guard.py`, `stats.py` |
+| `x_harness/core/` | `collections.py`, `errors.py`, `split_guard.py`, `stats.py` |
 | `x_harness/cli.py` | the `xharness` command (`list`, `doctor`, `wizard`, `run`, `evolve`, `freeze`, `serve-policy`, `serve-perception`) |
 | `.agents/skills/xharness-quickstart/SKILL.md` | standard coding-agent onboarding skill |
 | `scripts/verify_released_logs.py`, `scripts/replay_released_policy.py` | offline verifier and policy replay CLI for Hugging Face dataset `yuxianglai117/x-as-policies` |

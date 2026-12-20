@@ -58,14 +58,17 @@ VLA_CHECKPOINT_TAIL = ("symbolic-grounded-subgoal", "79999")
 # A recorded set of XLA autotune results the server must have loaded (x_harness.policies.transports); when the
 # variable is unset the server must report "unpinned".
 NUMERICS_ENV = "XHARNESS_XLA_AUTOTUNE"
+ALLOW_ANY_SERVER_ENV = "XHARNESS_ROBOMME_ALLOW_ANY_SERVER"
 
 
 class VLAClient:
-    """Websocket client (OpenPIWebSocketTransport) of the server at XHARNESS_POLICY_URL: checks the server's metadata
-    against the expected MME-VLA checkpoint (checkpoint, policy type, symbolic sub-goals, no history buffer, the pinned
-    XLA numerics) and resets the connection's policy seed. act(element) -> (N, 8) float32 rows, N >= 1."""
+    """Websocket client (OpenPIWebSocketTransport) of the server at XHARNESS_POLICY_URL: by default checks the
+    server's metadata against the expected MME-VLA checkpoint (checkpoint, policy type, symbolic sub-goals, no
+    history buffer, the pinned XLA numerics) and resets the connection's policy seed. Pass strict=False or set
+    XHARNESS_ROBOMME_ALLOW_ANY_SERVER=1 to plug in a custom RoboMME policy server. act(element) -> (N, 8) float32
+    rows, N >= 1."""
 
-    def __init__(self, url=None):
+    def __init__(self, url=None, *, strict=None):
         from x_harness.core.errors import InfrastructureError
         from x_harness.policies.transports import OpenPIWebSocketTransport, expected_numerics, ws_url_target
         self.InfrastructureError = InfrastructureError
@@ -75,16 +78,22 @@ class VLAClient:
         ws_url, _, _ = ws_url_target(self.url)
         self.transport = OpenPIWebSocketTransport(ws_url, timeout=VLA_TIMEOUT_S)
         meta = self.metadata = self.transport.metadata
-        checkpoint = Path(str(meta.get("checkpoint", "")))
-        expected = {"policy_type": VLA_POLICY_TYPE, "symbolic_subgoals": True, "streaming_history_buffer": False,
-                    "seeded_reset": True, "numerics": expected_numerics(os.environ.get(NUMERICS_ENV))}
-        bad = {k: meta.get(k) for k, v in expected.items() if meta.get(k) != v}
-        if (checkpoint.parent.name, checkpoint.name) != VLA_CHECKPOINT_TAIL:
-            bad["checkpoint"] = str(checkpoint)
-        if bad:
-            self.close()
-            raise InfrastructureError(f"VLA server {self.url} is not the expected MME-VLA sub-goal checkpoint: {bad}")
-        self.transport.reset(POLICY_SEED)
+        use_strict = (not bool(os.environ.get(ALLOW_ANY_SERVER_ENV))) if strict is None else bool(strict)
+        if use_strict:
+            checkpoint = Path(str(meta.get("checkpoint", "")))
+            expected = {"policy_type": VLA_POLICY_TYPE, "symbolic_subgoals": True, "streaming_history_buffer": False,
+                        "seeded_reset": True, "numerics": expected_numerics(os.environ.get(NUMERICS_ENV))}
+            bad = {k: meta.get(k) for k, v in expected.items() if meta.get(k) != v}
+            if (checkpoint.parent.name, checkpoint.name) != VLA_CHECKPOINT_TAIL:
+                bad["checkpoint"] = str(checkpoint)
+            if bad:
+                self.close()
+                raise InfrastructureError(
+                    f"VLA server {self.url} is not the expected MME-VLA sub-goal checkpoint: {bad} "
+                    f"(set {ALLOW_ANY_SERVER_ENV}=1 or strict=False for a custom checkpoint)")
+            self.transport.reset(POLICY_SEED)
+        elif meta.get("seeded_reset"):
+            self.transport.reset(POLICY_SEED)
         self.calls, self.seconds = 0, 0.0
 
     def act(self, element):
