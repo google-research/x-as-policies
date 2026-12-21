@@ -22,7 +22,6 @@ Defaults to runnable shipped adapters (`--runnable-only` on by default, skipping
 ambient `XHARNESS_PERCEPTION_URL` never alters exported examples, and LIBERO contexts preserve `condition`.
 """
 import argparse
-import os
 import sys
 from collections import Counter
 from pathlib import Path

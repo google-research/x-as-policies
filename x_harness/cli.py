@@ -554,10 +554,10 @@ def cmd_wizard(args):
 def cmd_monitor(args):
     from x_harness.harness import monitor
     token = args.token or os.environ.get(monitor.TOKEN_ENV) or None
-    print(f"xharness monitor scanning {os.path.abspath(args.root_dir)} on http://{args.host}:{args.port}", flush=True)
     monitor.serve(
         args.root_dir, host=args.host, port=args.port, token=token,
         ready_file=args.ready_file, open_browser=bool(args.open),
+        on_ready=lambda h, p, r: print(f"xharness monitor scanning {r} on http://{h}:{p}", flush=True),
     )
     return 0
 
@@ -568,8 +568,10 @@ def cmd_serve_mcp(args):
         mcp.serve_stdio()
         return 0
     token = args.token or os.environ.get(mcp.TOKEN_ENV) or None
-    print(f"xharness MCP server on http://{args.host}:{args.port}/mcp (GET /health)", file=sys.stderr, flush=True)
-    mcp.serve_http(host=args.host, port=args.port, token=token, ready_file=args.ready_file)
+    mcp.serve_http(
+        host=args.host, port=args.port, token=token, ready_file=args.ready_file,
+        on_ready=lambda h, p: print(f"xharness MCP server on http://{h}:{p}/mcp (GET /health)", file=sys.stderr, flush=True),
+    )
     return 0
 
 
@@ -694,7 +696,7 @@ def build_parser():
     p.add_argument("--port", type=int, default=8770)
     p.add_argument("--token", default=None, help="bearer token (required for non-loopback --host; or set "
                    "XHARNESS_MONITOR_TOKEN)")
-    p.add_argument("--ready-file", default=None, help="write {host, port, pid, root, token} JSON when bound")
+    p.add_argument("--ready-file", default=None, help="write {host, port, pid, root, token (bool)} JSON when bound")
     p.add_argument("--open", action="store_true", help="open the monitor URL in the default browser")
     p.set_defaults(fn=cmd_monitor)
 
@@ -704,7 +706,7 @@ def build_parser():
     p.add_argument("--port", type=int, default=8780)
     p.add_argument("--token", default=None, help="bearer token (required for non-loopback --host; or set "
                    "XHARNESS_MCP_TOKEN)")
-    p.add_argument("--ready-file", default=None, help="write {host, port, pid, token} JSON when HTTP port is bound")
+    p.add_argument("--ready-file", default=None, help="write {host, port, pid, token (bool)} JSON when HTTP port is bound")
     p.set_defaults(fn=cmd_serve_mcp)
 
     p = sub.add_parser("serve-policy", help="serve a Python policy over HTTP (POST /act)")

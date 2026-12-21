@@ -54,6 +54,15 @@ def test_sft_writer_enforces_split_discipline_and_image_omission(tmp_path):
     assert row["schema"] == SCHEMA and row["split"] == "test"
     assert IMAGE_OMITTED in row["messages"][1]["content"]
 
+    # JPEG image parts preserve their MIME type (not hardcoded image/png)
+    p_jpg = tmp_path / "sft_jpg.jsonl"
+    SFTWriter(p_jpg, include_images=True).record_turn(
+        "rescue", system="sys", user_parts=["look", {"jpeg": b"\xff\xd8\xff"}], assistant_text="ok", split="train",
+    )
+    jpg_row = json.loads(p_jpg.read_text(encoding="utf-8").splitlines()[0])
+    img_blocks = [b for b in jpg_row["messages"][1]["content"] if b.get("type") == "image_url"]
+    assert len(img_blocks) == 1 and img_blocks[0]["image_url"]["url"].startswith("data:image/jpeg;base64,")
+
 
 def test_evolution_and_rescue_export_sft_and_cli_blocks_test_export(tmp_path, capsys):
     bench = make_benchmark("mock")

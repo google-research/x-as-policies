@@ -18,7 +18,7 @@
 &nbsp;
 [![License](https://img.shields.io/badge/License-Apache_2.0-475569?style=for-the-badge)](LICENSE)
 &nbsp;
-[![Python](https://img.shields.io/badge/Python-3.10–3.13-3776AB?style=for-the-badge&logo=python&logoColor=white)](pyproject.toml)
+[![Python](https://img.shields.io/badge/Python-3.10%E2%80%933.13-3776AB?style=for-the-badge&logo=python&logoColor=white)](pyproject.toml)
 
 <sub>🚀 [Quickstart](#-quickstart) · 🤗 [Released Logs & Policies](#-2-verify--replay-released-policies-and-logs) · 🧩 [Architecture](#-architecture--program-contract) · 📚 [Documentation](#-documentation) · 🇨🇳 [中文指南](docs/QUICKSTART.zh-CN.md) · 📝 [Citation](#-citation)</sub>
 
@@ -51,8 +51,8 @@
 ```bash
 # Option A: 1-line install from GitHub + generate & run a starter program on CPU
 pip install "git+https://github.com/google-research/x-as-policies.git"
-xharness wizard --write-starter starter.py
-xharness run --program starter.py --replay replay.html
+xharness wizard --non-interactive --write-starter starter.py
+xharness run --benchmark mock --task pick_cube --program starter.py --seeds 1000 --replay replay.html
 
 # Option B: clone full repo (includes examples, mock reference programs, scripts & tests)
 git clone https://github.com/google-research/x-as-policies.git && cd x-as-policies

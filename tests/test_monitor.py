@@ -132,7 +132,7 @@ def test_cli_run_out_writes_structured_report_and_monitor_discovers_all_four_kin
     assert evo_rec["status"] == "running" and evo_rec["rate"] == 0.5
 
 
-def test_monitor_http_auth_security_and_fast_sse_shutdown(tmp_path):
+def test_monitor_http_auth_security_and_fast_sse_shutdown(tmp_path, monkeypatch):
     # Non-loopback host without token is refused
     with pytest.raises(ValueError, match="non-loopback"):
         M.serve(tmp_path, host="0.0.0.0", port=0)
@@ -143,6 +143,14 @@ def test_monitor_http_auth_security_and_fast_sse_shutdown(tmp_path):
     export_replay(rep, tmp_path / "demo.html", benchmark="mock", task="pick_cube")
     ready = tmp_path / "ready.json"
     tok = "tok-local-test"
+    parse_calls = []
+    orig_extract = M._extract_replay_meta
+
+    def counted_extract(path):
+        parse_calls.append(path)
+        return orig_extract(path)
+
+    monkeypatch.setattr(M, "_extract_replay_meta", counted_extract)
     srv = M.serve(tmp_path, host="127.0.0.1", port=0, token=tok, ready_file=str(ready), background=True)
     try:
         info = json.loads(ready.read_text(encoding="utf-8"))
@@ -157,12 +165,15 @@ def test_monitor_http_auth_security_and_fast_sse_shutdown(tmp_path):
         st_bad, _ = _get(f"{base}/api/runs", headers={"Authorization": "Bearer wrong"})
         assert st_bad == 401
 
-        # Authorized requests return discovered runs, details, and exact replay HTML
+        # Authorized requests return discovered runs, details, and exact replay HTML; cache avoids re-parsing
         auth = {"Authorization": f"Bearer {tok}"}
         st_ok, body = _get(f"{base}/api/runs", headers=auth)
         assert st_ok == 200
         runs_doc = json.loads(body)
         assert runs_doc["count"] == 1
+        assert len(parse_calls) == 1
+        st_ok2, _ = _get(f"{base}/api/runs", headers=auth)
+        assert st_ok2 == 200 and len(parse_calls) == 1
         rid = runs_doc["runs"][0]["id"]
 
         st_det, det_body = _get(f"{base}/api/run?id={rid}", headers=auth)

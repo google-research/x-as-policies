@@ -31,7 +31,7 @@ import time
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, quote, urlparse
 
 TOKEN_ENV = "XHARNESS_MONITOR_TOKEN"
 PRUNE_DIRS = frozenset({
@@ -224,11 +224,10 @@ def _compact_episodes(raw_eps):
     return out, rescue_triggers
 
 
-def scan_runs(root_dir, *, max_depth=8, max_files=2000):
-    """Discover FROZEN.json, *.rounds.json, run JSON reports, and HTML replays under root_dir."""
-    root = Path(root_dir).resolve()
+def _walk_candidates(root, *, max_depth=8, max_files=2000):
+    """Stat-only walk under resolved root returning (signature, frozen, rounds, json, html) candidate lists."""
     if not root.exists():
-        return {"root": str(root), "signature": "missing", "runs": [], "by_id": {}, "replay_paths": {}}
+        return "missing", [], [], [], []
 
     frozen_files = []
     rounds_files = []
@@ -273,6 +272,25 @@ def scan_runs(root_dir, *, max_depth=8, max_files=2000):
                 html_files.append((resolved, rel, st.st_mtime))
         if seen_files >= max_files:
             break
+
+    signature = hashlib.sha256("\n".join(sig_parts).encode("utf-8")).hexdigest()[:16]
+    return signature, frozen_files, rounds_files, json_files, html_files
+
+
+def _tree_signature(root_dir, *, max_depth=8, max_files=2000):
+    """Lightweight stat-only directory signature (no file body reads or JSON/HTML parsing)."""
+    return _walk_candidates(Path(root_dir).resolve(), max_depth=max_depth, max_files=max_files)[0]
+
+
+def scan_runs(root_dir, *, max_depth=8, max_files=2000):
+    """Discover FROZEN.json, *.rounds.json, run JSON reports, and HTML replays under root_dir."""
+    root = Path(root_dir).resolve()
+    if not root.exists():
+        return {"root": str(root), "signature": "missing", "runs": [], "by_id": {}, "replay_paths": {}}
+
+    signature, frozen_files, rounds_files, json_files, html_files = _walk_candidates(
+        root, max_depth=max_depth, max_files=max_files,
+    )
 
     runs = []
     by_id = {}
@@ -450,7 +468,6 @@ def scan_runs(root_dir, *, max_depth=8, max_files=2000):
         by_id[rid] = detail
 
     runs.sort(key=lambda r: (-float(r.get("mtime") or 0.0), r["rel_path"]))
-    signature = hashlib.sha256("\n".join(sig_parts).encode("utf-8")).hexdigest()[:16]
     return {"root": str(root), "signature": signature, "runs": runs, "by_id": by_id, "replay_paths": replay_paths}
 
 
@@ -654,7 +671,22 @@ class _MonitorServer(ThreadingHTTPServer):
         self.root_dir = Path(root_dir).resolve()
         self.token = token or None
         self.stop_event = threading.Event()
+        self._cache_lock = threading.Lock()
+        self._cache = None
         super().__init__(server_address, handler_cls)
+
+    def signature(self):
+        return _tree_signature(self.root_dir)
+
+    def snapshot(self):
+        sig = self.signature()
+        with self._cache_lock:
+            if self._cache is not None and self._cache[0] == sig:
+                return self._cache[1]
+        snap = scan_runs(self.root_dir)
+        with self._cache_lock:
+            self._cache = (snap["signature"], snap)
+        return snap
 
     def shutdown(self):
         self.stop_event.set()
@@ -704,7 +736,7 @@ class _Handler(BaseHTTPRequestHandler):
             return
 
         if path == "/api/runs":
-            snap = scan_runs(self.server.root_dir)
+            snap = self.server.snapshot()
             self._send_json(200, {
                 "root": snap["root"], "signature": snap["signature"],
                 "count": len(snap["runs"]), "runs": snap["runs"],
@@ -713,7 +745,7 @@ class _Handler(BaseHTTPRequestHandler):
 
         if path == "/api/run":
             rid = (query.get("id") or [""])[0]
-            snap = scan_runs(self.server.root_dir)
+            snap = self.server.snapshot()
             item = snap["by_id"].get(rid)
             if item is None:
                 self._send_json(404, {"error": "run not found"})
@@ -723,10 +755,18 @@ class _Handler(BaseHTTPRequestHandler):
 
         if path.startswith("/replay/"):
             rid = path[len("/replay/"):]
-            snap = scan_runs(self.server.root_dir)
+            snap = self.server.snapshot()
             target = snap["replay_paths"].get(rid)
             if target is None or not target.is_relative_to(self.server.root_dir):
                 self._send_json(404, {"error": "replay not found"})
+                return
+            try:
+                st = target.stat()
+            except OSError:
+                self._send_json(404, {"error": "replay unreadable"})
+                return
+            if st.st_size > MAX_REPLAY_READ_BYTES:
+                self._send_json(413, {"error": "replay exceeds maximum size"})
                 return
             try:
                 raw = target.read_bytes()
@@ -746,7 +786,7 @@ class _Handler(BaseHTTPRequestHandler):
             ticks = 0
             try:
                 while not self.server.stop_event.is_set():
-                    sig = scan_runs(self.server.root_dir)["signature"]
+                    sig = self.server.signature()
                     if sig != last_sig:
                         last_sig = sig
                         msg = f"event: update\ndata: {json.dumps({'signature': sig})}\n\n"
@@ -766,7 +806,7 @@ class _Handler(BaseHTTPRequestHandler):
 
 
 def serve(root_dir=".", *, host="127.0.0.1", port=8770, token=None, ready_file=None, background=False,
-          open_browser=False):
+          open_browser=False, on_ready=None):
     """Start the monitor HTTP server. Non-loopback hosts require a token."""
     if not is_loopback(host) and not token:
         raise ValueError(f"refusing to listen on non-loopback host {host!r} without --token or {TOKEN_ENV}")
@@ -780,8 +820,10 @@ def serve(root_dir=".", *, host="127.0.0.1", port=8770, token=None, ready_file=N
             "host": host, "port": bound_port, "pid": os.getpid(), "root": str(root), "token": bool(token),
         }), encoding="utf-8")
         tmp.replace(ready_file)
+    if on_ready is not None:
+        on_ready(host, bound_port, root)
     if open_browser:
-        url = f"http://{host}:{bound_port}/" + (f"?token={token}" if token else "")
+        url = f"http://{host}:{bound_port}/" + (f"?token={quote(token, safe='')}" if token else "")
         webbrowser.open(url)
     if background:
         t = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.2}, daemon=True)

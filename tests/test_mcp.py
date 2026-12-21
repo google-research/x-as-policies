@@ -12,6 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 """Tests for the zero-dependency stateless MCP JSON-RPC 2.0 server (`xharness serve-mcp`)."""
+import http.client
 import io
 import json
 import urllib.error
@@ -132,6 +133,8 @@ def test_mcp_all_seven_tools_and_safety_boundaries(tmp_path):
         {"benchmark": "mock", "task": "pick_cube", "source": P.pick(), "split": "test"},
         {"benchmark": "mock", "task": "pick_cube", "source": P.pick(), "allow_test": True},
         {"benchmark": "mock", "task": "pick_cube", "source": P.pick(), "options": {"allow_test": True}},
+        {"benchmark": "mock", "task": "pick_cube", "source": P.pick(), "options": {"bogus": 1}},
+        {"benchmark": "mock", "task": "pick_cube", "source": P.pick(), "options": "bad"},
         {"benchmark": "mock", "task": "pick_cube", "source": P.pick(), "seeds": list(range(1000, 1025))},
     ):
         err_t, msg_t = _call_tool("evaluate_program", bad_args)
@@ -154,7 +157,7 @@ def test_mcp_all_seven_tools_and_safety_boundaries(tmp_path):
     assert not err and listed["total"] == 1 and listed["programs"][0]["program_id"] == "p1"
 
 
-def test_mcp_http_auth_health_and_notification_204(tmp_path):
+def test_mcp_http_auth_health_and_notification_204(tmp_path, monkeypatch):
     with pytest.raises(ValueError, match="non-loopback"):
         M.serve_http(host="0.0.0.0", port=0)
 
@@ -182,6 +185,24 @@ def test_mcp_http_auth_health_and_notification_204(tmp_path):
         st_notif, body_notif = _http_post(f"{base}/mcp", {"jsonrpc": "2.0", "method": "notifications/initialized"},
                                           headers=auth)
         assert st_notif == 204 and body_notif == b""
+
+        # Invalid Content-Length returns 400; oversized Content-Length returns 413
+        conn = http.client.HTTPConnection("127.0.0.1", info["port"], timeout=5)
+        try:
+            conn.putrequest("POST", "/mcp")
+            conn.putheader("Authorization", f"Bearer {tok}")
+            conn.putheader("Content-Length", "abc")
+            conn.endheaders()
+            resp = conn.getresponse()
+            assert resp.status == 400
+            resp.read()
+        finally:
+            conn.close()
+
+        monkeypatch.setattr(M, "MAX_BODY_BYTES", 32)
+        st_big, _ = _http_post(f"{base}/mcp", {"jsonrpc": "2.0", "id": 10, "method": "ping", "params": {"pad": "x" * 40}},
+                               headers=auth)
+        assert st_big == 413
     finally:
         srv.shutdown()
         srv.server_close()

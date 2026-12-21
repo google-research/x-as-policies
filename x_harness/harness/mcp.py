@@ -48,6 +48,7 @@ TOKEN_ENV = "XHARNESS_MCP_TOKEN"
 PROTOCOL_VERSION = "2024-11-05"
 MAX_SEEDS = 20
 MAX_LIST_LIMIT = 200
+MAX_BODY_BYTES = 16 * 1024 * 1024
 
 
 TOOL_SPECS = [
@@ -227,7 +228,7 @@ def _tool_audit_program(args):
         raise ValueError("source must be a string")
     form = F.canonical(args.get("form") or "freeform")
     instantiate = bool(args.get("instantiate", False))
-    problems = audit_source(source, methods=None if form != "freeform" else None) if form != "freeform" else audit_source(source)
+    problems = audit_source(source) if form == "freeform" else audit_source(source, methods=None)
     if form != "freeform":
         problems = list(problems) + list(F.form_problems(source, form))
     if problems:
@@ -248,7 +249,10 @@ def _tool_evaluate_program(args):
         raise SplitViolation("evaluate_program only permits split='train' (held-out test evaluation is forbidden over MCP)")
     if args.get("allow_test"):
         raise SplitViolation("allow_test is forbidden over MCP")
-    options = dict(args.get("options") or {})
+    raw_options = args.get("options")
+    if raw_options is not None and not isinstance(raw_options, dict):
+        raise ValueError("options must be an object")
+    options = dict(raw_options or {})
     if "allow_test" in options:
         raise SplitViolation("options.allow_test is forbidden over MCP")
 
@@ -418,8 +422,8 @@ def handle_message(msg, *, redirect_stdout=False):
                     "isError": False,
                 },
             }
-        except (SplitViolation, InfrastructureError, ProgramError, AuditError, KeyError, ValueError, FileNotFoundError,
-                OSError) as exc:
+        except (SplitViolation, InfrastructureError, ProgramError, AuditError, KeyError, TypeError, ValueError,
+                FileNotFoundError, OSError) as exc:
             err = {"error": f"{type(exc).__name__}: {exc}"}
             return {
                 "jsonrpc": "2.0",
@@ -498,7 +502,18 @@ class _MCPHTTPHandler(BaseHTTPRequestHandler):
         if not self._authorized():
             self._send(401, json.dumps({"error": "unauthorized: valid Bearer token required"}))
             return
-        length = int(self.headers.get("Content-Length", 0))
+        raw_len = self.headers.get("Content-Length", "0")
+        try:
+            length = int(raw_len)
+        except (TypeError, ValueError):
+            self._send(400, json.dumps({"error": "invalid Content-Length"}))
+            return
+        if length < 0:
+            self._send(400, json.dumps({"error": "negative Content-Length"}))
+            return
+        if length > MAX_BODY_BYTES:
+            self._send(413, json.dumps({"error": f"request body exceeds {MAX_BODY_BYTES} bytes"}))
+            return
         raw = self.rfile.read(length).decode("utf-8", errors="replace") if length > 0 else ""
         reply = handle_raw_json(raw, redirect_stdout=False)
         if reply is None:
@@ -507,7 +522,7 @@ class _MCPHTTPHandler(BaseHTTPRequestHandler):
         self._send(200, json.dumps(reply, default=str))
 
 
-def serve_http(*, host="127.0.0.1", port=8780, token=None, ready_file=None, background=False):
+def serve_http(*, host="127.0.0.1", port=8780, token=None, ready_file=None, background=False, on_ready=None):
     """Start single-threaded HTTPServer for MCP (POST /mcp, GET /health). Non-loopback hosts require a token."""
     if not is_loopback(host) and not token:
         raise ValueError(f"refusing to listen on non-loopback host {host!r} without --token or {TOKEN_ENV}")
@@ -520,6 +535,8 @@ def serve_http(*, host="127.0.0.1", port=8780, token=None, ready_file=None, back
             "host": host, "port": bound_port, "pid": os.getpid(), "token": bool(token),
         }), encoding="utf-8")
         tmp.replace(ready_file)
+    if on_ready is not None:
+        on_ready(host, bound_port)
     if background:
         import threading
         t = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.2}, daemon=True)

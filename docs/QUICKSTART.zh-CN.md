@@ -11,8 +11,8 @@
 ```bash
 # 方式 A：直接从 GitHub 安装（适合快速试用与生成模板）
 pip install "git+https://github.com/google-research/x-as-policies.git"
-xharness wizard --write-starter starter.py
-xharness run --program starter.py --replay replay.html
+xharness wizard --non-interactive --write-starter starter.py
+xharness run --benchmark mock --task pick_cube --program starter.py --seeds 1000 --replay replay.html
 
 # 方式 B：克隆仓库并可编辑安装（包含全部示例、脚本与测试）
 git clone https://github.com/google-research/x-as-policies.git

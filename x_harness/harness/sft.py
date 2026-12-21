@@ -44,10 +44,11 @@ def format_user_content(parts, *, include_images=True):
                 elif "image" in item:
                     if include_images:
                         has_image = True
+                        mime = item.get("mime") or "image/png"
                         b64 = base64.b64encode(item["image"]).decode("ascii")
                         blocks.append({
                             "type": "image_url",
-                            "image_url": {"url": f"data:image/png;base64,{b64}"},
+                            "image_url": {"url": f"data:{mime};base64,{b64}"},
                         })
                     else:
                         blocks.append({"type": "text", "text": IMAGE_OMITTED})
