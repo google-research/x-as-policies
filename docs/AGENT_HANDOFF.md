@@ -27,6 +27,7 @@ Built by the benchmark's `Episode.observe()`. Common keys:
 | `controls` | the control names this robot accepts |
 | `xyz_bounds` | `[[x0, x1], [y0, y1], [z0, z1]]` of positions in actions |
 | `remaining_steps`, `env_step` | ints |
+| `snapshot_id` | deterministic per-episode observation id (`"s<step>_<seq>"`) stamped by `runner.py` |
 | `demo_frames` | list of uint8 `(H, W, 3)` RGB frames (RoboMME video-demo tasks only) |
 
 Real YAM differs (no depth, no calibration): `images`, `state`, `left`, `right`, `valid_prompts`, `phase_hint`
@@ -100,7 +101,10 @@ See [programs/README.md](../programs/README.md). Read with `evolution.load_froze
 | run guided setup & preflight | `xharness wizard` (or `xharness wizard --non-interactive --json`) |
 | run a program over seeds | `x_harness.evaluate(benchmark, source, task, seeds, split=, tier=, vlm=, trace=)` |
 | run one episode | `x_harness.run_episode(host, episode, vision, rescue=None, trace=None)` |
-| export browser HTML replay | `x_harness.export_replay(episodes, path, benchmark=, task=)` or `xharness run ... --replay out.html` |
+| export browser HTML replay | `x_harness.export_replay(episodes, path, benchmark=, task=)` or `xharness run ... --out report.json --replay out.html` |
+| monitor runs & evolution live | `xharness monitor [root_dir] --port 8770` (`x_harness.harness.monitor.serve`, SSE live refresh, `--token` for non-loopback) |
+| connect coding agents via MCP | `xharness serve-mcp [--transport stdio\|http --port 8780]` (`x_harness.harness.mcp`: 7 stateless tools, train-only eval) |
+| export SFT JSONL trajectories | `x_harness.harness.sft.SFTWriter` (`--export-sft` / `--sft-no-images` on `evolve` & `run`; `scripts/export_hf_sft.py` for HF archive) |
 | load and audit a program | `x_harness.ProgramHost(source, form=)`; `audit_source(source)` for the problems only |
 | get the model's prompt | `x_harness.harness.context.build_context(benchmark, task, form=)` |
 | call a model | `x_harness.make_vlm(provider, model=, effort=, max_tokens=, base_url=)`; providers: `openai`, `openrouter`, `local` (default `:8080/v1`), `anthropic`, `gemini`, `vertex`, `auto`; `.generate(...)` -> `.text`, `.thinking_tokens` |

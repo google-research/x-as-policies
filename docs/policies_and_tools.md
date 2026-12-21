@@ -81,8 +81,15 @@ connection pooling (falling back to `urllib` whenever proxy env vars are set) an
   repeated request makes no call. Use it for evolution.
 - `xh.ScriptedVLM([...])` answers from a script: the stand-in for a model in the tests and examples.
 - `EvolutionLoop(..., multimodal=True)` sends initial camera observations, scene graph, demo video (when present), and
-  sampled failed-episode frames by default; pass `--text-only` to `xharness evolve` for the text-only ablation (T2), and
-  `--skill-library <path.json>` to read/write cross-task `SkillCardLibrary` exports.
+  sampled failed-episode frames by default; pass `--text-only` to `xharness evolve` for the text-only ablation (T2),
+  `--skill-library <path.json>` to read/write cross-task `SkillCardLibrary` exports, and `--export-sft <path.jsonl>`
+  (`--sft-no-images`) to append `x_harness.sft.v1` training trajectories (also supported on `xharness run` for
+  training-split rescue/online runs).
+- `xharness monitor [root_dir] --port 8770` serves a zero-dependency local web dashboard with SSE live refresh for
+  `FROZEN.json`, incremental `*.rounds.json` evolution curves, `xharness run --out` JSON reports, and HTML replays.
+- `xharness serve-mcp` starts a stateless pure-stdlib MCP JSON-RPC 2.0 server (`stdio` default, or `--transport http
+  --port 8780`) exposing 7 read/audit/train-evaluation tools for coding agents. See [docs/open_models.md](open_models.md)
+  for local vLLM/SGLang/Ollama and OpenRouter recipes.
 
 ## Tools
 

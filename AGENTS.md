@@ -19,12 +19,16 @@ xharness list                            # benchmarks and their status
 xharness doctor                          # what this machine can run
 xharness doctor libero                   # check simulator, env vars & extras
 xharness run --program programs/mock/pick_cube/reference.py \
-  --replay replay.html
+  --out run_report.json --replay replay.html
+xharness monitor . --port 8770           # local live web monitor (SSE)
+xharness serve-mcp                       # stateless MCP JSON-RPC 2.0 server (stdio / http)
 python examples/01_quickstart.py
 python scripts/verify_released_logs.py --local-dir ./x-as-policies \
   --check-integrity --summary --verify-tables
 python scripts/replay_released_policy.py --local-dir ./x-as-policies \
   --list --benchmark libero --role evolved_final --runnable-only --audit
+python scripts/export_hf_sft.py --local-dir ./x-as-policies \
+  --benchmark libero --role evolved_final --limit 5 --out /tmp/sft.jsonl
 python scripts/render_tables.py --check  # tables vs results/paper_tables.json
 ```
 
@@ -45,10 +49,13 @@ Run the whole suite before you call a change done. Tests in other files scan the
 | `x_harness/tools/metric_depth.py`, `tool_bank.py` | reference implementations (labeled as such) |
 | `x_harness/tools/skill_cards.py` | helper functions and lessons carried between tasks |
 | `x_harness/policies/` | policy interface and checkpoint catalog (`base.py`), `adapters.py`, `transports.py` |
-| `x_harness/harness/runner.py` | the one episode loop, the three tiers, `evaluate`, `recommend_tier` |
+| `x_harness/harness/runner.py` | the one episode loop, the three tiers, `evaluate`, `recommend_tier`, deterministic `snapshot_id` |
 | `x_harness/harness/replay.py` | pure-stdlib + NumPy PNG encoder and self-contained HTML episode replay viewer |
-| `x_harness/harness/rescue.py` | watchdog, rules, bounded take-over, records |
-| `x_harness/harness/evolution.py` | selection gate, evolution loop, frozen programs |
+| `x_harness/harness/monitor.py` | zero-dep local web monitor (SSE, run/evolution/frozen/replay browser) |
+| `x_harness/harness/mcp.py` | zero-dep stateless MCP JSON-RPC 2.0 server (`stdio` / single-threaded `http`, 7 tools) |
+| `x_harness/harness/sft.py` | append-only `x_harness.sft.v1` JSONL trajectory exporter (enforces `SplitGuard`) |
+| `x_harness/harness/rescue.py` | watchdog, rules, bounded take-over (KV-cache prefix-ordered prompts), records |
+| `x_harness/harness/evolution.py` | selection gate, multimodal evolution loop, incremental `.rounds.json`, frozen programs |
 | `x_harness/harness/context.py` | what a model is told; how its reply is read |
 | `x_harness/harness/vlm.py` | model clients, `ReplyCache`, `CachedVLM`, `ScriptedVLM` |
 | `x_harness/benchmarks/base.py` | `Benchmark`, `Episode`, `BenchmarkSpec`, `ActionContract`, scene graph, registry |
@@ -56,9 +63,9 @@ Run the whole suite before you call a change done. Tests in other files scan the
 | `x_harness/benchmarks/<name>/` | `tasks.py`, `contract.py`, and per benchmark `env.py`, `primitives.py`, `perception.py`, `facts.py` |
 | `x_harness/benchmarks/real_yam/` | real-robot client: `wire.py`, `env.py`, `runtime.py`, `run.py`, `profiles.py` |
 | `x_harness/core/` | `collections.py`, `errors.py`, `split_guard.py`, `stats.py` |
-| `x_harness/cli.py` | the `xharness` command (`list`, `doctor`, `wizard`, `run`, `evolve`, `freeze`, `serve-policy`, `serve-perception`) |
+| `x_harness/cli.py` | the `xharness` command (`list`, `doctor`, `wizard`, `run`, `evolve`, `freeze`, `monitor`, `serve-mcp`, `serve-policy`, `serve-perception`) |
 | `.agents/skills/xharness-quickstart/SKILL.md` | standard coding-agent onboarding skill |
-| `scripts/verify_released_logs.py`, `scripts/replay_released_policy.py` | offline verifier and policy replay CLI for Hugging Face dataset `yuxianglai117/x-as-policies` |
+| `scripts/verify_released_logs.py`, `scripts/replay_released_policy.py`, `scripts/export_hf_sft.py` | offline verifier, policy replay CLI, and SFT JSONL exporter for Hugging Face dataset `yuxianglai117/x-as-policies` |
 | `scripts/serve_perception.py` | localhost 3D perception server (Grounding DINO + SAM 2 + CoTracker3) |
 | `docs/benchmarks.md` | benchmark protocols & `#full-environment-setup` isolated per-simulator + localhost server guide |
 | `docs/released_artifacts.md` | Hugging Face released policies & rollout logs guide |

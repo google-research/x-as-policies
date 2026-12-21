@@ -9,9 +9,9 @@ Follow this workflow when onboarding a user or setting up an X-Harness experimen
 
 ## 1. Read invariants before changing code
 
-- Read [AGENTS.md](../../../AGENTS.md) for the 11 architectural invariants (single `Program` contract, `(row, col)` pixel coordinates, int16 millimetre depth, `+1` open / `-1` closed gripper sign, train/test split discipline, `ProgramError` vs `InfrastructureError` separation, lightweight NumPy-only core imports).
+- Read [AGENTS.md](../../../AGENTS.md) for the 11 architectural invariants (single `Program` contract, `(row, col)` pixel coordinates, int16 millimetre depth, `+1` open / `-1` closed gripper sign, train/test split discipline, `ProgramError` vs `InfrastructureError` separation, lightweight core imports).
 - Use [docs/AGENT_HANDOFF.md](../../../docs/AGENT_HANDOFF.md) for exact symbol signatures and extension playbooks.
-- Use [docs/HUMAN_GUIDE.md](../../../docs/HUMAN_GUIDE.md) for the 15-minute CPU walkthrough.
+- Use [docs/HUMAN_GUIDE.md](../../../docs/HUMAN_GUIDE.md) for the 15-minute CPU walkthrough, [docs/open_models.md](../../../docs/open_models.md) for local/open-weight VLMs, and [docs/integrity_and_speed.md](../../../docs/integrity_and_speed.md) for runtime-tier speed & split integrity.
 - Use [docs/benchmarks.md#full-environment-setup](../../../docs/benchmarks.md#full-environment-setup) for isolated per-simulator + localhost server setup, and [docs/released_artifacts.md](../../../docs/released_artifacts.md) for the Hugging Face released policies and rollout logs.
 
 ## 2. Install and run preflight
@@ -70,7 +70,7 @@ python scripts/replay_released_policy.py --local-dir ./x-as-policies \
   --program-id <program_id> --dry-run
 ```
 
-For live evolution and rescue, `x_harness` supports OpenAI, OpenRouter (`--vlm-provider openrouter`), local OpenAI-compatible servers (default `http://127.0.0.1:8080/v1`), Anthropic, Gemini, and Vertex AI (`--vlm-max-tokens`, `--vlm-base-url`, `--text-only`, `--skill-library`, `--rescue-max-turns`, `--rescue-episode-s`; live replay supports `--exec-tier offline|semi_online`). See [docs/released_artifacts.md](../../../docs/released_artifacts.md) for full CLI flags and live simulator replay usage.
+For live evolution and rescue, `x_harness` supports OpenAI, OpenRouter (`--vlm-provider openrouter`), local OpenAI-compatible servers (default `http://127.0.0.1:8080/v1`), Anthropic, Gemini, and Vertex AI (`--vlm-max-tokens`, `--vlm-base-url`, `--text-only`, `--skill-library`, `--export-sft`, `--rescue-max-turns`, `--rescue-episode-s`; live replay supports `--exec-tier offline|semi_online`). Use `xharness monitor . --port 8770` to watch evolution curves and replays live, and `xharness serve-mcp` to expose X-Harness's 7 stateless read/audit/train-eval tools to coding agents over MCP (`stdio` or `--transport http`). See [docs/released_artifacts.md](../../../docs/released_artifacts.md) for full CLI flags and live simulator replay usage.
 
 ## 7. Verify before finishing any repo edit
 

@@ -141,6 +141,18 @@ python scripts/replay_released_policy.py --local-dir ./x-as-policies \
   --program-id <vlabench_program_id> --split test --allow-test --seeds 0,1,2
 ```
 
+### 4. Export released policies as `x_harness.sft.v1` JSONL
+
+Convert runnable released policies from a local dataset checkout into chat-format SFT JSONL (rebuilding canonical
+benchmark/condition context deterministically with `Vision(backend=None)` and skipping unadapted archival entries by
+default):
+
+```bash
+python scripts/export_hf_sft.py --local-dir ./x-as-policies \
+  --benchmark libero --role evolved_final --min-sr 0.8 \
+  --audit --out libero_sft.jsonl
+```
+
 ---
 
 ## Compatibility & Scope Notes

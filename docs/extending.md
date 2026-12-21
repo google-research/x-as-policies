@@ -96,6 +96,26 @@ loop = EvolutionLoop(benchmark, task, vlm, gate=SelectionGate(ungated=True))    
 To evolve something other than the program, pass `make_host`: `examples/03_evolve_and_toolbank.py` evolves a tool
 bank around a frozen program this way.
 
+## 8. A physical robot bridge (community hardware template)
+
+Keep vendor arm drivers out of `x_harness/` core and expose a small localhost bridge adapter implementing the same
+safety contract as `x_harness/benchmarks/real_yam/wire.py` (`load_robot("my_pkg.robot:create_robot")`):
+
+```python
+class MyRobotAdapter:
+    lower, upper, max_delta = ..., ..., 0.15            # joint limits & per-step safety cap
+
+    def get_obs(self): ...                              # {"top", "left_wrist", "right_wrist", "state"}
+    def validate_action(self, target): return True      # checked on full chunk before sending target 0
+    def send_action(self, target): ...                  # 30 Hz target; refuse if previous command timed out
+    def hold(self): ...                                 # confirmed stop clears command_uncertain
+    def stop(self): self.hold()                         # called inside finally on every exit
+```
+
+Wire the client through `YamLiveEnv(..., motion=False)` so dry-run stays the default, `--execute-motion` requires
+interactive operator confirmation, and any command timeout halts motion until a confirmed `hold()` succeeds (see
+`tests/test_real_yam.py`).
+
 ## Before you send a change
 
 ```bash

@@ -28,7 +28,8 @@ xharness doctor
 ```bash
 xharness run --program programs/mock/button_unmask_swap/policy_alone.py
 xharness run --program programs/mock/button_unmask_swap/reference.py \
-  --replay replay.html
+  --out run_report.json --replay replay.html
+xharness monitor . --port 8770   # optional: inspect runs, evolution curves & replays live
 ```
 
 **What is happening:** in `button_unmask_swap`, a cube is visible on frame 0, then two identical covers hide both slots and swap positions. Success requires closing the gripper over the cover hiding the cube.
@@ -113,7 +114,7 @@ xharness evolve --benchmark mock --task pick_cube \
   --cache replies.jsonl --out programs/mock/pick_cube/<model>.py
 ```
 
-By default, `xharness evolve` attaches initial camera observations, scene graph, demo video (if present), and sampled failed-episode frames (pass `--text-only` for the T2 text-only ablation, or `--skill-library skills.json` to share accepted helpers across tasks). `--cache replies.jsonl` hashes every prompt and caches replies locally, making interrupted runs free to resume.
+By default, `xharness evolve` attaches initial camera observations, scene graph, demo video (if present), and sampled failed-episode frames (pass `--text-only` for the T2 text-only ablation, `--skill-library skills.json` to share accepted helpers across tasks, or `--export-sft evo_sft.jsonl` to record training-split SFT trajectories). `--cache replies.jsonl` hashes every prompt and caches replies locally, making interrupted runs free to resume. See [docs/open_models.md](open_models.md) for running local vLLM / Ollama / OpenRouter models, and [docs/integrity_and_speed.md](integrity_and_speed.md) for runtime-tier cost and split-integrity details.
 
 ---
 
