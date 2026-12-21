@@ -19,6 +19,7 @@
     xharness run --program <file> [--replay out.html] run policy code (optionally export HTML replay)
     xharness evolve --benchmark mock --task ...     evolve policy code on training seeds and freeze it
     xharness freeze --program <file> ...            score a program on training seeds and record it in FROZEN.json
+    xharness monitor [root_dir] [--port 8770]       live web monitor for runs, evolution rounds & replays
     xharness serve-policy --policy mock             serve a Python policy over HTTP (POST /act)
     xharness serve-perception ...                   start the perception server (needs the perception extra)
 
@@ -37,6 +38,7 @@ import json
 import os
 import shlex
 import sys
+import time
 
 import numpy as np
 
@@ -221,11 +223,22 @@ def cmd_run(args):
     replay_path = None
     if args.replay:
         replay_path = str(export_replay(report, args.replay, benchmark=name, task=task))
+    rows = [{k: v for k, v in r.items() if k not in ("diagnostics", "trace")} for r in report["episodes"]]
+    payload = dict(
+        report, episodes=rows, benchmark=name, task=task, program=args.program,
+        split=args.split, tier=args.tier, created_at=time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+    )
+    if replay_path:
+        payload["replay"] = replay_path
+    if getattr(args, "out", None):
+        out_abs = os.path.abspath(args.out)
+        os.makedirs(os.path.dirname(out_abs), exist_ok=True)
+        tmp = f"{out_abs}.tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(payload, f, indent=2, default=str)
+            f.write("\n")
+        os.replace(tmp, out_abs)
     if args.json:
-        rows = [{k: v for k, v in r.items() if k not in ("diagnostics", "trace")} for r in report["episodes"]]
-        payload = dict(report, episodes=rows, benchmark=name)
-        if replay_path:
-            payload["replay"] = replay_path
         print(json.dumps(payload, indent=2, default=str))
         return 0
     tag = f", program {args.program}" if (args.program and args.tier != "full_online") else ""
@@ -238,6 +251,8 @@ def cmd_run(args):
             line += f"  {r['program_error'][:90]}"
         print(line)
     print(f"success {report['successes']}/{report['n']} ({100 * report['rate']:.1f}%)")
+    if getattr(args, "out", None):
+        print(f"report written to {args.out}")
     if replay_path:
         print(f"replay written to {replay_path}")
     return 0
@@ -525,6 +540,17 @@ def cmd_wizard(args):
     return 0
 
 
+def cmd_monitor(args):
+    from x_harness.harness import monitor
+    token = args.token or os.environ.get(monitor.TOKEN_ENV) or None
+    print(f"xharness monitor scanning {os.path.abspath(args.root_dir)} on http://{args.host}:{args.port}", flush=True)
+    monitor.serve(
+        args.root_dir, host=args.host, port=args.port, token=token,
+        ready_file=args.ready_file, open_browser=bool(args.open),
+    )
+    return 0
+
+
 def cmd_serve_policy(args):
     from x_harness.policies import make_policy
     from x_harness.policies.transports import serve_policy_http
@@ -603,6 +629,8 @@ def build_parser():
     p.add_argument("--rescue-mode", choices=R.MODES, default=R.MODES[0], help="semi_online tier only")
     p.add_argument("--rescue-max-turns", type=int, help="override max rescue/online turns per episode")
     p.add_argument("--rescue-episode-s", type=float, help="override rescue/online wall-clock budget (seconds)")
+    p.add_argument("--out", metavar="JSON",
+                   help="write structured JSON evaluation report atomically to this path")
     p.add_argument("--replay", metavar="HTML",
                    help="export a self-contained HTML replay viewer (overwrites existing file)")
     p.add_argument("--json", action="store_true")
@@ -629,6 +657,16 @@ def build_parser():
     common(p)
     p.add_argument("--author", default="hand-written", help="who wrote it (a person, or a model's name)")
     p.set_defaults(fn=cmd_freeze)
+
+    p = sub.add_parser("monitor", help="start a local web monitor for runs, evolution rounds & replays")
+    p.add_argument("root_dir", nargs="?", default=".", help="directory to scan (default: current directory)")
+    p.add_argument("--host", default="127.0.0.1")
+    p.add_argument("--port", type=int, default=8770)
+    p.add_argument("--token", default=None, help="bearer token (required for non-loopback --host; or set "
+                   "XHARNESS_MONITOR_TOKEN)")
+    p.add_argument("--ready-file", default=None, help="write {host, port, pid, root, token} JSON when bound")
+    p.add_argument("--open", action="store_true", help="open the monitor URL in the default browser")
+    p.set_defaults(fn=cmd_monitor)
 
     p = sub.add_parser("serve-policy", help="serve a Python policy over HTTP (POST /act)")
     p.add_argument("--policy", default="mock")

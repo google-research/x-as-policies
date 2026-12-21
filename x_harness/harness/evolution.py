@@ -291,8 +291,11 @@ class EvolutionLoop:
         if not self.seeds:
             raise ValueError("evolution needs at least one training seed")
         self.rounds, self.gate, self.out, self.start = int(rounds), gate or SelectionGate(), out, start
-        if out is not None and os.path.exists(out):
-            raise FileExistsError(f"{out} exists: a frozen program is never overwritten; choose another name")
+        if out is not None:
+            if not str(out).endswith(".py"):
+                raise ValueError(f"out must end with .py, got {out!r}")
+            if os.path.exists(out):
+                raise FileExistsError(f"{out} exists: a frozen program is never overwritten; choose another name")
         self.make_host = make_host or (lambda source, form: ProgramHost(source, form=form))
         self.skill_cards = skill_cards if skill_cards is not None else skill_library
         self.skill_library = skill_library
@@ -446,7 +449,12 @@ class EvolutionLoop:
         # part 4: start from the policy-alone wrapper when the first draft solves fewer training episodes
         start, champion, form, evaluation = max(candidates, key=lambda c: (c[3]["successes"], c[0] != "policy_wrapper"))
         first = {name: summarize(ev) for name, _, _, ev in candidates}
-        self.history.append({"round": 0, "verdict": f"start:{start}", "scores": first, "candidate_sha256": sha(champion)})
+        self.history.append({
+            "round": 0, "verdict": f"start:{start}", "scores": first, "candidate_sha256": sha(champion),
+            "benchmark": self.benchmark.spec.name, "task": self.task, "form": self.form,
+            "rounds_target": self.rounds, "model": getattr(self.vlm, "model", None),
+        })
+        self._save_rounds()
         self.log(f"round 0: start from {start} ({first})")
         if evaluation["successes"] > 0:
             self._publish_skills(champion, evaluation)
@@ -481,10 +489,24 @@ class EvolutionLoop:
                     elif decision["fixed"]:       # part 3: keep a rejected candidate only when it fixed something
                         last = {"entry": entry, "source": source}
             self.history.append(entry)
+            self._save_rounds()
             self.log(f"round {n}: {entry['verdict']} {entry.get('after') or ''}")
         manifest = self.freeze(champion, form, evaluation, start, first)
         return {"source": champion, "sha256": sha(champion), "form": form, "evaluation": evaluation,
                 "history": self.history, "manifest": manifest, "start": start}
+
+    def _save_rounds(self):
+        """Atomically persist the round history beside self.out so live monitors can track evolution."""
+        if not self.out:
+            return
+        rounds_path = str(self.out)[:-3] + ".rounds.json"
+        parent = os.path.dirname(os.path.abspath(rounds_path))
+        os.makedirs(parent, exist_ok=True)
+        tmp = f"{rounds_path}.tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(self.history, f, indent=2)
+            f.write("\n")
+        os.replace(tmp, rounds_path)
 
     def freeze(self, source, form, evaluation, start, first):
         """The entry of the final program; with out, also writes the file, its FROZEN.json entry and the rounds."""
@@ -498,9 +520,7 @@ class EvolutionLoop:
             "frozen_at": time.strftime("%Y-%m-%dT%H:%M:%S%z")}
         if self.out:
             entry = write_frozen(self.out, source, entry, self.benchmark.spec.name, self.task)
-            with open(self.out[:-3] + ".rounds.json", "w", encoding="utf-8") as f:
-                json.dump(self.history, f, indent=2)
-                f.write("\n")
+            self._save_rounds()
         return dict(entry, benchmark=self.benchmark.spec.name, task=self.task)
 
 
