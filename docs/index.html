@@ -125,8 +125,8 @@
   <div class="doc-code-bar"><span class="doc-code-lang">bash</span><button class="doc-copy-btn" type="button">Copy</button></div>
   <pre><code># Option A: 1-line install + scaffold &amp; run a starter program on CPU
 pip install "git+https://github.com/google-research/x-as-policies.git"
-xharness wizard --write-starter starter.py
-xharness run --program starter.py --replay replay.html
+xharness wizard --non-interactive --write-starter starter.py
+xharness run --benchmark mock --task pick_cube --program starter.py --seeds 1000 --replay replay.html
 
 # Option B: clone full repo (examples, mock reference programs, scripts &amp; 401 CPU tests)
 git clone https://github.com/google-research/x-as-policies.git &amp;&amp; cd x-as-policies

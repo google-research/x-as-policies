@@ -747,7 +747,7 @@
                 </tr>
               </tbody>
             </table>
-            <p class="tier-note">*Runs at native Offline control rate until one of 9 watchdog triggers fires (capped at &le;24 rescue turns).</p>
+            <p class="tier-note">*Runs at native Offline control rate until one of 9 rescue triggers fires (capped at &le;24 rescue turns).</p>
           </div>
 
           <div class="integrity-pillars">
@@ -804,7 +804,7 @@
                 <span class="step-note">Guided preflight + self-contained browser replay</span>
               </div>
               <div class="step-cmd-row">
-                <code id="cmd-step2">xharness wizard --write-starter starter.py &amp;&amp; xharness run --program starter.py --replay replay.html</code>
+                <code id="cmd-step2">xharness wizard --non-interactive --write-starter starter.py &amp;&amp; xharness run --benchmark mock --task pick_cube --program starter.py --seeds 1000 --replay replay.html</code>
                 <button class="copy-btn" data-copy="cmd-step2" type="button">Copy</button>
               </div>
             </div>

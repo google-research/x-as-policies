@@ -117,8 +117,8 @@
 <p>本仓库内置轻量级纯 CPU 桌面仿真环境（<code>mock</code>），可直接验证离线策略代码、HTML 回放与半在线看门狗救援：</p>
 <div class="doc-code"><div class="doc-code-bar"><span class="doc-code-lang">bash</span><button class="doc-copy-btn" type="button">Copy</button></div><pre><code># 方式 A：直接从 GitHub 安装（适合快速试用与生成模板）
 pip install &quot;git+https://github.com/google-research/x-as-policies.git&quot;
-xharness wizard --write-starter starter.py
-xharness run --program starter.py --replay replay.html
+xharness wizard --non-interactive --write-starter starter.py
+xharness run --benchmark mock --task pick_cube --program starter.py --seeds 1000 --replay replay.html
 
 # 方式 B：克隆仓库并可编辑安装（包含全部示例、脚本与测试）
 git clone https://github.com/google-research/x-as-policies.git
