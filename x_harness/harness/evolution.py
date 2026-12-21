@@ -281,7 +281,7 @@ class EvolutionLoop:
     def __init__(self, benchmark, task, vlm, *, seeds=None, rounds=ROUNDS, form="freeform", gate=None, out=None,
                  start="auto", tier="offline", make_host=None, skill_cards=None, skill_library=None, context_text=None,
                  write_request=WRITE_REQUEST, log=None, system=None, effort=None, multimodal=True,
-                 max_video_frames=C.DEFAULT_VIDEO_FRAMES, video_fps=2.0):
+                 max_video_frames=C.DEFAULT_VIDEO_FRAMES, video_fps=2.0, sft_writer=None):
         if start not in ("auto", "draft", "wrapper"):
             raise ValueError("start must be 'auto', 'draft' or 'wrapper'")
         if tier != "offline":
@@ -303,6 +303,7 @@ class EvolutionLoop:
         self.multimodal = bool(multimodal)
         self.max_video_frames = max(1, int(max_video_frames))
         self.video_fps = float(video_fps)
+        self.sft_writer = sft_writer
         self.context_text, self.log = context_text, log or (lambda text: None)
         self.system = system or "You write control programs for robots. Follow the format you are asked for."
         self._scores, self._init_media, self.history, self.notes, self.vlm_calls = {}, None, [], None, 0
@@ -355,12 +356,41 @@ class EvolutionLoop:
                                          split="train", trace=self.multimodal)
         return self._scores[key]
 
-    def ask(self, parts):
+    def _ask_reply(self, parts):
         self.vlm_calls += 1
         kw = {"system": self.system}
         if self.effort is not None:
             kw["effort"] = self.effort
-        return self.vlm.generate(parts, **kw).text
+        return self.vlm.generate(parts, **kw)
+
+    def ask(self, parts):
+        return self._ask_reply(parts).text
+
+    def _record_sft(self, parts, reply, *, round_num, verdict, accepted, before=None, after=None, candidate_sha=None):
+        if self.sft_writer is None:
+            return
+        self.sft_writer.record_turn(
+            "evolution",
+            system=self.system,
+            user_parts=parts,
+            assistant_text=reply.text,
+            split="train",
+            metadata={
+                "benchmark": self.benchmark.spec.name,
+                "task": self.task,
+                "round": int(round_num),
+                "form": self.form,
+                "verdict": verdict,
+                "accepted": bool(accepted),
+                "before": before,
+                "after": after,
+                "candidate_sha256": candidate_sha,
+                "model": getattr(reply, "model", None) or getattr(self.vlm, "model", None),
+                "input_tokens": getattr(reply, "input_tokens", 0),
+                "output_tokens": getattr(reply, "output_tokens", 0),
+                "thinking_tokens": getattr(reply, "thinking_tokens", 0),
+            },
+        )
 
     def wrapper_source(self):
         """The policy-alone wrapper for this benchmark in self.form, or None when it has no policy control or policy."""
@@ -415,6 +445,7 @@ class EvolutionLoop:
     def first_draft(self, initial_source):
         """(source, how) of the starting draft: the given source, or the model's (with one more try when the
         first cannot be loaded), or (None, why)."""
+        self._draft_exchange = None
         if initial_source is not None:
             self.host(initial_source)
             return initial_source, "given"
@@ -424,15 +455,19 @@ class EvolutionLoop:
             parts = [self.context()] + media + [self.write_request]
             if problem:
                 parts.insert(len(parts) - 1, f"Your previous file was refused: {problem}")
-            source = C.extract_code(self.ask(parts))
+            reply = self._ask_reply(parts)
+            source = C.extract_code(reply.text)
             if source is None:
                 problem = "the reply had no ```python block"
+                self._record_sft(parts, reply, round_num=0, verdict="no_program", accepted=False)
                 continue
             try:
                 self.host(source)
+                self._draft_exchange = (parts, reply)
                 return source, "draft"
             except (AuditError, ProgramError) as exc:
                 problem = str(exc)[:600]
+                self._record_sft(parts, reply, round_num=0, verdict="refused", accepted=False, candidate_sha=sha(source))
         return None, problem
 
     def run(self, initial_source=None):
@@ -449,6 +484,10 @@ class EvolutionLoop:
         # part 4: start from the policy-alone wrapper when the first draft solves fewer training episodes
         start, champion, form, evaluation = max(candidates, key=lambda c: (c[3]["successes"], c[0] != "policy_wrapper"))
         first = {name: summarize(ev) for name, _, _, ev in candidates}
+        if getattr(self, "_draft_exchange", None) is not None and "draft" in first:
+            d_parts, d_reply = self._draft_exchange
+            self._record_sft(d_parts, d_reply, round_num=0, verdict=f"start:{start}", accepted=(start == "draft"),
+                             after=first["draft"], candidate_sha=sha(draft))
         self.history.append({
             "round": 0, "verdict": f"start:{start}", "scores": first, "candidate_sha256": sha(champion),
             "benchmark": self.benchmark.spec.name, "task": self.task, "form": self.form,
@@ -463,11 +502,15 @@ class EvolutionLoop:
             if evaluation["successes"] == evaluation["n"]:
                 self.log(f"round {n}: every training episode is solved; nothing to improve")
                 break
-            reply = self.ask(self.round_parts(champion, evaluation, last))
+            r_parts = self.round_parts(champion, evaluation, last)
+            reply_obj = self._ask_reply(r_parts)
+            reply = reply_obj.text
             self.notes = C.extract_notes(reply) or self.notes
             source = C.extract_code(reply)
+            before_sum = summarize(evaluation)
             entry = {"round": n, "champion_sha256": sha(champion), "candidate_sha256": None, "fixed": [],
-                     "regressed": [], "before": summarize(evaluation)}
+                     "regressed": [], "before": before_sum}
+            accepted = False
             if source is None:
                 entry["verdict"] = "no_program"
             elif sha(source) in seen:
@@ -484,10 +527,13 @@ class EvolutionLoop:
                     entry.update(verdict=decision["verdict"], fixed=decision["fixed"],
                                  regressed=decision["regressed"], after=summarize(scored))
                     if decision["accept"]:
+                        accepted = True
                         champion, form, evaluation, last = source, self.form, scored, None
                         self._publish_skills(source, scored)
                     elif decision["fixed"]:       # part 3: keep a rejected candidate only when it fixed something
                         last = {"entry": entry, "source": source}
+            self._record_sft(r_parts, reply_obj, round_num=n, verdict=entry["verdict"], accepted=accepted,
+                             before=before_sum, after=entry.get("after"), candidate_sha=entry.get("candidate_sha256"))
             self.history.append(entry)
             self._save_rounds()
             self.log(f"round {n}: {entry['verdict']} {entry.get('after') or ''}")

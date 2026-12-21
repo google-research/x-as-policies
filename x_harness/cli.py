@@ -215,10 +215,16 @@ def cmd_run(args):
             extra_rescue["episode_s"] = args.rescue_episode_s
         if extra_rescue:
             rescue_options = dict(rescue_options or {}, **extra_rescue)
+    sft_writer = None
+    if getattr(args, "export_sft", None):
+        if args.split == "test":
+            raise SplitViolation("refusing to export test-split trajectories with --export-sft")
+        from x_harness.harness.sft import SFTWriter
+        sft_writer = SFTWriter(args.export_sft, include_images=not getattr(args, "sft_no_images", False))
     try:
         report = evaluate(benchmark, None if args.tier == "full_online" else source, task, seeds, split=args.split,
                           tier=args.tier, form=form or "freeform", vlm=vlm, rescue_options=rescue_options,
-                          trace=bool(args.replay))
+                          trace=bool(args.replay), sft_writer=sft_writer)
     finally:
         benchmark.close()
     replay_path = None
@@ -269,13 +275,17 @@ def cmd_evolve(args):
     if getattr(args, "skill_library", None):
         from x_harness.tools.skill_cards import SkillCardLibrary
         skill_library = SkillCardLibrary(args.skill_library)
+    sft_writer = None
+    if getattr(args, "export_sft", None):
+        from x_harness.harness.sft import SFTWriter
+        sft_writer = SFTWriter(args.export_sft, include_images=not getattr(args, "sft_no_images", False))
     try:
         loop = EvolutionLoop(benchmark, args.task, _vlm(args), seeds=_seeds(args.seeds) if args.seeds else None,
                              rounds=args.rounds, form=args.form or "freeform", out=args.out, start=args.start,
                              gate=SelectionGate(args.max_regressions, ungated=args.ungated),
                              skill_library=skill_library,
                              effort=getattr(args, "vlm_effort", None),
-                             multimodal=not getattr(args, "text_only", False), log=print)
+                             multimodal=not getattr(args, "text_only", False), sft_writer=sft_writer, log=print)
         result = loop.run(initial)
     finally:
         benchmark.close()
@@ -643,6 +653,10 @@ def build_parser():
     p.add_argument("--rescue-episode-s", type=float, help="override rescue/online wall-clock budget (seconds)")
     p.add_argument("--out", metavar="JSON",
                    help="write structured JSON evaluation report atomically to this path")
+    p.add_argument("--export-sft", metavar="JSONL",
+                   help="append training-split rescue/full_online turns in x_harness.sft.v1 JSONL format")
+    p.add_argument("--sft-no-images", action="store_true",
+                   help="omit base64 PNG data URIs in --export-sft output (replace with '[image omitted]')")
     p.add_argument("--replay", metavar="HTML",
                    help="export a self-contained HTML replay viewer (overwrites existing file)")
     p.add_argument("--json", action="store_true")
@@ -662,6 +676,10 @@ def build_parser():
                    help="disable multimodal observation/video context (Study 2 text-only ablation)")
     p.add_argument("--skill-library", metavar="JSON",
                    help="path to a SkillCardLibrary JSON file (reads cross-task cards and saves accepted exports)")
+    p.add_argument("--export-sft", metavar="JSONL",
+                   help="append evolution prompt/reply rounds in x_harness.sft.v1 JSONL format")
+    p.add_argument("--sft-no-images", action="store_true",
+                   help="omit base64 PNG data URIs in --export-sft output (replace with '[image omitted]')")
     p.set_defaults(fn=cmd_evolve)
 
     p = sub.add_parser("freeze", help="score a program on training seeds and record it in FROZEN.json")

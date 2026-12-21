@@ -456,3 +456,28 @@ def test_rescue_prompt_state_context_and_vision_tool_queries():
         run_full_online(ScriptedVLM([json.dumps({"control": "tool", "name": "detect",
                                                  "args": {"camera": "front", "text": "red cube"}})]),
                         ep2, broken_vision)
+
+
+def test_rescue_turn_prompt_places_static_prefix_before_volatile_suffix():
+    bench = make_benchmark("mock")
+    ep = bench.make_episode("pick_cube", 1000)
+    obs0 = ep.observe()
+    r = R.Rescue(ScriptedVLM([]), describe=bench.describe(), instruction=ep.instruction, vision=bench.make_vision())
+    r.see(obs0, 0, ep.budget)
+    p1 = r.turn_prompt("stagnation", "no movement", [])
+    r.turns = 1
+    obs1 = dict(obs0, tcp={"xyz": [0.25, -0.1, 0.08], "gripper_opening_m": 0.0})
+    r.see(obs1, 12, ep.budget)
+    p2 = r.turn_prompt("stagnation", "no movement", ["turn 1: hold -> ok, 1 steps"])
+
+    # Static prefix before "Why you were called:" is byte-for-byte identical across turns (KV-cache friendly)
+    marker = "Why you were called:"
+    assert p1.index(marker) == p2.index(marker) and p1[:p1.index(marker)] == p2[:p2.index(marker)]
+    static_prefix = p1[:p1.index(marker)]
+    assert "Task:" in static_prefix and "About the robot and its actions:" in static_prefix
+    assert "Workspace xyz_bounds:" in static_prefix and "Available controls:" in static_prefix
+    assert '"control": "tool"' in static_prefix
+    # Volatile fields sit strictly after the static prefix
+    suffix = p2[p2.index(marker):]
+    assert "Steps used: 12 of" in suffix and "Turn 2 of" in suffix
+    assert "Current TCP:" in suffix and "Earlier turns:" in suffix

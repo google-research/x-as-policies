@@ -228,3 +228,36 @@ def test_clone_obs_lazily_isolates_sim_cameras_mapping():
     assert merged_left["front"]["meta"]["cam"] == "front" and merged_left["wrist"]["meta"]["cam"] == "wrist"
     assert type(merged_right) is dict and merged_right["extra"] == 1
     assert merged_right["front"]["meta"]["cam"] == "front" and merged_right["wrist"]["meta"]["cam"] == "wrist"
+
+
+def test_runner_stamps_deterministic_monotonic_snapshot_ids_without_eager_camera_reads():
+    from x_harness.benchmarks.sim import _Cameras
+    from x_harness.harness.runner import _stamp_obs
+
+    rendered = []
+    cams = _Cameras(["front"], lambda n: (rendered.append(n), {"rgb": n})[1])
+    raw = {"cameras": cams, "tcp": {"xyz": [0.0, 0.0, 0.0]}}
+    s0 = _stamp_obs(raw, 0, 0)
+    s1 = _stamp_obs(raw, 3, 1)
+    assert s0["snapshot_id"] == "s0_0" and s1["snapshot_id"] == "s3_1"
+    assert "snapshot_id" not in raw and "snapshot_ts" not in s0     # caller dict untouched, deterministic only
+    assert rendered == []                                           # lazy cameras never rendered by stamping
+
+    # End-to-end episode sees monotonic snapshot_ids in set_task and update_step
+    prog = (
+        "class Program:\n"
+        "    def set_task(self, instruction, obs, vision):\n"
+        "        self.ids = [obs['snapshot_id']]\n"
+        "        self.n = 0\n"
+        "    def get_action(self):\n"
+        "        self.n += 1\n"
+        "        if self.n <= 2:\n"
+        "            return {'control': 'hold', 'steps': 1}\n"
+        "        if len(self.ids) != 3 or self.ids[0] != 's0_0' or self.ids[1] != 's1_1' or self.ids[2] != 's2_2':\n"
+        "            raise AssertionError(f'bad ids: {self.ids}')\n"
+        "        return {'control': 'done'}\n"
+        "    def update_step(self, outcome, obs, vision):\n"
+        "        self.ids.append(obs['snapshot_id'])\n"
+    )
+    res, _ = one(prog)
+    assert res["status"] == "done" and res["program_error"] is None

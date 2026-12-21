@@ -199,6 +199,7 @@ class BridgeRobot:
         self.zmq, self.endpoint, self.timeout_ms = zmq, endpoint, int(timeout_ms)
         self.context = zmq.Context()
         self.closed = False
+        self._command_uncertain = False
         self.requests = {}
         try:
             self.info = self._rpc("info")
@@ -263,12 +264,26 @@ class BridgeRobot:
         check_target(action, self.lower, self.upper)
         return True
 
+    @property
+    def command_uncertain(self):
+        """True after a motion `command` timed out without a reply; cleared only when `hold()` succeeds."""
+        return self._command_uncertain
+
     def send_action(self, action):
-        return self._rpc("command", target=check_target(action, self.lower, self.upper))
+        if self._command_uncertain:
+            raise WireError("previous motion command timed out; call hold() before sending new targets")
+        target = check_target(action, self.lower, self.upper)
+        try:
+            return self._rpc("command", target=target)
+        except BridgeTimeout:
+            self._command_uncertain = True
+            raise
 
     def hold(self):
-        """Hold the measured pose; sensors and commands stay available."""
-        return self._rpc("hold")
+        """Hold the measured pose; sensors stay available and a confirmed hold clears command_uncertain."""
+        reply = self._rpc("hold")
+        self._command_uncertain = False
+        return reply
 
     def stop(self):
         if self.closed:

@@ -486,28 +486,11 @@ def _compact_tool_result(result, limit=TOOL_RESULT_MAX_CHARS):
     return text if len(text) <= limit else text[:limit - 3] + "..."
 
 
-def _state_lines(obs):
-    """Compact lines summarizing current TCP state, xyz_bounds, and controls from obs."""
+def _static_state_lines(obs):
+    """Episode-invariant schema lines (workspace bounds, controls, camera names) for KV-cache prefix stability."""
     if not isinstance(obs, Mapping):
         return []
     lines = []
-    tcp = obs.get("tcp")
-    if isinstance(tcp, Mapping):
-        arms = {"arm": tcp} if "xyz" in tcp else {k: v for k, v in tcp.items() if isinstance(v, Mapping)}
-        parts = []
-        for name, st in arms.items():
-            xyz = st.get("xyz")
-            if isinstance(xyz, (list, tuple)) and len(xyz) == 3 and all(_num(v) for v in xyz):
-                xyz_s = [round(float(v), 4) for v in xyz]
-                grip = None
-                for key in ("gripper_opening_m", "gripper_closedness", "gripper"):
-                    if key in st and _num(st[key]):
-                        grip = f"{key}={round(float(st[key]), 4)}"
-                        break
-                label = "" if len(arms) == 1 and name == "arm" else f"{name} "
-                parts.append(f"{label}xyz={xyz_s}" + (f", {grip}" if grip else ""))
-        if parts:
-            lines.append("Current TCP: " + "; ".join(parts))
     bounds = obs.get("xyz_bounds")
     if isinstance(bounds, (list, tuple)) and len(bounds) == 3:
         try:
@@ -522,6 +505,34 @@ def _state_lines(obs):
     if isinstance(cameras, Mapping) and cameras:
         lines.append("Cameras: " + ", ".join(str(k) for k in cameras))
     return lines
+
+
+def _volatile_state_lines(obs):
+    """Per-turn volatile TCP lines placed in the suffix after the static prompt prefix."""
+    if not isinstance(obs, Mapping):
+        return []
+    tcp = obs.get("tcp")
+    if not isinstance(tcp, Mapping):
+        return []
+    arms = {"arm": tcp} if "xyz" in tcp else {k: v for k, v in tcp.items() if isinstance(v, Mapping)}
+    parts = []
+    for name, st in arms.items():
+        xyz = st.get("xyz")
+        if isinstance(xyz, (list, tuple)) and len(xyz) == 3 and all(_num(v) for v in xyz):
+            xyz_s = [round(float(v), 4) for v in xyz]
+            grip = None
+            for key in ("gripper_opening_m", "gripper_closedness", "gripper"):
+                if key in st and _num(st[key]):
+                    grip = f"{key}={round(float(st[key]), 4)}"
+                    break
+            label = "" if len(arms) == 1 and name == "arm" else f"{name} "
+            parts.append(f"{label}xyz={xyz_s}" + (f", {grip}" if grip else ""))
+    return ["Current TCP: " + "; ".join(parts)] if parts else []
+
+
+def _state_lines(obs):
+    """Compact lines summarizing current TCP state, xyz_bounds, and controls from obs."""
+    return _volatile_state_lines(obs) + _static_state_lines(obs)
 
 
 class Rescue:
@@ -540,15 +551,17 @@ class Rescue:
     def __init__(self, vlm, *, mode=None, thresholds=Thresholds(), arms_of=tcp_arms, watchdog=None, describe="",
                  instruction="", max_turns=MAX_RESCUE_TURNS, turn_s=RESCUE_TURN_S, episode_s=RESCUE_EPISODE_S,
                  ask_s=90.0, effort=None, retries=0, clock=time.monotonic, images_of=camera_images, no_program=False,
-                 vision=None):
+                 vision=None, sft_writer=None):
         self.vlm, self.mode, self.no_program = vlm, rescue_mode(mode), bool(no_program)
         self.watching = layer1_watch(self.mode)
         self.wd = (watchdog or Watchdog(thresholds, arms_of)) if self.watching else None
         self.describe, self.instruction, self.vision = describe, instruction, vision
+        self.sft_writer = sft_writer
+        self.system = "You supervise a robot. Answer exactly in the format asked for."
         self.max_turns, self.turn_s, self.ask_s = int(max_turns), float(turn_s), float(ask_s)
         self.effort, self.retries = effort, int(retries)
         self.budget_left, self.clock, self.images_of = float(episode_s), clock, images_of
-        self.records, self.triggers = [], []
+        self.records, self.triggers, self._sft_turns = [], [], []
         self.turns = self.vlm_calls = self.predone_n = self.undone = self.noprog_asked = self.drop_asked = 0
         self.late_asked = False
         self.obs, self.env_step, self.step_lim = {}, 0, 0
@@ -565,7 +578,7 @@ class Rescue:
 
     def _generate(self, parts, timeout):
         self.vlm_calls += 1
-        kw = {"system": "You supervise a robot. Answer exactly in the format asked for.", "timeout": timeout}
+        kw = {"system": self.system, "timeout": timeout}
         if self.effort is not None:
             kw["effort"] = self.effort
         if isinstance(self.vlm, (VLMClient, CachedVLM)):
@@ -681,22 +694,19 @@ class Rescue:
 
     # ---- the take-over
     def turn_prompt(self, trigger, detail, history):
+        # Static episode-invariant prefix first (KV-cache friendly), volatile per-turn state last.
         lines = [
             "You control a robot directly, one action per turn. You see its camera views." if self.no_program else
             "You supervise a robot whose control program was stopped by a task-neutral watchdog. You see its camera "
             "views.",
             f"Task: {self.instruction}",
-            f"Why you were called: {trigger}" + (f" ({str(detail)[:300]})" if detail else "") + ".",
-            f"Steps used: {self.env_step} of {self.step_lim}. Turn {self.turns + 1} of {self.max_turns}.",
         ]
-        lines += _state_lines(self.obs)
         if self.describe:
             lines += ["About the robot and its actions:", self.describe]
+        lines += _static_state_lines(self.obs)
         lines += ["Reply with one JSON object and nothing else: the next action in the action format above, or",
                   '  {"control": "done"}      the task is complete',
                   '  {"control": "abort"}     stop: the task cannot be finished']
-        if self.can_hand_back():
-            lines.append('  {"control": "handback"}  return control to the program, which resumes from this state')
         if self.vision is not None:
             toolbox = getattr(self.vision, "_toolbox", None)
             extra = ", ".join(toolbox.names()) if toolbox is not None and hasattr(toolbox, "names") else ""
@@ -704,12 +714,59 @@ class Rescue:
             lines.append(
                 f'  {{"control": "tool", "name": "...", "args": {{...}}}}  query vision without stepping '
                 f'(tools: {tools_hint}; detect/get_scene_graph take "camera" plus "text" or "phrases")')
+        lines += [
+            f"Why you were called: {trigger}" + (f" ({str(detail)[:300]})" if detail else "") + ".",
+            f"Steps used: {self.env_step} of {self.step_lim}. Turn {self.turns + 1} of {self.max_turns}.",
+        ]
+        lines += _volatile_state_lines(self.obs)
+        if self.can_hand_back():
+            lines.append('  {"control": "handback"}  return control to the program, which resumes from this state')
         if history:
             lines += ["Earlier turns:"] + [f"  {h}" for h in history[-8:]]
         return "\n".join(lines)
 
     def can_hand_back(self):
         return not self.no_program and handback_allowed(self.mode, self.undone)
+
+    def _buffer_sft(self, user_parts, text, *, trigger, turn, outcome, control=None):
+        if self.sft_writer is None:
+            return
+        self._sft_turns.append({
+            "user_parts": user_parts, "assistant_text": text, "trigger": trigger,
+            "turn": int(turn), "outcome": outcome, "control": control,
+        })
+
+    def flush_sft(self, *, benchmark=None, task=None, seed=None, split="train", tier="semi_online",
+                  episode_status=None, episode_success=None):
+        """Write buffered take-over turns to sft_writer with episode outcomes and clear the buffer."""
+        if self.sft_writer is None or not self._sft_turns:
+            self._sft_turns = []
+            return 0
+        turns, self._sft_turns = self._sft_turns, []
+        src = "full_online" if self.no_program else "rescue"
+        for item in turns:
+            self.sft_writer.record_turn(
+                src,
+                system=self.system,
+                user_parts=item["user_parts"],
+                assistant_text=item["assistant_text"],
+                split=split,
+                metadata={
+                    "benchmark": benchmark,
+                    "task": task,
+                    "seed": seed,
+                    "tier": tier,
+                    "mode": self.mode,
+                    "trigger": item["trigger"],
+                    "turn": item["turn"],
+                    "control": item["control"],
+                    "outcome": item["outcome"],
+                    "episode_status": episode_status,
+                    "episode_success": bool(episode_success) if episode_success is not None else None,
+                    "model": getattr(self.vlm, "model", None),
+                },
+            )
+        return len(turns)
 
     def take_over(self, trigger, detail, act, limit_reached=lambda: False):
         """Model turns until done / abort / handback, the step limit, or the turn or time budget runs out.
@@ -730,8 +787,9 @@ class Rescue:
                 self._rec("exhausted", trigger=trigger, outcome=f"budget: {self.budget_left:.1f} s left")
                 return "rescue_exhausted"
             prompt = self.turn_prompt(trigger, detail, history)
+            turn_parts = [prompt, *self.images_of(self.obs)]
             t0 = self.clock()
-            text = self._generate([prompt, *self.images_of(self.obs)], deadline)
+            text = self._generate(turn_parts, deadline)
             seconds = max(0.0, self.clock() - t0)
             before, self.budget_left = self.budget_left, max(0.0, self.budget_left - seconds)
             self.turns += 1
@@ -745,40 +803,56 @@ class Rescue:
             try:
                 action = first_json_object(text)
             except ValueError as exc:
-                self._rec("turn", outcome=f"invalid: {exc}", **base)
+                rec_out = f"invalid: {exc}"
+                self._rec("turn", outcome=rec_out, **base)
+                self._buffer_sft(turn_parts, text, trigger=trigger, turn=self.turns, outcome=rec_out)
                 history.append(f"turn {self.turns}: invalid reply ({exc})")
                 continue
             control = action.get("control")
             if control == "handback":
                 if not self.can_hand_back():
                     self._rec("turn", outcome="handback refused", **base)
+                    self._buffer_sft(turn_parts, text, trigger=trigger, turn=self.turns,
+                                     outcome="handback refused", control=control)
                     history.append(f"turn {self.turns}: handback is not available in this episode")
                     continue
                 self._rec("turn", outcome="handback", **base)
                 self._rec("handback", trigger=trigger)
+                self._buffer_sft(turn_parts, text, trigger=trigger, turn=self.turns,
+                                 outcome="handback", control=control)
                 return "handback"
             if control == "abort":
                 self._rec("turn", outcome="abort", **base)
+                self._buffer_sft(turn_parts, text, trigger=trigger, turn=self.turns, outcome="abort", control=control)
                 return "aborted"
             if control == "tool":
                 tool_name = action.get("name")
                 try:
                     tool_result = self._run_tool(action)
                 except (ToolInputError, ProgramError, ValueError, KeyError, TypeError) as exc:
-                    self._rec("turn", outcome=f"invalid: tool {exc}"[:300], **base)
+                    rec_out = f"invalid: tool {exc}"[:300]
+                    self._rec("turn", outcome=rec_out, **base)
+                    self._buffer_sft(turn_parts, text, trigger=trigger, turn=self.turns,
+                                     outcome=rec_out, control=control)
                     history.append(f"turn {self.turns}: tool {tool_name!r} failed ({exc})")
                     continue
                 summary = _compact_tool_result(tool_result)
-                self._rec("turn", outcome=f"tool: {tool_name}", **base)
+                rec_out = f"tool: {tool_name}"
+                self._rec("turn", outcome=rec_out, **base)
+                self._buffer_sft(turn_parts, text, trigger=trigger, turn=self.turns, outcome=rec_out, control=control)
                 history.append(f"turn {self.turns}: tool {tool_name} -> {summary}")
                 continue
             try:
                 outcome = act(action)
             except ProgramError as exc:
-                self._rec("turn", outcome=f"invalid: {exc}"[:300], **base)
+                rec_out = f"invalid: {exc}"[:300]
+                self._rec("turn", outcome=rec_out, **base)
+                self._buffer_sft(turn_parts, text, trigger=trigger, turn=self.turns, outcome=rec_out, control=control)
                 history.append(f"turn {self.turns}: the action was refused ({exc})")
                 continue
-            self._rec("turn", outcome=f"{control}: {outcome.get('status')}", **base)
+            rec_out = f"{control}: {outcome.get('status')}"
+            self._rec("turn", outcome=rec_out, **base)
+            self._buffer_sft(turn_parts, text, trigger=trigger, turn=self.turns, outcome=rec_out, control=control)
             if control == "done":
                 return "rescue_done"
             history.append(f"turn {self.turns}: {json.dumps(action)[:160]} -> {outcome.get('status')}, "

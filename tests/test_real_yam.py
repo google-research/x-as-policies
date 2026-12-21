@@ -348,3 +348,58 @@ def test_policy_client_uses_websocket_context_manager():
     finally:
         srv.shutdown()
         t.join(timeout=2)
+
+
+def test_bridge_robot_command_timeout_sets_uncertain_until_hold_succeeds():
+    # Build a BridgeRobot without touching live ZMQ by stubbing _rpc directly
+    robot = object.__new__(W.BridgeRobot)
+    robot.lower, robot.upper = LOWER, UPPER
+    robot.closed = False
+    robot._command_uncertain = False
+    robot.extended = False
+    calls = []
+    modes = {"command": "timeout", "observation": "timeout", "hold": "ok"}
+
+    def fake_rpc(method, **args):
+        calls.append(method)
+        mode = modes.get(method, "ok")
+        if mode == "timeout":
+            raise W.BridgeTimeout(f"timeout on {method}")
+        if method == "observation":
+            return {"top": image(h=480, w=640), "left_wrist": image(h=480, w=640), "right_wrist": image(h=480, w=640),
+                    "state": np.zeros(14, np.float32)}
+        return {"ok": True}
+
+    robot._rpc = fake_rpc
+
+    # 1. Read-only get_obs() timeout must NOT mark command_uncertain
+    with pytest.raises(W.BridgeTimeout):
+        robot.get_obs()
+    assert robot.command_uncertain is False
+
+    # 2. Motion command timeout marks command_uncertain=True
+    target = np.zeros(14, np.float32)
+    with pytest.raises(W.BridgeTimeout):
+        robot.send_action(target)
+    assert robot.command_uncertain is True
+
+    # 3. Subsequent send_action() is refused BEFORE sending any ZMQ packet
+    before_calls = len(calls)
+    with pytest.raises(W.WireError, match="previous motion command timed out"):
+        robot.send_action(target)
+    assert len(calls) == before_calls and robot.command_uncertain is True
+
+    # 4. Read-only observation and hold() remain allowed; failed hold keeps uncertain=True
+    modes["observation"] = "ok"
+    assert robot.get_obs()["state"].shape == (14,)
+    modes["hold"] = "timeout"
+    with pytest.raises(W.BridgeTimeout):
+        robot.hold()
+    assert robot.command_uncertain is True
+
+    # 5. Confirmed hold() clears command_uncertain and re-enables send_action()
+    modes["hold"] = "ok"
+    modes["command"] = "ok"
+    robot.hold()
+    assert robot.command_uncertain is False
+    assert robot.send_action(target) == {"ok": True}
