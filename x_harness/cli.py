@@ -20,6 +20,7 @@
     xharness evolve --benchmark mock --task ...     evolve policy code on training seeds and freeze it
     xharness freeze --program <file> ...            score a program on training seeds and record it in FROZEN.json
     xharness monitor [root_dir] [--port 8770]       live web monitor for runs, evolution rounds & replays
+    xharness serve-mcp [--transport stdio|http]     stateless MCP JSON-RPC 2.0 server for coding agents
     xharness serve-policy --policy mock             serve a Python policy over HTTP (POST /act)
     xharness serve-perception ...                   start the perception server (needs the perception extra)
 
@@ -551,6 +552,17 @@ def cmd_monitor(args):
     return 0
 
 
+def cmd_serve_mcp(args):
+    from x_harness.harness import mcp
+    if args.transport == "stdio":
+        mcp.serve_stdio()
+        return 0
+    token = args.token or os.environ.get(mcp.TOKEN_ENV) or None
+    print(f"xharness MCP server on http://{args.host}:{args.port}/mcp (GET /health)", file=sys.stderr, flush=True)
+    mcp.serve_http(host=args.host, port=args.port, token=token, ready_file=args.ready_file)
+    return 0
+
+
 def cmd_serve_policy(args):
     from x_harness.policies import make_policy
     from x_harness.policies.transports import serve_policy_http
@@ -667,6 +679,15 @@ def build_parser():
     p.add_argument("--ready-file", default=None, help="write {host, port, pid, root, token} JSON when bound")
     p.add_argument("--open", action="store_true", help="open the monitor URL in the default browser")
     p.set_defaults(fn=cmd_monitor)
+
+    p = sub.add_parser("serve-mcp", help="start a stateless MCP JSON-RPC 2.0 server for coding agents")
+    p.add_argument("--transport", choices=("stdio", "http"), default="stdio")
+    p.add_argument("--host", default="127.0.0.1")
+    p.add_argument("--port", type=int, default=8780)
+    p.add_argument("--token", default=None, help="bearer token (required for non-loopback --host; or set "
+                   "XHARNESS_MCP_TOKEN)")
+    p.add_argument("--ready-file", default=None, help="write {host, port, pid, token} JSON when HTTP port is bound")
+    p.set_defaults(fn=cmd_serve_mcp)
 
     p = sub.add_parser("serve-policy", help="serve a Python policy over HTTP (POST /act)")
     p.add_argument("--policy", default="mock")
