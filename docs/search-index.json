@@ -2,345 +2,485 @@
   {
     "page": "index.html",
     "pageTitle": "Overview & Quickstart",
+    "id": "",
+    "heading": "Overview & Quickstart",
+    "text": "ZERO GPU · ZERO API KEY · 60-SECOND CPU QUICKSTART The X-Harness core runtime, built-in mock benchmark, guided CLI wizard, local web monitor, MCP server, and single-file HTML replay exporter run on a standard laptop CPU with Python 3.10+ . Real simulation benchmarks additionally require their external simulator, perception server, and base policy server — see Full Environment Setup ."
+  },
+  {
+    "page": "index.html",
+    "pageTitle": "Overview & Quickstart",
     "id": "start-in-60-seconds",
     "heading": "1. Start in 60 seconds (CPU only)",
-    "text": "git clone x-as-policies pip install -e . xharness wizard xharness run --replay replay.html python examples/01_quickstart.py lightweight core cpu mock quickstart zero gpu zero api key"
+    "text": "Install directly from GitHub to scaffold and run a starter program, or clone the repository for the full mock reference suite, examples, and tests: bash Copy # Option A: 1-line install + scaffold & run a starter program on CPU pip install \"git+https://github.com/google-research/x-as-policies.git\" xharness wizard --write-starter starter.py xharness run --program starter.py --replay replay.html # Option B: clone full r"
+  },
+  {
+    "page": "index.html",
+    "pageTitle": "Overview & Quickstart",
+    "id": "monitor-and-mcp",
+    "heading": "2. Live Web Monitor, MCP Server & SFT Export (v0.3.0)",
+    "text": "bash Copy # Zero-dep local web dashboard (SSE live refresh for evolution rounds, run reports & HTML replays) xharness monitor . --port 8770 # Stateless MCP JSON-RPC 2.0 server for Claude Code, Codex, Gemini CLI & OpenCode xharness serve-mcp # stdio (default) xharness serve-mcp --transport http --port 8780 # local HTTP (POST /mcp)"
   },
   {
     "page": "index.html",
     "pageTitle": "Overview & Quickstart",
     "id": "verify-released-artifacts",
-    "heading": "2. Verify & replay HF artifacts",
-    "text": "hf download yuxianglai117/x-as-policies verify_released_logs.py --check-integrity --summary replay_released_policy.py --list --runnable-only --dry-run"
+    "heading": "3. Verify & replay released HF artifacts (CPU)",
+    "text": "Download the companion Hugging Face dataset ( yuxianglai117/x-as-policies ) to verify SHA-256 checksums, recompute Table 2 cells from logs/cells_summary.json , dry-run/replay released policies, or export SFT JSONL (see Released Policies & Rollout Logs ): bash Copy pip install -e \".[artifacts]\" hf download yuxianglai117/x-as-policies --repo-type dataset \\ --local-dir ./x-as-policies python scripts/verify_released_logs"
   },
   {
     "page": "index.html",
     "pageTitle": "Overview & Quickstart",
     "id": "full-benchmark-setup",
-    "heading": "3. Full benchmark setup (localhost servers)",
-    "text": "serve_perception.py --port 8765 XHARNESS_PERCEPTION_URL XHARNESS_POLICY_URL 127.0.0.1 isolated conda venv simulator xharness doctor libero"
-  },
-  {
-    "page": "index.html",
-    "pageTitle": "Overview & Quickstart",
-    "id": "guided-setup-wizard",
-    "heading": "Guided setup wizard & browser replay",
-    "text": "xharness wizard preflight check_requirements recommend_tier --write-starter --non-interactive --replay replay.html export_replay single-file HTML viewer camera RGB TCP gripper actions rescue"
+    "heading": "4. Full benchmark setup (simulators & localhost servers)",
+    "text": "Install each real simulator in its own isolated conda/venv environment, and run the 3D perception server and base policy server locally on 127.0.0.1 in separate terminals (see Full Environment Setup for all 8 simulation suites): bash Copy # Terminal 1 (perception env, localhost: Grounding DINO + SAM 2; CoTracker optional) pip install -e \".[perception]\" python scripts/serve_perception.py --port 8765 # Terminal 2 (isol"
   },
   {
     "page": "index.html",
     "pageTitle": "Overview & Quickstart",
     "id": "choose-your-path",
     "heading": "Choose your path",
-    "text": "15-minute Human Guide Extending X-Harness policies tools benchmarks simulators AI Coding Agents AGENTS.md SKILL.md xharness-quickstart"
+    "text": "New to X-Harness 15-Minute Human Guide → Hands-on CPU tutorial covering the 3-method contract, Semi-online rescue, gated evolution, and recipe flowchart. Local & Open VLMs Open-Weight Cookbook → Run vLLM, SGLang, Ollama (port 8080), or OpenRouter with structured forms (T4), gated evolution (T6), and SFT export. AI Coding Agents AGENTS.md + MCP + Skill → 11 architectural invariants, exact data schemas, stateless MCP s"
   },
   {
     "page": "index.html",
     "pageTitle": "Overview & Quickstart",
     "id": "architecture-at-a-glance",
     "heading": "Six layers at a glance",
-    "text": "Program contract set_task get_action update_step ProgramHost 16.7 to 25 Hz closed loop zero in-loop VLM calls"
+    "text": "Every policy program implements one uniform Python contract ( set_task , get_action , update_step ) running through an audited ProgramHost at native control rate (16.7–25 Hz) with zero in-loop VLM calls ( Integrity & Execution Speed ). Figure 2: Six composable harness layers bridging vision-language models and robot base policies. Explore the interactive animated diagram →"
   },
   {
     "page": "index.html",
     "pageTitle": "Overview & Quickstart",
     "id": "install-extras",
     "heading": "Install optional extras",
-    "text": "pip install dev pytest ws websockets msgpack perception Grounding DINO SAM 2 Depth Anything V2 vertex Gemini yam pyzmq"
+    "text": "Extra Purpose Install command Core (default) Lightweight core runtime, CLI wizard, web monitor, MCP server, HTML replay, mock benchmark pip install -e . dev Full CPU regression & release-hygiene test suite ( pytest -q ) pip install -e \".[dev]\" ws OpenPI WebSocket policy servers ( websockets , msgpack ) pip install -e \".[ws]\" perception Perception HTTP server (Grounding DINO, SAM 2, Depth Anything V2) pip install -e \""
   },
   {
     "page": "human-guide.html",
-    "pageTitle": "Human Guide",
+    "pageTitle": "Human Guide (15 min)",
     "id": "",
-    "heading": "",
-    "text": "15 minutes \u00b7 Laptop only \u00b7 Zero GPU \u00b7 Zero API keys By the end of this walkthrough you will have run frozen policy code, read the program contract, watched a triggered Semi-online rescue, evolved a program under the 4-part selection gate, and chosen the right harness recipe for your own robot."
+    "heading": "Human Guide (15 min)",
+    "text": "15 minutes · Laptop only · Zero GPU · Zero API keys By the end of this walkthrough you will have run frozen policy code, read the program contract, watched a triggered Semi-online rescue, evolved a program under the 4-part selection gate, and chosen the right harness recipe for your own robot. Overview of the Policy-Harness Study"
   },
   {
     "page": "human-guide.html",
-    "pageTitle": "Human Guide",
+    "pageTitle": "Human Guide (15 min)",
     "id": "step-1-install-and-inspect-your-environment-2-min",
     "heading": "Step 1. Install and inspect your environment (2 min)",
-    "text": "xharness wizard walks through benchmark preflight checks, maps your robot setup to a concrete harness recipe (policy use, code form, run-time tier), and prints ready-to-run commands (pass --write-starter my_program.py to scaffold a clean starter file, or --non-interactive in scripts). xharness list prints all 10 registered benchmarks and their status. Only mock is Verified (CPU) : it is a pure-NumPy tabletop sandbox (a point gripper over a table, one calibrated RGB-D camera, and a scripted reaching policy standing in for a VLA). Everything in this guide runs on mock ; xharness doctor tells you what optional packages or external simulators are"
+    "text": "bash Copy pip install -e . xharness wizard xharness list xharness doctor xharness wizard walks through benchmark preflight checks, maps your robot setup to a concrete harness recipe (policy use, code form, run-time tier), and prints ready-to-run commands (pass --write-starter my_program.py to scaffold a clean starter file, or --non-interactive in scripts). xharness list prints all 10 registered benchmarks and their s"
   },
   {
     "page": "human-guide.html",
-    "pageTitle": "Human Guide",
+    "pageTitle": "Human Guide (15 min)",
     "id": "step-2-base-policy-alone-vs-frozen-policy-code-3-min",
     "heading": "Step 2. Base policy alone vs. frozen policy code (3 min)",
-    "text": "What is happening: in button_unmask_swap , a cube is visible on frame 0, then two identical covers hide both slots and swap positions. Success requires closing the gripper over the cover hiding the cube. policy_alone.py delegates blindly to the reactive base policy, which cannot remember frame 0 and solves 0 / 10 . reference.py adds ~30 lines of stateful policy code that remember the initial detection and track the swap\u2014solving 10 / 10 with 0 test-time model calls . --replay replay.html exports a self-contained single-file HTML viewer (camera frames, TCP state, actions, outcomes, and Semi-online rescue markers) using only Python's standard li"
+    "text": "bash Copy xharness run --program programs/mock/button_unmask_swap/policy_alone.py xharness run --program programs/mock/button_unmask_swap/reference.py \\ --out run_report.json --replay replay.html xharness monitor . --port 8770 # optional: inspect runs, evolution curves & replays live What is happening: in button_unmask_swap , a cube is visible on frame 0, then two identical covers hide both slots and swap positions. "
   },
   {
     "page": "human-guide.html",
-    "pageTitle": "Human Guide",
+    "pageTitle": "Human Guide (15 min)",
     "id": "step-3-understand-the-3-method-contract-2-min",
     "heading": "Step 3. Understand the 3-method contract (2 min)",
-    "text": "Every policy program\u2014whether hand-written or generated by a VLM\u2014implements the exact same class ( x_harness/program/contract.py ): obs : obs[\"cameras\"][\"front\"] carries rgb , depth (int16 millimetres, 0 = unknown), K , and T_w2c ; obs[\"tcp\"] gives gripper pose and opening. vision : vision.get_scene_graph(rgb, depth, K, T_w2c, [\"red cube\"]) returns 3D object coordinates ( xyz ) in the action frame; vision.detect(image, text) returns [row0, col0, row1, col1] boxes; vision.track , vision.analyze_demo_video , and vision.depth expose point tracking, demo-video analysis, and monocular depth when backed by the perception server. Controls on mock : m"
+    "text": "X-Harness architecture schematic Every policy program—whether hand-written or generated by a VLM—implements the exact same class ( x_harness/program/contract.py ↗ ): python Copy class Program: def set_task(self, instruction, obs, vision): # called once at episode start ... def get_action(self): # returns {\"control\": ..., ...} ... def update_step(self, outcome, obs, vision): # called after every action ... obs : obs[\""
   },
   {
     "page": "human-guide.html",
-    "pageTitle": "Human Guide",
+    "pageTitle": "Human Guide (15 min)",
     "id": "step-4-watch-a-semi-online-rescue-2-min",
     "heading": "Step 4. Watch a Semi-online rescue (2 min)",
-    "text": "Part 2 intentionally runs a buggy program on pick_cube that grasps too high: Offline tier : fails 0 / 5 . Semi-online tier : the watchdog detects that the gripper lifted empty ( empty_jaw ) and hands control to a VLM for a few observation-grounded turns\u2014recovering to 5 / 5 . The example uses ScriptedVLM so no API key is required; pass xh.make_vlm(...) to plug in a live cloud or local model."
+    "text": "bash Copy python examples/01_quickstart.py Part 2 intentionally runs a buggy program on pick_cube that grasps too high: Offline tier : fails 0 / 5 . Semi-online tier : the watchdog detects that the gripper lifted empty ( empty_jaw ) and hands control to a VLM for a few observation-grounded turns—recovering to 5 / 5 . The example uses ScriptedVLM so no API key is required; pass xh.make_vlm(...) to plug in a live cloud"
   },
   {
     "page": "human-guide.html",
-    "pageTitle": "Human Guide",
+    "pageTitle": "Human Guide (15 min)",
     "id": "step-5-evolve-a-program-under-the-selection-gate-3-min",
     "heading": "Step 5. Evolve a program under the selection gate (3 min)",
-    "text": "Watch the 4-part selection gate in action across four candidate revisions: A candidate that solves more episodes overall\u2014but breaks 4 previously solved training episodes\u2014is rejected (the bound is at most 2 regressions). Its diff and regression report are fed back into the next round. A candidate that raises training successes with \u2264 2 regressions is accepted . To run real evolution with any cloud or local OpenAI-compatible VLM: --cache replies.jsonl hashes every prompt and caches replies locally, making interrupted runs free to resume."
+    "text": "bash Copy python examples/03_evolve_and_toolbank.py Watch the 4-part selection gate in action across four candidate revisions: A candidate that solves more episodes overall—but breaks 4 previously solved training episodes—is rejected (the bound is at most 2 regressions). Its diff and regression report are fed back into the next round. A candidate that raises training successes with ≤ 2 regressions is accepted . To ru"
   },
   {
     "page": "human-guide.html",
-    "pageTitle": "Human Guide",
+    "pageTitle": "Human Guide (15 min)",
     "id": "step-6-which-harness-recipe-fits-your-robot",
     "heading": "Step 6. Which harness recipe fits your robot?",
-    "text": "Strong VLA on in-distribution tasks Start with the policy-alone wrapper ( EvolutionLoop also tests it automatically as a baseline). VLA struggles on memory, multi-step logic, or shifted layouts Add closed-loop policy code that keeps state and sends sub-goals via policy actions. No VLA available for your robot Use perception tools ( vision.get_scene_graph ) + 3D motion primitives ( move , pick , place ) with accurate depth. Training episodes available (10\u201340 / task) Run 4\u20138 gated evolution rounds ( SelectionGate ), then freeze for 0-overhead Offline execution. Residual failures remain after evolution Turn on the Semi-online tier ( Rescue ) so "
+    "text": "mermaid Copy flowchart TD Q1{\"Do you have a strong VLA\\nfor your task?\"} Q2{\"Does it face memory, reasoning,\\nor task/layout shifts?\"} Q3{\"Do you have training episodes\\nto iterate offline?\"} Q4{\"Are failures still left\\nafter evolution?\"} A1[\"Run VLA alone\\n(policy-alone wrapper baseline)\"] A2[\"Primitives + 3D perception code\\n(requires accurate depth)\"] A3[\"Write stateful sub-goal code\\n(use templates for weaker VL"
   },
   {
     "page": "human-guide.html",
-    "pageTitle": "Human Guide",
+    "pageTitle": "Human Guide (15 min)",
     "id": "step-7-connect-your-own-simulator-or-robot",
     "heading": "Step 7. Connect your own simulator or robot",
-    "text": "Your own simulator : copy x_harness/benchmarks/ template/ (four concise files) or walk through examples/05_new_benchmark_demo.py and docs/extending.md. One of the seven supported simulators : install the simulator, launch a policy server, and check that benchmark's entry in docs/benchmarks.md full-environment-setup. Always run one task with the policy-alone wrapper first to verify connectivity. A real robot : read docs/benchmarks.md real-yam carefully before running anything. Hardware commands default to dry run for safety."
+    "text": "Your own simulator : copy x_harness/benchmarks/_template/ ↗ (four concise files) or walk through examples/05_new_benchmark_demo.py ↗ and docs/extending.md . One of the seven supported simulators : install the simulator, launch a policy server, and check that benchmark's entry in docs/benchmarks.md#full-environment-setup . Always run one task with the policy-alone wrapper first to verify connectivity. A real robot : r"
   },
   {
     "page": "human-guide.html",
-    "pageTitle": "Human Guide",
+    "pageTitle": "Human Guide (15 min)",
     "id": "step-8-three-rules-to-keep-in-mind",
     "heading": "Step 8. Three rules to keep in mind",
-    "text": "1. Never conflate infrastructure faults with policy failures. Setup, server, or simulator crashes raise InfrastructureError and stop the run\u2014never swallow them into a 0% policy score. 2. Keep training and test splits strictly separate. Evolve and tune only on training seeds; inspect test_access.jsonl before reporting test metrics. 3. Treat ProgramHost as a guardrail, not an OS sandbox. Always isolate untrusted code in a container."
+    "text": "WARNING Never conflate infrastructure faults with policy failures. Setup, server, or simulator crashes raise InfrastructureError and stop the run—never swallow them into a 0% policy score. Keep training and test splits strictly separate. Evolve and tune only on training seeds; inspect test_access.jsonl before reporting test metrics. Treat ProgramHost as a guardrail, not an OS sandbox. Always isolate untrusted code in"
+  },
+  {
+    "page": "quickstart-zh.html",
+    "pageTitle": "中文快速上手 (zh-CN)",
+    "id": "",
+    "heading": "中文快速上手 (zh-CN)",
+    "text": "X-Harness 是论文 Toward Agentic Robotics: A Large-Scale Study of Harness Design for Robot-Use Agents ( arXiv:2611.34778 ↗ ) 的官方代码库。核心思想是让视觉语言模型（VLM）编写可审计的 策略代码（Policy Code） ，在闭环中统一调度机器人基础策略（VLA / WAM）、3D 感知工具与运动原语，在无需微调基础模型权重的前提下显著提升任务成功率。"
+  },
+  {
+    "page": "quickstart-zh.html",
+    "pageTitle": "中文快速上手 (zh-CN)",
+    "id": "1-60-秒-cpu-快速体验无需-gpu无需-api-key",
+    "heading": "1. 60 秒 CPU 快速体验（无需 GPU，无需 API Key）",
+    "text": "本仓库内置轻量级纯 CPU 桌面仿真环境（ mock ），可直接验证离线策略代码、HTML 回放与半在线看门狗救援： bash Copy # 方式 A：直接从 GitHub 安装（适合快速试用与生成模板） pip install \"git+https://github.com/google-research/x-as-policies.git\" xharness wizard --write-starter starter.py xharness run --program starter.py --replay replay.html # 方式 B：克隆仓库并可编辑安装（包含全部示例、脚本与测试） git clone https://github.com/google-research/x-as-policies.git cd x-as-policies pip install -e \".[dev]\" # 运行交互式向导与内置"
+  },
+  {
+    "page": "quickstart-zh.html",
+    "pageTitle": "中文快速上手 (zh-CN)",
+    "id": "2-三种运行时层级与策略代码契约",
+    "heading": "2. 三种运行时层级与策略代码契约",
+    "text": "所有策略程序（自由 Python 或 coro / rules / bt / pddl / rekep 五种结构化形式）统一实现三个方法，由 ProgramHost 进行静态 AST 审计与超时保护： python Copy class Program: def set_task(self, instruction, obs, vision): ... # 回合初始化 def get_action(self): ... # 返回 {\"control\": ...} 动作字典 def update_step(self, outcome, obs, vision): ... # 闭环状态更新 Offline（离线冻结， --tier offline ） ：在测试时零 VLM 调用，以 16.7–25 Hz 在 CPU 上闭环执行冻结代码。 Semi-online（半在线救援， --tier semi_online ） ：默认运行冻结代"
+  },
+  {
+    "page": "quickstart-zh.html",
+    "pageTitle": "中文快速上手 (zh-CN)",
+    "id": "3-本地监控面板mcp-服务与开源模型",
+    "heading": "3. 本地监控面板、MCP 服务与开源模型",
+    "text": "bash Copy # 1. 启动本地 Web 监控面板（实时查看进化曲线、运行报告与 HTML 回放） xharness monitor . --port 8770 # 2. 启动无状态 MCP 服务（供 Claude Code / Codex / Gemini CLI 等编程智能体直接调用） xharness serve-mcp # 默认 stdio 传输 xharness serve-mcp --transport http --port 8780 # 本地 HTTP (POST /mcp) # 3. 使用本地开源模型（vLLM / SGLang / Ollama，默认端口 8080）或 OpenRouter 进化策略代码 export OPENAI_BASE_URL=http://127.0.0.1:8080/v1 xharness evolve --benchmark mock --task button_unmask"
+  },
+  {
+    "page": "quickstart-zh.html",
+    "pageTitle": "中文快速上手 (zh-CN)",
+    "id": "4-校验并回放-hugging-face-开源策略与日志",
+    "heading": "4. 校验并回放 Hugging Face 开源策略与日志",
+    "text": "所有 1,454,642 条去重轨迹、4,025 条汇总单元与 15,489 份带 SHA-256 校验的策略程序 均已托管在 Hugging Face 数据集 yuxianglai117/x-as-policies ↗ ： bash Copy pip install -e \".[artifacts]\" hf download yuxianglai117/x-as-policies --repo-type dataset --local-dir ./x-as-policies # 校验完整性、统计总数并重新计算 Table 2 关键单元 python scripts/verify_released_logs.py --local-dir ./x-as-policies \\ --check-integrity --summary --verify-tables # 筛选并通过 ProgramHost 审计可运行策略，在 CPU 上"
+  },
+  {
+    "page": "quickstart-zh.html",
+    "pageTitle": "中文快速上手 (zh-CN)",
+    "id": "5-延伸阅读英文完整文档",
+    "heading": "5. 延伸阅读（英文完整文档）",
+    "text": "15 分钟完整教程： docs/HUMAN_GUIDE.md 8 大仿真基准与隔离环境配置： docs/benchmarks.md 7 条实证结论与完整 Table 1 / Table 2 结果： docs/results.md 评估完整性与执行速度说明： docs/integrity_and_speed.md 开源数据集校验、回放与 SFT 导出： docs/released_artifacts.md 策略服务、VLM 后端与感知工具： docs/policies_and_tools.md 扩展新策略、工具、基准与实体机械臂桥接： docs/extending.md"
   },
   {
     "page": "benchmarks.html",
     "pageTitle": "Benchmarks & Protocols",
     "id": "",
-    "heading": "",
-    "text": "Ten benchmarks behind one interface ( x_harness/benchmarks/base.py ): xharness list prints the table below; xharness doctor <name says what a benchmark needs on your machine. <!-- benchmarks:begin -- mock Mock tabletop (built in) point gripper pure numpy 3 / \u2013 10 / 20 Verified (CPU) robomme RoboMME Franka Panda SAPIEN (ManiSkill) 14 / 16 5 / 20 Adapter ready (needs external sim) libero LIBERO / LIBERO-PRO Franka Panda robosuite + MuJoCo 40 / 40 5 / 20 Adapter ready (needs external sim) maniskill ManiSkill3 Franka Panda SAPIEN 3 14 / 14 5 / 20 Adapter ready (needs external sim) robotwin RoboTwin 2.0 two-arm aloha-agilex SAPIEN 3 50 / 50 5 / 20"
+    "heading": "Benchmarks & Protocols",
+    "text": "Ten benchmarks behind one interface ( x_harness/benchmarks/base.py ): python Copy benchmark = xh.make_benchmark( \"libero\", policy=\"ws://127.0.0.1:8000\", condition=\"swap\" ) episode = benchmark.make_episode(task, seed, split=\"train\") obs = episode.observe() outcome = episode.execute({\"control\": \"pick\", \"xyz\": [0.5, 0.0, 0.05]}) xharness list prints the table below; xharness doctor <name> says what a benchmark needs on "
   },
   {
     "page": "benchmarks.html",
     "pageTitle": "Benchmarks & Protocols",
     "id": "status",
     "heading": "Status",
-    "text": "Verified (CPU) runs here; the tests run it end to end Adapter ready (needs external sim) the code is here; the parts that import the simulator are not run by this repository's tests Replay + live client the client side of a real robot; tested with stand-ins Specification / external checkout contract and protocol only; no simulator code"
+    "text": "Status What it means here Verified (CPU) runs here; the tests run it end to end Adapter ready (needs external sim) the code is here; the parts that import the simulator are not run by this repository's tests Replay + live client the client side of a real robot; tested with stand-ins Specification / external checkout contract and protocol only; no simulator code"
   },
   {
     "page": "benchmarks.html",
     "pageTitle": "Benchmarks & Protocols",
     "id": "seeds-and-splits",
     "heading": "Seeds and splits",
-    "text": "Every benchmark declares training seeds and test seeds (disjoint). The paper's protocol: training seeds 1000 and up (10 per task by default), test seeds 0 to 19; LIBERO uses initial states 30 to 39 for training and 10 to 29 for test; RoboDojo uses its own training layouts (seeds 100 and up) and tests on layouts 0 to 19 of its official seed. The seed tables in this repository carry 5 training seeds for libero, maniskill, robocasa, robomme and robotwin, 10 for simpler, vlabench and mock, and 20 for robodojo. A test episode needs allow_test=True ( --allow-test ) and is appended to a log. Evolution refuses test seeds."
+    "text": "Every benchmark declares training seeds and test seeds (disjoint). The paper's protocol: training seeds 1000 and up (10 per task by default), test seeds 0 to 19; LIBERO uses initial states 30 to 39 for training and 10 to 29 for test; RoboDojo uses its own training layouts (seeds 100 and up) and tests on layouts 0 to 19 of its official seed. All seven shipped simulator adapters ( libero , maniskill , robocasa , robomm"
   },
   {
     "page": "benchmarks.html",
     "pageTitle": "Benchmarks & Protocols",
     "id": "the-seven-simulator-packages",
     "heading": "The seven simulator packages",
-    "text": "Each package x_harness/benchmarks/<name / has the same modules: tasks.py task table, instructions, seed maps no contract.py action bounds, controls, caps no perception.py scene graph with the workspace filter no facts.py what a model is told about robot, frame, cameras, controls, outcome no primitives.py motion segments and the policy client yes env.py make_env , Episode yes x_harness/benchmarks/sim.py turns a package into a Benchmark . On CPU, this repository tests every action contract, every scene graph against golden baselines, every prompt facts text, and the adapter bridge with a stand-in package. env.py and primitives.py require the ex"
+    "text": "Each package x_harness/benchmarks/<name>/ has the same modules: Module Content Imports the simulator tasks.py task table, instructions, seed maps no contract.py action bounds, controls, caps no perception.py scene graph with the workspace filter no facts.py what a model is told about robot, frame, cameras, controls, outcome no primitives.py motion segments and the policy client yes env.py make_env , Episode yes x_har"
   },
   {
     "page": "benchmarks.html",
     "pageTitle": "Benchmarks & Protocols",
     "id": "mock",
     "heading": "mock",
-    "text": "Three tasks in pure numpy ( x_harness/benchmarks/mock/ ): pick_cube , push_to_goal , and button_unmask_swap , a memory task. Controls: move , gripper , policy , hold , done . Budget 24 steps. Perception is ColorPerception , a stand-in that finds color words ( \"red cube\" finds red pixels); it is not a detector. The mock policy is a scripted reacher in the role of a VLA: it follows what is visible, and an instruction that contains [x, y, z] makes it reach for that point. It is a toy for tests, examples and development, not one of the paper's benchmarks."
+    "text": "Three tasks in pure numpy ( x_harness/benchmarks/mock/ ): pick_cube , push_to_goal , and button_unmask_swap , a memory task. Controls: move , gripper , policy , hold , done . Budget 24 steps. Perception is ColorPerception , a stand-in that finds color words ( \"red cube\" finds red pixels); it is not a detector. The mock policy is a scripted reacher in the role of a VLA: it follows what is visible, and an instruction t"
   },
   {
     "page": "benchmarks.html",
     "pageTitle": "Benchmarks & Protocols",
     "id": "robodojo",
     "heading": "RoboDojo",
-    "text": "A specification ( x_harness/benchmarks/robodojo/ ): the 42-task count by skill axis, the seed protocol, and the action contract ( policy , move with end-effector targets, hold ). RoboDojo runs inside its own evaluation stack; connecting the harness means writing a policy class inside that stack that builds obs , calls a ProgramHost , validates the action and maps it to the stack's own calls. env.py describes the steps. No simulator or policy-lab code is included, and none was reconstructed."
+    "text": "A specification ( x_harness/benchmarks/robodojo/ ): the 42-task count by skill axis, the seed protocol, and the action contract ( policy , move with end-effector targets, hold ). RoboDojo runs inside its own evaluation stack; connecting the harness means writing a policy class inside that stack that builds obs , calls a ProgramHost , validates the action and maps it to the stack's own calls. env.py describes the step"
   },
   {
     "page": "benchmarks.html",
     "pageTitle": "Benchmarks & Protocols",
     "id": "real-yam",
     "heading": "Real YAM",
-    "text": "Client-side code for a two-arm YAM robot driven only through its base policy's prompts ( x_harness/benchmarks/real_yam/ ). Two tasks: two_bin (Two-Bin Object Memory) and bean_scoop (LED-Counted Bean Scooping). What ships: the wire client, the live and replay environments, the action contract, the runner. What does not: the hardware bridge, the policy servers, the checkpoints, the recordings, and any server profile. What the paper's real-robot section is: quantitative tables evaluate policy code on held-out recordings replayed offline (with perturbations, safety controls and a memory-removed control) plus live integration with unmodified adapt"
+    "text": "Client-side code for a two-arm YAM robot driven only through its base policy's prompts ( x_harness/benchmarks/real_yam/ ). Two tasks: two_bin (Two-Bin Object Memory) and bean_scoop (LED-Counted Bean Scooping). What ships: the wire client, the live and replay environments, the action contract, the runner. What does not: the hardware bridge, the policy servers, the checkpoints, the recordings, and any server profile. W"
   },
   {
     "page": "benchmarks.html",
     "pageTitle": "Benchmarks & Protocols",
     "id": "the-action-contract",
     "heading": "The action contract",
-    "text": "Policy code cannot send a joint or Cartesian target. obs has three RGB images and 14 encoder values: no depth, no calibration."
+    "text": "python Copy # n in 1..30; prompt must be one of obs[\"valid_prompts\"] {\"control\": \"policy\", \"steps\": n, \"subgoal\": prompt} {\"control\": \"hold\", \"steps\": n} {\"control\": \"done\"} {\"control\": \"abort\"} # refuse the episode Policy code cannot send a joint or Cartesian target. obs has three RGB images and 14 encoder values: no depth, no calibration."
   },
   {
     "page": "benchmarks.html",
     "pageTitle": "Benchmarks & Protocols",
     "id": "running",
     "heading": "Running",
-    "text": "Dry run is the default. Live hardware motion is disabled unless you pass --execute-motion and type the interactive confirmation word ( OPEN or START ). The hardware bridge is restricted strictly to tcp://127.0.0.1:<port . A recording is an .npz with top , left_wrist , right_wrist (uint8 (T, H, W, 3) ), state and optionally actions (float32 (T, 14) ), and JSON strings under meta ( env.ArrayEpisode.load_npz )."
+    "text": "CAUTION Dry run is the default. Live hardware motion is disabled unless you pass --execute-motion and type the interactive confirmation word ( OPEN or START ). The hardware bridge is restricted strictly to tcp://127.0.0.1:<port> . bash Copy # 1. Replay a held-out recording offline (--no-policy skips the policy server) python -m x_harness.benchmarks.real_yam.run --task bean_scoop \\ --program p.py --profile bean_scoop."
   },
   {
     "page": "benchmarks.html",
     "pageTitle": "Benchmarks & Protocols",
     "id": "the-gates-and-where-each-lives",
     "heading": "The gates, and where each lives",
-    "text": "Dry run unless --execute-motion env.YamLiveEnv(motion=False) , run.py A word typed by the operator before motion ( OPEN , START ) run.py: motion_gate , tasks.py: confirm The bridge must be tcp://127.0.0.1:<port wire.BridgeRobot The policy server must match the profile (checkpoint, normalization hash, prompts, wire constants) wire.check_metadata , profiles.py ; --any-server is refused with --execute-motion A reply is validated whole (finite, in limits, no jump over 1.0 rad) before its first target is sent; arm joints are never clipped wire.check_chunk 30 Hz pacing env.YamLiveEnv. pace The robot is told to hold in finally , also on Ctrl-C run.p"
+    "text": "Gate Where Dry run unless --execute-motion env.YamLiveEnv(motion=False) , run.py A word typed by the operator before motion ( OPEN , START ) run.py: motion_gate , tasks.py: confirm The bridge must be tcp://127.0.0.1:<port> wire.BridgeRobot The policy server must match the profile (checkpoint, normalization hash, prompts, wire constants) wire.check_metadata , profiles.py ; --any-server is refused with --execute-motion"
   },
   {
     "page": "benchmarks.html",
     "pageTitle": "Benchmarks & Protocols",
     "id": "full-environment-setup",
     "heading": "Full environment setup",
-    "text": "Only the core harness runtime and the built-in mock benchmark run with minimal dependencies on CPU. Running any real simulation benchmark requires three components\u2014the target simulator environment , the 3D perception server , and (except on maniskill ) a base policy server \u2014plus VLM credentials when evolving or running Semi-online/Full-online tiers. Use one isolated conda/venv environment per simulator. MuJoCo + robosuite , SAPIEN 2 ( ManiSkill2_real2sim ), SAPIEN 3 / ManiSkill3, dm_control , and Isaac Sim pin incompatible native libraries. Because X-Harness talks to the perception server and base policy server over clean HTTP/WebSocket endpo"
+    "text": "Only the core harness runtime and the built-in mock benchmark run with minimal dependencies on CPU. Running any real simulation benchmark requires three components—the target simulator environment , the 3D perception server , and (except on maniskill ) a base policy server —plus VLM credentials when evolving or running Semi-online/Full-online tiers. Use one isolated conda/venv environment per simulator. MuJoCo + robo"
   },
   {
     "page": "benchmarks.html",
     "pageTitle": "Benchmarks & Protocols",
     "id": "step-1-install-harness-extras-configure-vlm-credentials",
-    "heading": "Step 1 \u2014 Install harness extras & configure VLM credentials",
-    "text": "Install the extras you need inside your harness/simulator environment and copy .env.example to .env : x_harness reads standard shell environment variables and does not auto-load .env files at runtime: after editing .env , load it with set -a; source .env; set +a (or export only the variables you need directly in your shell). For Offline evaluation of frozen or released policies ( --tier offline ), no VLM key is required at test time. See docs/policies_and_tools.md for all VLM provider variables ( OPENAI_API_KEY , ANTHROPIC_API_KEY , GEMINI_API_KEY , GOOGLE_CLOUD_PROJECT , OPENAI_BASE_URL )."
+    "heading": "Step 1 — Install harness extras & configure VLM credentials",
+    "text": "Install the extras you need inside your harness/simulator environment and copy .env.example to .env : bash Copy # Pick only the extras needed in each environment (ws, perception, vertex, yam, artifacts) # OpenAI/Anthropic/Gemini/OpenRouter/local VLMs need zero extras; add 'vertex' only for Vertex AI pip install -e \".[ws]\" # Copy template, set XHARNESS_VLM_MODEL + provider key (or Vertex ADC), then load it into your s"
   },
   {
     "page": "benchmarks.html",
     "pageTitle": "Benchmarks & Protocols",
     "id": "step-2-start-the-3d-perception-server",
-    "heading": "Step 2 \u2014 Start the 3D perception server",
-    "text": "Run the perception server in a GPU environment with the perception extra (can be isolated from the simulator env): CoTracker3 is optional: if not installed, the server starts with Grounding DINO + SAM 2 (plus optional Depth Anything V2) and returns HTTP 503 on /track until you clone CoTracker3 and set XHARNESS_COTRACKER_PATH . Set XHARNESS_PERCEPTION_TOKEN whenever binding beyond localhost."
+    "heading": "Step 2 — Start the 3D perception server",
+    "text": "Run the perception server in a GPU environment with the perception extra (can be isolated from the simulator env): bash Copy pip install -e \".[perception]\" # Or: xharness serve-perception --port 8765 --depth python scripts/serve_perception.py --port 8765 --depth export XHARNESS_PERCEPTION_URL=http://127.0.0.1:8765 CoTracker3 ↗ is optional: if not installed, the server starts with Grounding DINO + SAM 2 (plus optional"
   },
   {
     "page": "benchmarks.html",
     "pageTitle": "Benchmarks & Protocols",
     "id": "step-3-install-your-target-simulator-start-its-base-policy-server",
-    "heading": "Step 3 \u2014 Install your target simulator & start its base policy server",
-    "text": "Install the simulator packages into an isolated environment and serve the matching base policy checkpoint behind XHARNESS_POLICY_URL : robomme RoboMME (benchmark, policy learning), mani_skill , mplib , gymnasium ROBOMME_POLICY_ROOT , XHARNESS_POLICY_URL MME-VLA sub-goal WebSocket server ( ws://... ; primitives.py verifies server metadata, see policies_and_tools.md) libero LIBERO (plus LIBERO-PRO for shifted suites), robosuite 1.4.1, mujoco XHARNESS_POLICY_URL Serve $\\pi {0.5}$ via OpenPI WebSocket ( ws://127.0.0.1:8000 ; requires .[ws] extra) maniskill ManiSkill3 ( mani_skill ), mplib , gymnasium (none beyond perception) 3D motion primitives "
+    "heading": "Step 3 — Install your target simulator & start its base policy server",
+    "text": "Install the simulator packages into an isolated environment and serve the matching base policy checkpoint behind XHARNESS_POLICY_URL : Benchmark Upstream repository & packages Required env vars Base policy server & notes robomme RoboMME ↗ ( benchmark ↗ , policy learning ↗ ), mani_skill , mplib , gymnasium ROBOMME_POLICY_ROOT , XHARNESS_POLICY_URL MME-VLA sub-goal WebSocket server ( ws://... ; strict metadata handshak"
   },
   {
     "page": "benchmarks.html",
     "pageTitle": "Benchmarks & Protocols",
     "id": "step-4-preflight-single-task-sanity-check",
-    "heading": "Step 4 \u2014 Preflight & single-task sanity check",
-    "text": "Before launching a multi-task run or replaying released policies, confirm the environment with xharness doctor and dry-run a released policy on CPU:"
+    "heading": "Step 4 — Preflight & single-task sanity check",
+    "text": "Before launching a multi-task run or replaying released policies, confirm the environment with xharness doctor and dry-run a released policy on CPU: bash Copy # 1. Verify simulator imports, checkout env vars, and optional extras xharness doctor libero # 2. Pick a runnable released program_id, then dry-run its SHA-256 & contract python scripts/replay_released_policy.py --local-dir ./x-as-policies \\ --list --benchmark "
   },
   {
     "page": "benchmarks.html",
     "pageTitle": "Benchmarks & Protocols",
     "id": "adding-a-benchmark",
     "heading": "Adding a benchmark",
-    "text": "Copy x_harness/benchmarks/ template/ and follow playbook 3.1 in AGENT_HANDOFF.md, or read examples/05_new_benchmark_demo.py for a complete one-file benchmark."
+    "text": "Copy x_harness/benchmarks/_template/ and follow playbook 3.1 in AGENT_HANDOFF.md , or read examples/05_new_benchmark_demo.py for a complete one-file benchmark."
   },
   {
     "page": "released-artifacts.html",
     "pageTitle": "Released Policies & Logs",
     "id": "",
-    "heading": "",
-    "text": "The companion Hugging Face Dataset yuxianglai117/x-as-policies ( https://huggingface.co/datasets/yuxianglai117/x-as-policies ) releases the evolved policy programs and per-episode simulation rollout logs backing our technical report (470,000+ core study rollouts across 8 simulation benchmarks, 4,025 cell-level configurations, Study 1\u20137 summary tables, and SHA-256 checksum manifests). Count reconciliation: the report's 470,000+ headline summarizes the 489,380 conservative Table 5 core study rollouts, while verify_released_logs.py --summary reports 1,454,642 total deduplicated episode records across the full archive (including training/evolutio"
+    "heading": "Released Policies & Logs",
+    "text": "The companion Hugging Face Dataset yuxianglai117/x-as-policies ↗ ( https://huggingface.co/datasets/yuxianglai117/x-as-policies ) releases the evolved policy programs and per-episode simulation rollout logs backing our technical report (470,000+ core study rollouts across 8 simulation benchmarks, 4,025 cell-level configurations, Study 1–7 summary tables, and SHA-256 checksum manifests). Count reconciliation: the repor"
+  },
+  {
+    "page": "released-artifacts.html",
+    "pageTitle": "Released Policies & Logs",
+    "id": "1-download-verify-rollout-logs-on-cpu-30-seconds-zero-simulator",
+    "heading": "1. Download & verify rollout logs on CPU (30 seconds, zero simulator)",
+    "text": "bash Copy # Optional extra for Parquet row scanning and direct HF Hub downloads: # pip install -e \".[artifacts]\" # Download from https://huggingface.co/datasets/yuxianglai117/x-as-policies hf download yuxianglai117/x-as-policies --repo-type dataset \\ --local-dir ./x-as-policies # Verify SHA-256 checksums, reconcile counts, and check mapped Table 2 cells from cells_summary.json python scripts/verify_released_logs.py -"
   },
   {
     "page": "released-artifacts.html",
     "pageTitle": "Released Policies & Logs",
     "id": "2-browse-and-dry-run-a-released-policy-on-cpu-zero-simulator",
     "heading": "2. Browse and dry-run a released policy on CPU (zero simulator)",
-    "text": "Pass --form {freeform,coro,rules,bt,pddl,rekep} to override the auto-detected code form on either --dry-run or live replay. If you prefer fetching on demand from Hugging Face Hub without downloading the full dataset first, replace --local-dir ./x-as-policies with --hf-repo yuxianglai117/x-as-policies (or export XHARNESS_HF_REPO=yuxianglai117/x-as-policies )."
+    "text": "bash Copy # List runnable evolved policies (filter by --role, --round, --setting, --vla; add --audit to verify ProgramHost AST) python scripts/replay_released_policy.py --local-dir ./x-as-policies \\ --list --benchmark libero --role evolved_final --model claude-opus-5.5 \\ --runnable-only --audit --limit 20 # Verify SHA-256, full ProgramHost AST/form audit, and print runnable commands # (auto-detects Study-4 structured"
   },
   {
     "page": "released-artifacts.html",
     "pageTitle": "Released Policies & Logs",
     "id": "3-run-a-live-simulator-replay",
     "heading": "3. Run a live simulator replay",
-    "text": "Once the target simulator, perception server, and base policy server are running: At completion, the script prints the live measured success rate (plus reported_sr if populated in programs/manifest.json ; in the public release programs/manifest.json leaves success_rate=null , and per-cell SRs live in logs/cells_summary.json / .parquet , queried via verify_released_logs.py --query )."
+    "text": "Once the target simulator, perception server, and base policy server are running: bash Copy # Training split (default, Offline execution) python scripts/replay_released_policy.py --local-dir ./x-as-policies \\ --program-id <program_id> --split train --seeds 1000,1001,1002 \\ --html-replay replay_train.html # Held-out test split (requires --allow-test; preserves split-guard logging) python scripts/replay_released_policy"
   },
   {
     "page": "released-artifacts.html",
     "pageTitle": "Released Policies & Logs",
     "id": "per-benchmark-replay-recipes",
     "heading": "Per-Benchmark Replay Recipes",
-    "text": "Every adapted benchmark below has its task table, action contract, scene-graph filter, and prompt facts shipped in x_harness/benchmarks/<name / . See docs/benchmarks.md full-environment-setup for simulator installation details and docs/policies_and_tools.md for the 15 base-policy checkpoints and transports. robomme 14 / 16 ROBOMME_POLICY_ROOT , XHARNESS_POLICY_URL , XHARNESS_PERCEPTION_URL MME-VLA sub-goal WebSocket server ( ws://127.0.0.1:8000 , from RoboMME checkout) python scripts/serve_perception.py --port 8765 14 Panda gripper tasks adapted; the 2 stick tasks ( PatternLock , RouteStick ) are archival only libero 40 / 40 XHARNESS_POLICY_U"
+    "text": "Every adapted benchmark below has its task table, action contract, scene-graph filter, and prompt facts shipped in x_harness/benchmarks/<name>/ . See docs/benchmarks.md#full-environment-setup for simulator installation details and docs/policies_and_tools.md for the 15 base-policy checkpoints and transports. Benchmark Tasks shipped / paper Required env vars Base policy server Perception server Replay notes robomme 14 "
+  },
+  {
+    "page": "released-artifacts.html",
+    "pageTitle": "Released Policies & Logs",
+    "id": "example-per-benchmark-commands",
+    "heading": "Example per-benchmark commands",
+    "text": "bash Copy # Shared perception server (one terminal, GPU; default port 8765) python scripts/serve_perception.py --host 127.0.0.1 --port 8765 export XHARNESS_PERCEPTION_URL=http://127.0.0.1:8765 # For generic/mock Python policies over HTTP (use serve_policy_http(fn) in Python) python scripts/serve_policy.py --policy mock --host 127.0.0.1 --port 8000 # 1. RoboMME (requires ROBOMME_POLICY_ROOT and MME-VLA sub-goal WebSoc"
+  },
+  {
+    "page": "released-artifacts.html",
+    "pageTitle": "Released Policies & Logs",
+    "id": "4-export-released-policies-as-x-harnesssftv1-jsonl",
+    "heading": "4. Export released policies as x_harness.sft.v1 JSONL",
+    "text": "Convert runnable released policies from a local dataset checkout into chat-format SFT JSONL (rebuilding canonical benchmark/condition context deterministically with Vision(backend=None) and skipping unadapted archival entries by default): bash Copy python scripts/export_hf_sft.py --local-dir ./x-as-policies \\ --benchmark libero --role evolved_final --min-sr 0.8 \\ --audit --out libero_sft.jsonl"
   },
   {
     "page": "released-artifacts.html",
     "pageTitle": "Released Policies & Logs",
     "id": "compatibility-scope-notes",
     "heading": "Compatibility & Scope Notes",
-    "text": "Runnable vs. archival program interfaces ( interface_version & ProgramHost audit): harness_program_v1 ( 13,432 / 15,489 = 86.7% ): unified class Program files and Study-4 structured-form templates. Across the 7 shipped simulator adapters, 7,935 / 15,489 (51.2%) pass standalone ProgramHost(..., form=...).new() out of the box ( 6,353 freeform + 1,582 Study-4 structured forms coro / rules / bt / pddl / rekep , auto-detected from setting or overridden via --form ). scripts/replay_released_policy.py --runnable-only excludes non-standalone / archival groups up front ( 9,631 candidate entries across the 7 adapters) and runs the real ProgramHost(...,"
+    "text": "Runnable vs. archival program interfaces ( interface_version & ProgramHost audit): harness_program_v1 ( 13,432 / 15,489 = 86.7% ): unified class Program files and Study-4 structured-form templates. Across the 7 shipped simulator adapters, 7,935 / 15,489 (51.2%) pass standalone ProgramHost(..., form=...).new() out of the box ( 6,353 freeform + 1,582 Study-4 structured forms coro / rules / bt / pddl / rekep , auto-dete"
   },
   {
     "page": "policies-and-tools.html",
     "pageTitle": "Policies, VLMs & Tools",
     "id": "base-policies",
     "heading": "Base policies",
-    "text": "A base policy is anything with predict(obs, instruction) that returns one action or a chunk of actions; the benchmark decides what obs contains and what an action row means ( x_harness/policies/base.py ). Policy code never calls the policy: it returns {\"control\": \"policy\", \"instruction\": ..., \"steps\": n} and the benchmark lets the policy drive."
+    "text": "A base policy is anything with predict(obs, instruction) that returns one action or a chunk of actions; the benchmark decides what obs contains and what an action row means ( x_harness/policies/base.py ). Policy code never calls the policy: it returns {\"control\": \"policy\", \"instruction\": ..., \"steps\": n} and the benchmark lets the policy drive. python Copy import x_harness as xh xh.make_benchmark(\"mock\") # built-in m"
   },
   {
     "page": "policies-and-tools.html",
     "pageTitle": "Policies, VLMs & Tools",
     "id": "the-papers-checkpoints",
     "heading": "The paper's checkpoints",
-    "text": "xh.POLICY_CATALOG lists the 15 public checkpoints the paper used, as data: name, family, the benchmarks it runs on, its role. None ships here , and neither does inference code: serve a checkpoint with its own repository and point XHARNESS_POLICY_URL at the server. MME-VLA (three variants: memory, target-marked sub-goal, language-only sub-goal) RoboMME pi0.5 fine-tunes (six: RoboMME, LIBERO, RoboCasa, RoboTwin, RoboDojo, VLABench) one per benchmark pi0 (three public fine-tunes, counted as one) SimplerEnv, VLABench RLDX-1, Xiaomi-Robotics-1 (XR-1) RoboCasa365 DM0.5, WALL-OSS-1.0-lite RoboDojo Awomo-0.5I RoboCasa365, RoboDojo"
+    "text": "xh.POLICY_CATALOG lists the 15 public checkpoints the paper used, as data: name, family, the benchmarks it runs on, its role, and source (verified public Hugging Face / GitHub URLs for 13 checkpoints; left blank for pi05_robodojo and dm05 where no verified public URL is recorded). None ships here , and neither does inference code: serve a checkpoint with its own repository and point XHARNESS_POLICY_URL at the server."
   },
   {
     "page": "policies-and-tools.html",
     "pageTitle": "Policies, VLMs & Tools",
-    "id": "transports-xharnesspoliciestransportspy",
-    "heading": "Transports ( x_harness/policies/transports.py )",
-    "text": "OpenPIWebSocketTransport(url) OpenPI websocket: msgpack with numpy arrays; the server sends its metadata first, then answers one observation with {\"actions\": (N, D)} ; optional acknowledged reset(seed) the ws extra HTTPPolicyTransport(url) POST /act {\"task\", \"state\", \"images\"} - {\"actions\"} ; GET /health ; POST /reset nothing serve_policy_http(policy, port=) serves any Python policy over that HTTP protocol nothing xharness serve-policy --policy mock --port 8000 starts the HTTP server from the command line (for custom Python policies, call serve_policy_http(my_policy, port=8000) in Python). Every transport fault raises InfrastructureError . A "
+    "id": "transports-x-harnesspoliciestransportspy",
+    "heading": "Transports (x_harness/policies/transports.py)",
+    "text": "Transport Protocol Needs OpenPIWebSocketTransport(url) OpenPI websocket: msgpack with numpy arrays; the server sends its metadata first, then answers one observation with {\"actions\": (N, D)} ; optional acknowledged reset(seed) the ws extra HTTPPolicyTransport(url) POST /act {\"task\", \"state\", \"images\"} -> {\"actions\"} ; GET /health ; POST /reset nothing serve_policy_http(policy, port=) serves any Python policy over tha"
   },
   {
     "page": "policies-and-tools.html",
     "pageTitle": "Policies, VLMs & Tools",
-    "id": "models-xharnessharnessvlmpy",
-    "heading": "Models ( x_harness/harness/vlm.py )",
-    "text": "openai OpenAI Responses API OPENAI_API_KEY , OPENAI_BASE_URL local any OpenAI-compatible chat server (vLLM, SGLang, Ollama) OPENAI_BASE_URL (default http://127.0.0.1:8000/v1 ) anthropic Anthropic Messages API ANTHROPIC_API_KEY gemini Gemini API GEMINI_API_KEY vertex Gemini on Vertex AI GOOGLE_CLOUD_PROJECT , GOOGLE_CLOUD_LOCATION , the vertex extra No model id is built in: pass model= or set XHARNESS_VLM_MODEL . Set a default reasoning/thinking effort with effort= (CLI --vlm-effort , or XHARNESS_VLM_EFFORT : low / medium / high ; OpenAI also accepts none , xhigh , max ). PAPER_VLMS lists the paper's models by name. The clients use the standar"
+    "id": "models-x-harnessharnessvlmpy",
+    "heading": "Models (x_harness/harness/vlm.py)",
+    "text": "python Copy # Provider: \"openai\", \"openrouter\", \"local\", \"anthropic\", \"gemini\", \"vertex\", or \"auto\" vlm = xh.make_vlm(\"anthropic\", model=\"<model id>\") reply = vlm.generate([\"Describe the scene.\", image], system=\"...\", effort=\"high\") reply.text, reply.input_tokens, reply.output_tokens, reply.thinking_tokens Provider Endpoint Configuration openai OpenAI Responses API OPENAI_API_KEY , OPENAI_BASE_URL openrouter OpenRout"
   },
   {
     "page": "policies-and-tools.html",
     "pageTitle": "Policies, VLMs & Tools",
-    "id": "vision-xharnesstoolsvisionpy",
-    "heading": "vision ( x_harness/tools/vision.py )",
-    "text": "The one perception object policy code receives: Budgets: 16 calls per call of the program, 200 per episode across the five perception methods above (registered tools are not counted). A bad argument or a spent budget is the program's error; a missing or failing backend is an InfrastructureError ."
+    "id": "vision-x-harnesstoolsvisionpy",
+    "heading": "vision (x_harness/tools/vision.py)",
+    "text": "The one perception object policy code receives: python Copy # [{box: [r0, c0, r1, c1], score, label, centroid, area?, mask_box?, mask_iou?}] vision.detect(image, \"red mug\") # {\"objects\": [{xyz, extent, yaw_deg, major_m, minor_m, ...}], \"relations\"} vision.get_scene_graph(image, depth, K, T_w2c, [\"mug\", \"plate\"]) # {\"rc\": (T, N, 2), \"visible\": (T, N)} vision.track(frames, [[0, row, col], ...], stride=None) # {\"events\""
   },
   {
     "page": "policies-and-tools.html",
     "pageTitle": "Policies, VLMs & Tools",
     "id": "the-perception-server",
     "heading": "The perception server",
-    "text": "vision.detect , get_scene_graph , track , analyze_demo_video , and depth go to a backend. For real images that is the perception server: Routes: health , detect , detect_masks , track , depth . The server refuses to listen beyond localhost without XHARNESS_PERCEPTION_TOKEN . CoTracker3 is not on PyPI and is optional at startup: without it, /health , /detect , /detect_masks , and /depth serve normally while /track returns HTTP 503 with an XHARNESS_COTRACKER_PATH hint until you clone CoTracker3 and set XHARNESS_COTRACKER_PATH . Model weights come from the Hugging Face cache and carry their own licenses (see THIRD_PARTY_NOTICES.md). Paper settin"
+    "text": "vision.detect , get_scene_graph , track , analyze_demo_video , and depth go to a backend. For real images that is the perception server: bash Copy pip install -e \".[perception]\" # Grounding DINO + SAM 2 + optional CoTracker3 & Depth Anything V2 xharness serve-perception --port 8765 --depth export XHARNESS_PERCEPTION_URL=http://127.0.0.1:8765 Routes: health , detect , detect_masks , track , depth . The server refuses "
   },
   {
     "page": "policies-and-tools.html",
     "pageTitle": "Policies, VLMs & Tools",
-    "id": "registered-tools-xharnesstoolstoolboxpy",
-    "heading": "Registered tools ( x_harness/tools/toolbox.py )",
-    "text": "A registered tool is callable as vision.highest_point(camera) and is listed, with its signature and the first paragraph of its docstring, in the prompt ( vision.describe() ). Built in: world_to_pixel , pixel_to_world , color_blob_3d , table_height , triangulate_pixels , object_obb_3d , arc_waypoints , probe_offsets ."
+    "id": "registered-tools-x-harnesstoolstoolboxpy",
+    "heading": "Registered tools (x_harness/tools/toolbox.py)",
+    "text": "python Copy @xh.register_tool(category=\"geometry\") def highest_point(camera): \"World [x, y, z] of the highest pixel with known depth.\" ... A registered tool is callable as vision.highest_point(camera) and is listed, with its signature and the first paragraph of its docstring, in the prompt ( vision.describe() ). Built in: world_to_pixel , pixel_to_world , color_blob_3d , table_height , triangulate_pixels , object_obb"
   },
   {
     "page": "policies-and-tools.html",
     "pageTitle": "Policies, VLMs & Tools",
-    "id": "geometry-xharnesstoolsgeometry",
-    "heading": "Geometry ( x_harness/tools/geometry/ )",
-    "text": "active_geometry (rays, triangulation, viewpoints, spiral insertion, hinge arcs), obb (oriented box of an object from mask and depth), inhand_geometry (pose of a held object, handover, intercept), micro_search (repairing a move that did not arrive). The pure functions are tested by their self-tests. The closed-loop helpers are generators over a small robot-handle protocol stated in geometry/ init .py ; the package ships no handle."
+    "id": "geometry-x-harnesstoolsgeometry",
+    "heading": "Geometry (x_harness/tools/geometry/)",
+    "text": "active_geometry (rays, triangulation, viewpoints, spiral insertion, hinge arcs), obb (oriented box of an object from mask and depth), inhand_geometry (pose of a held object, handover, intercept), micro_search (repairing a move that did not arrive). How these are exposed: the built-in tools in x_harness/tools/toolbox.py ( world_to_pixel , pixel_to_world , color_blob_3d , table_height , triangulate_pixels , object_obb_"
   },
   {
     "page": "policies-and-tools.html",
     "pageTitle": "Policies, VLMs & Tools",
-    "id": "skill-cards-xharnesstoolsskillcardspy",
-    "heading": "Skill cards ( x_harness/tools/skill_cards.py )",
-    "text": "An accepted program may export helper functions ( EXPORT_SKILLS ) and a short lesson ( SKILL_NOTE ). A SkillCardLibrary stores them with training evidence and shows a task the cards that other tasks contributed. Cards are shown to the model as text, never imported."
+    "id": "skill-cards-x-harnesstoolsskill-cardspy",
+    "heading": "Skill cards (x_harness/tools/skill_cards.py)",
+    "text": "An accepted program may export helper functions ( EXPORT_SKILLS ) and a short lesson ( SKILL_NOTE ). A SkillCardLibrary stores them with training evidence and shows a task the cards that other tasks contributed (pass --skill-library <path.json> to xharness evolve ). Cards are shown to the model as text, never imported."
   },
   {
     "page": "policies-and-tools.html",
     "pageTitle": "Policies, VLMs & Tools",
     "id": "reference-implementations",
     "heading": "Reference implementations",
-    "text": "The two modules below are clean standalone reference implementations aligned with the report's methodology and verified on synthetic data. They are not the exact experiment scripts that produced the paper's numbers. x_harness/tools/metric_depth.py : metric depth for a camera without a depth sensor. A monocular model gives inverse depth up to scale and shift; 1/Z = a d + b is fitted (RANSAC, then Huber-reweighted least squares) to anchors from a table plane, known robot points, and two-view triangulation (rays within 3 cm; or a search along the ray with patch correlation of at least 0.7). x_harness/tools/tool_bank.py : a four-hook tool bank ar"
+    "text": "NOTE The two modules below are clean standalone reference implementations aligned with the report's methodology and verified on synthetic data. They are not auto-registered on vision and are not the exact experiment scripts that produced the paper's numbers. x_harness/tools/metric_depth.py : standalone reference metric-depth calibrator for a camera without a depth sensor (importable from host/tool code or wrapped via"
+  },
+  {
+    "page": "open-models.html",
+    "pageTitle": "Open-Weight VLMs Cookbook",
+    "id": "",
+    "heading": "Open-Weight VLMs Cookbook",
+    "text": "X-Harness works with any OpenAI-compatible local inference server ( vLLM , SGLang , Ollama , llama.cpp ) as well as OpenRouter ( --vlm-provider openrouter ) with zero extra Python packages."
+  },
+  {
+    "page": "open-models.html",
+    "pageTitle": "Open-Weight VLMs Cookbook",
+    "id": "1-why-structured-policy-code-helps-open-weight-models-t4-t6-t7",
+    "heading": "1. Why Structured Policy Code Helps Open-Weight Models (T4 + T6 + T7)",
+    "text": "Our empirical study (see docs/results.md ) surfaces three design rules that are especially impactful when running open-weight or smaller VLMs: Use a structured code form ( --form rules , bt , coro , pddl , or rekep ) for lighter coders (Takeaway T4). Constrained forms eliminate boilerplate control-flow mistakes while keeping the same audited ProgramHost contract. (Frontier coders generally perform best with --form fr"
+  },
+  {
+    "page": "open-models.html",
+    "pageTitle": "Open-Weight VLMs Cookbook",
+    "id": "2-connecting-local-servers-vllm-sglang-ollama",
+    "heading": "2. Connecting Local Servers (vLLM / SGLang / Ollama)",
+    "text": "X-Harness's local provider defaults to http://127.0.0.1:8080/v1 (intentionally avoiding port 8000 , which base policy servers use by default). Point at your local server via OPENAI_BASE_URL or --vlm-base-url : bash Copy # Example: serve an open-weight VLM locally with vLLM on port 8080 vllm serve Qwen/Qwen2.5-VL-7B-Instruct --host 127.0.0.1 --port 8080 # Evolve structured policy code (`rules` form) on CPU mock, cachi"
+  },
+  {
+    "page": "open-models.html",
+    "pageTitle": "Open-Weight VLMs Cookbook",
+    "id": "3-connecting-openrouter-multi-model-hosting",
+    "heading": "3. Connecting OpenRouter (Multi-Model Hosting)",
+    "text": "When using OpenRouter ↗ to test open-weight or frontier models behind one key, pass --vlm-provider openrouter (or set OPENROUTER_API_KEY ; X-Harness automatically preserves provider/model prefixes like openai/... or qwen/... ): bash Copy export OPENROUTER_API_KEY=sk-or-... xharness evolve \\ --benchmark mock --task pick_cube \\ --vlm-provider openrouter --vlm-model qwen/qwen3-vl-32b-instruct \\ --form coro --rounds 4 --"
+  },
+  {
+    "page": "open-models.html",
+    "pageTitle": "Open-Weight VLMs Cookbook",
+    "id": "4-text-only-vs-multimodal-ablation-live-monitoring",
+    "heading": "4. Text-Only vs. Multimodal Ablation & Live Monitoring",
+    "text": "Multimodal by default: EvolutionLoop sends initial camera views, scene graph, demo video frames (when present), and failed-episode rollout frames (Takeaway T2). If your local server is text-only, pass --text-only (and --sft-no-images when exporting SFT data). Watch evolution live: In a second terminal, run xharness monitor programs/ --port 8770 to inspect incremental *.rounds.json curves, SelectionGate accept/reject "
+  },
+  {
+    "page": "integrity-and-speed.html",
+    "pageTitle": "Integrity & Execution Speed",
+    "id": "",
+    "heading": "Integrity & Execution Speed",
+    "text": "Robot-use agent evaluations face two recurring failure modes: evaluation leakage (inflated test numbers from blurred train/test splits, swallowed infrastructure crashes, or simulator-state shortcuts) and test-time latency (calling a large VLM inside every control step). X-Harness enforces structural guards for both in code."
+  },
+  {
+    "page": "integrity-and-speed.html",
+    "pageTitle": "Integrity & Execution Speed",
+    "id": "1-three-execution-tiers-test-time-cost",
+    "heading": "1. Three Execution Tiers & Test-Time Cost",
+    "text": "Rather than committing every task to an in-loop VLM agent, X-Harness separates offline policy-code synthesis from online control behind one Program contract ( x_harness/harness/runner.py ↗ ): Tier How it runs at test time Control cadence Test-time VLM calls Best regime (T3 & T7) Offline ( --tier offline ) Frozen, audited Program orchestrating VLA + perception + 3D primitives 16.7–25 Hz on CPU 0 Default when training "
+  },
+  {
+    "page": "integrity-and-speed.html",
+    "pageTitle": "Integrity & Execution Speed",
+    "id": "2-hard-enforced-split-state-integrity",
+    "heading": "2. Hard-Enforced Split & State Integrity",
+    "text": "Every benchmark adapter inherits the same invariants (enforced by tests/test_split_guard.py , tests/test_runner.py , and tests/test_release_hygiene.py ): Disjoint seeds & SplitGuard ( x_harness/core/split_guard.py ): All 7 shipped simulator adapters carry 10 verified training seeds ( 1000..1009 ) and 20 held-out test seeds ( 0..19 ). Opening any test episode without allow_test=True ( --allow-test ) raises SplitViolat"
+  },
+  {
+    "page": "integrity-and-speed.html",
+    "pageTitle": "Integrity & Execution Speed",
+    "id": "3-statistical-rigor-open-verification",
+    "heading": "3. Statistical Rigor & Open Verification",
+    "text": "Paired significance testing ( x_harness/core/stats.py ): Comparing two arms on matched seeds uses paired bootstrap confidence intervals, exact paired sign/permutation tests, and Holm–Bonferroni multiple-comparison corrections ( paired_table , pair_stats , holm ) across 20 held-out test seeds per task. Publicly verifiable archive: All 1,454,642 deduplicated episodes , 4,025 cell summaries , and 15,489 SHA-256-verified"
+  },
+  {
+    "page": "integrity-and-speed.html",
+    "pageTitle": "Integrity & Execution Speed",
+    "id": "4-physical-robot-safety-gates-real-yam",
+    "heading": "4. Physical Robot Safety Gates (real_yam)",
+    "text": "For physical deployment on the two-arm YAM robot ( x_harness/benchmarks/real_yam/ ), X-Harness enforces dry-run by default, --execute-motion plus interactive operator confirmation, localhost-only ZMQ bridging, server-profile metadata pinning, whole-chunk validation prior to sending the first target, 30 Hz pacing, hold() in finally , and non-replay command-timeout protection ( BridgeRobot.command_uncertain refuses fur"
   },
   {
     "page": "results.html",
     "pageTitle": "Results & 7 Takeaways",
     "id": "",
-    "heading": "",
-    "text": "All numbers below are generated directly from results/paper_tables.json via python scripts/render_tables.py --write (and verified by tests/test_release_hygiene.py ). To verify the full released rollout log archive offline on CPU against these tables, run scripts/verify_released_logs.py (see docs/released_artifacts.md)."
+    "heading": "Results & 7 Takeaways",
+    "text": "All numbers below are generated directly from results/paper_tables.json ↗ via python scripts/render_tables.py --write (and verified by tests/test_release_hygiene.py ). To verify the released rollout log archive offline on CPU, run scripts/verify_released_logs.py ↗ : --check-integrity --summary checks SHA-256 manifests and reconciles total cell/episode counts against logs/reconciliation.json (direct Parquet row counts"
   },
   {
     "page": "results.html",
     "pageTitle": "Results & 7 Takeaways",
     "id": "results-across-eight-benchmarks",
     "heading": "Results across eight benchmarks",
-    "text": "Single-VLM reference recipe across all eight benchmarks (267 tasks) RoboMME (16) memory MME-VLA\u2020 44.5 50.0 64.7 77.8 89.7 +39.7 LIBERO-PRO (40 x 4 shifts) four shifts, pooled pi0.5 \u2013 58.6 82.2 89.3 95.4 +36.8 LIBERO, standard (40) in-distribution pi0.5 \u2013 97.2 96.6 97.5 96.1 \u22121.1 RoboTwin 2.0 (50) two arms pi0.5 70.7 76.6 75.9 83.4 88.6 +12.0 RoboCasa365, fixed base (37) kitchen tasks pi0.5 16.9\u2021 29.1 31.1 33.4 37.6 +8.5 RoboCasa365, mobile base (13) kitchen, mobile base pi0.5 16.9\u2021 6.2 8.8 20.0 28.8 +22.7 RoboDojo (42) five skill axes pi0.5 6.9 9.6 17.1 18.8 28.1 +18.5 RoboDojo (42) five skill axes DM0.5 19.3 19.6 21.1 21.6 31.1 +11.4 VLABenc"
+    "text": "Single-VLM reference recipe across all eight benchmarks (267 tasks) Benchmark (tasks) What it tests VLA VLA alone: Official VLA alone: Rerun Flash Sonnet Opus Gain RoboMME (16) memory MME-VLA† 44.5 50.0 64.7 77.8 89.7 +39.7 LIBERO-PRO (40 x 4 shifts) four shifts, pooled pi0.5 – 58.6 82.2 89.3 95.4 +36.8 LIBERO, standard (40) in-distribution pi0.5 – 97.2 96.6 97.5 96.1 −1.1 RoboTwin 2.0 (50) two arms pi0.5 70.7 76.6 7"
   },
   {
     "page": "results.html",
@@ -354,63 +494,70 @@
     "pageTitle": "Results & 7 Takeaways",
     "id": "the-seven-takeaways",
     "heading": "The seven takeaways",
-    "text": "Starting from VLMs    T1 VLM poses fail on the robot Poses; unmarked sub-goals Sub-goals; 3D-target code if depth is accurate 17.3 - 51.9 (Flash) T2 VLMs misread the scene Two frames; estimated depth Full video, task note, tool outputs first, RGB-D 30.3 - 51.9; depth +16.4 T3 VLM calls stall the robot In-loop calls; per-episode code Closed-loop policy code, no in-loop VLM call 0.5-10 - 16.7-25 Hz T4 Weak VLMs' code often fails Five symbolic templates Templates for weak VLMs; free-form for strong +7.6 / -5.9 / -3.0  Starting from VLAs    T5 VLAs fail on shifted tasks VLA alone; harness always Delegate to strong VLAs; add logic on shifts 23.6 -"
+    "text": "Observed problem Tested alternatives Conditional harness choice Measured effect Starting from VLMs T1 VLM poses fail on the robot Poses; unmarked sub-goals Sub-goals; 3D-target code if depth is accurate 17.3 -> 51.9 (Flash) T2 VLMs misread the scene Two frames; estimated depth Full video, task note, tool outputs first, RGB-D 30.3 -> 51.9; depth +16.4* T3 VLM calls stall the robot In-loop calls; per-episode code Close"
   },
   {
     "page": "results.html",
     "pageTitle": "Results & 7 Takeaways",
     "id": "all-controlled-study-figures",
     "heading": "All controlled study figures",
-    "text": "Study 1: Action level \u2014 direct 3D poses vs. target-marked sub-goals Study 2: Pre-coding context and depth accuracy Study 3: Wait-adjusted control rate \u2014 in-loop VLM vs. closed-loop policy code Study 4: Comparison of six policy code forms Study 6: Pre-test evolution curves Study 7: Run-time tiers comparison Generalization to unseen seeds, local edge models, and in-loop sub-goal baselines"
+    "text": "Study 1: Action level — direct 3D poses vs. target-marked sub-goals Study 2: Pre-coding context and depth accuracy Study 3: Wait-adjusted control rate — in-loop VLM vs. closed-loop policy code Study 4: Comparison of six policy code forms Study 6: Pre-test evolution curves Study 7: Run-time tiers comparison Generalization to unseen seeds, local edge models, and in-loop sub-goal baselines"
   },
   {
     "page": "results.html",
     "pageTitle": "Results & 7 Takeaways",
     "id": "where-each-takeaway-maps-in-the-codebase",
     "heading": "Where each takeaway maps in the codebase",
-    "text": "T1 Sub-goals over raw poses policy control in every contract.py ; vision.get_scene_graph for 3D-target code T2 Context & perception first x_harness/harness/context.py , x_harness/tools/ T3 Closed-loop code, zero in-loop calls Offline tier in x_harness/harness/runner.py T4 Code form matched to model strength x_harness/program/forms.py ( freeform + 5 templates) T5 Capability-aware routing recommend_tier in x_harness/harness/runner.py ; policy-alone evolution start T6 Gated pre-test evolution x_harness/harness/evolution.py , tool_bank.py , skill_cards.py T7 Triggered multi-turn rescue x_harness/harness/rescue.py"
+    "text": "Takeaway Implementation module(s) T1 Sub-goals over raw poses policy control in every contract.py ; vision.get_scene_graph for 3D-target code T2 Context & perception first x_harness/harness/context.py ↗ , x_harness/tools/ ↗ T3 Closed-loop code, zero in-loop calls Offline tier in x_harness/harness/runner.py ↗ T4 Code form matched to model strength x_harness/program/forms.py ↗ ( freeform + 5 templates) T5 Capability-aw"
   },
   {
     "page": "results.html",
     "pageTitle": "Results & 7 Takeaways",
     "id": "scope-and-limitations",
     "heading": "Scope and limitations",
-    "text": "External simulator adapters require local verification. Only mock executes end-to-end inside this repository's CPU test suite. For the seven simulator adapters, action contracts, scene graphs, prompt facts, and adapter wiring are covered by tests; run one task with the policy-alone wrapper on your simulator machine before large evaluations. Full task tables & companion artifact dataset. Shipped task tables cover all evaluated tasks for LIBERO (40/40), ManiSkill3 (14/14), RoboTwin 2.0 (50/50), RoboCasa365 (50/50), SimplerEnv (6/6), and VLABench (50/49), plus 14/16 gripper tasks for RoboMME. The full archive of evolved programs and rollout logs"
+    "text": "External simulator adapters require local verification. Only mock executes end-to-end inside this repository's CPU test suite. For the seven simulator adapters, action contracts, scene graphs, prompt facts, and adapter wiring are covered by tests; run one task with the policy-alone wrapper on your simulator machine before large evaluations. Full task tables & companion artifact dataset. Shipped task tables cover all "
+  },
+  {
+    "page": "results.html",
+    "pageTitle": "Results & 7 Takeaways",
+    "id": "real-yam-figure-from-the-report",
+    "heading": "Real YAM figure from the report",
+    "text": "Offline replay of a held-out Two-Bin Object Memory recording (top) and a qualitative live physical Bean Scooping rollout driving adapted-π 0.5 via language sub-goals (bottom): Real YAM"
   },
   {
     "page": "extending.html",
     "pageTitle": "Extending X-Harness",
     "id": "",
-    "heading": "",
-    "text": "Seven things you can add, each with the smallest working example. Step-by-step versions for coding agents are in AGENT_HANDOFF.md."
+    "heading": "Extending X-Harness",
+    "text": "Seven things you can add, each with the smallest working example. Step-by-step versions for coding agents are in AGENT_HANDOFF.md ."
   },
   {
     "page": "extending.html",
     "pageTitle": "Extending X-Harness",
     "id": "1-a-base-policy",
     "heading": "1. A base policy",
-    "text": "Anything with predict(obs, instruction) works, and so does a server address. Runnable: examples/02_custom_policy_tool.py ."
+    "text": "python Copy import numpy as np import x_harness as xh def my_policy(obs, instruction): state = np.asarray(obs[\"state\"]) # what the benchmark gives its policy return [0.0, 0.0, -0.01, 1.0] # one action row, in the benchmark's convention benchmark = xh.make_benchmark(\"mock\", policy=my_policy) Anything with predict(obs, instruction) works, and so does a server address. Runnable: examples/02_custom_policy_tool.py ."
   },
   {
     "page": "extending.html",
     "pageTitle": "Extending X-Harness",
     "id": "2-a-tool",
     "heading": "2. A tool",
-    "text": "Policy code calls vision.nearest_object(...) ; the model sees the function's signature and first docstring paragraph in its prompt. Keep tools pure: inputs in, result out, no simulator state."
+    "text": "python Copy @xh.register_tool(category=\"geometry\") def nearest_object(objects, xyz): \"The object of a scene graph nearest to a point [x, y, z], or None for an empty list.\" if not objects: return None return min(objects, key=lambda o: sum((a - b) ** 2 for a, b in zip(o[\"xyz\"], xyz))) Policy code calls vision.nearest_object(...) ; the model sees the function's signature and first docstring paragraph in its prompt. Keep"
   },
   {
     "page": "extending.html",
     "pageTitle": "Extending X-Harness",
     "id": "3-a-benchmark",
     "heading": "3. A benchmark",
-    "text": "tasks.py your tasks, TRAIN_SEEDS , TEST_SEEDS contract.py your controls, bounds and caps in an ActionContract env.py observe , execute , over , success , diagnostics around your simulator init .py the BenchmarkSpec (with an honest status) and make Three rules: check the action with the contract before the simulator sees it; raise InfrastructureError when the simulator itself fails; import the simulator only in env.py . A complete one-file benchmark: examples/05_new_benchmark_demo.py ."
+    "text": "bash Copy cp -r x_harness/benchmarks/_template x_harness/benchmarks/my_bench File Edit tasks.py your tasks, TRAIN_SEEDS , TEST_SEEDS contract.py your controls, bounds and caps in an ActionContract env.py observe , execute , over , success , diagnostics around your simulator __init__.py the BenchmarkSpec (with an honest status) and make python Copy xh.register_benchmark(\"my_bench\", \"x_harness.benchmarks.my_bench:make\""
   },
   {
     "page": "extending.html",
     "pageTitle": "Extending X-Harness",
     "id": "4-a-model",
     "heading": "4. A model",
-    "text": "For another API, subclass VLMClient in x_harness/harness/vlm.py : build one request ( request ) and read one reply ( parse ); retries, image limits and timing come with the base class."
+    "text": "python Copy vlm = xh.make_vlm(\"local\", model=\"my-served-model\") # any OpenAI-compatible server: vLLM, SGLang, Ollama vlm = xh.CachedVLM(vlm, \"replies.jsonl\") # optional: repeated requests cost nothing For another API, subclass VLMClient in x_harness/harness/vlm.py : build one request ( request ) and read one reply ( parse ); retries, image limits and timing come with the base class."
   },
   {
     "page": "extending.html",
@@ -424,251 +571,265 @@
     "pageTitle": "Extending X-Harness",
     "id": "6-rescue-thresholds-and-triggers",
     "heading": "6. Rescue thresholds and triggers",
-    "text": "arms_of(obs) returns {arm: (x, y, z, gripper_reading)} . For a robot without Cartesian state, subclass Watchdog and judge stillness in your own space, as real_yam/runtime.py: JointWatchdog does with joint encoders."
+    "text": "python Copy from x_harness.harness.rescue import Rescue, Thresholds mine = Thresholds(stagnation_steps=150, empty_jaw=0.004, noprog_grip=0.02) # your robot's readings rescue = Rescue(vlm, thresholds=mine, arms_of=my_state_adapter, mode=\"full_watchdog\") arms_of(obs) returns {arm: (x, y, z, gripper_reading)} . For a robot without Cartesian state, subclass Watchdog and judge stillness in your own space, as real_yam/runt"
   },
   {
     "page": "extending.html",
     "pageTitle": "Extending X-Harness",
     "id": "7-the-selection-gate",
     "heading": "7. The selection gate",
-    "text": "To evolve something other than the program, pass make_host : examples/03_evolve_and_toolbank.py evolves a tool bank around a frozen program this way."
+    "text": "python Copy from x_harness.harness.evolution import EvolutionLoop, SelectionGate loop = EvolutionLoop(benchmark, task, vlm, gate=SelectionGate(max_regressions=0)) # stricter loop = EvolutionLoop(benchmark, task, vlm, gate=SelectionGate(ungated=True)) # the ablation To evolve something other than the program, pass make_host : examples/03_evolve_and_toolbank.py evolves a tool bank around a frozen program this way."
+  },
+  {
+    "page": "extending.html",
+    "pageTitle": "Extending X-Harness",
+    "id": "8-a-physical-robot-bridge-community-hardware-template",
+    "heading": "8. A physical robot bridge (community hardware template)",
+    "text": "Keep vendor arm drivers out of x_harness/ core and expose a small localhost bridge adapter implementing the same safety contract as x_harness/benchmarks/real_yam/wire.py ( load_robot(\"my_pkg.robot:create_robot\") ): python Copy class MyRobotAdapter: lower, upper, max_delta = ..., ..., 0.15 # joint limits & per-step safety cap def get_obs(self): ... # {\"top\", \"left_wrist\", \"right_wrist\", \"state\"} def validate_action(se"
   },
   {
     "page": "extending.html",
     "pageTitle": "Extending X-Harness",
     "id": "before-you-send-a-change",
     "heading": "Before you send a change",
-    "text": "CONTRIBUTING.md has the checklist."
+    "text": "bash Copy pytest -q python scripts/render_tables.py --check CONTRIBUTING.md ↗ has the checklist."
   },
   {
     "page": "agents.html",
-    "pageTitle": "AI Agents & Skill",
+    "pageTitle": "AI Agents, MCP & Skill",
     "id": "",
-    "heading": "",
-    "text": "Operating manual for coding agents working in this repository. Read this before changing anything. The symbol-level reference and the step-by-step playbooks are in docs/AGENT_HANDOFF.md."
+    "heading": "AI Agents, MCP & Skill",
+    "text": "BUNDLED AGENT SKILL & STATELESS MCP SERVER This repository ships CLAUDE.md , AGENTS.md , docs/AGENT_HANDOFF.md , .agents/skills/xharness-quickstart/SKILL.md , and a pure-stdlib MCP server ( xharness serve-mcp ) so Claude Code, Codex, Gemini CLI, and OpenCode follow all 11 invariants. Operating manual for coding agents working in this repository. Read this before changing anything. The symbol-level reference and the s"
   },
   {
     "page": "agents.html",
-    "pageTitle": "AI Agents & Skill",
+    "pageTitle": "AI Agents, MCP & Skill",
     "id": "what-this-repository-is",
     "heading": "What this repository is",
     "text": "X-Harness: policy code between a vision-language model (VLM) and a robot's base policy (a VLA). The VLM writes a small program; the program calls the base policy, perception tools and motion primitives; the harness runs it, rescues it, and improves it from training episodes."
   },
   {
     "page": "agents.html",
-    "pageTitle": "AI Agents & Skill",
+    "pageTitle": "AI Agents, MCP & Skill",
     "id": "commands",
     "heading": "Commands",
-    "text": "Run the whole suite before you call a change done. Tests in other files scan the source tree ( tests/test_import_hygiene.py , tests/test_release_hygiene.py ) and can fail on a file you only added."
+    "text": "bash Copy pip install -e \".[dev]\" pytest -q # full CPU suite, no network (~1 min) xharness wizard --non-interactive # preflight + recipe recommendation xharness list # benchmarks and their status xharness doctor # what this machine can run xharness doctor libero # check simulator, env vars & extras xharness run --program programs/mock/pick_cube/reference.py \\ --out run_report.json --replay replay.html xharness monito"
   },
   {
     "page": "agents.html",
-    "pageTitle": "AI Agents & Skill",
+    "pageTitle": "AI Agents, MCP & Skill",
     "id": "file-map",
     "heading": "File map",
-    "text": "x_harness/program/contract.py the program contract: three methods, the action dict x_harness/program/host.py ProgramHost : static audit, guarded builtins, per-call deadlines x_harness/program/forms.py the five structured code forms and their interpreters x_harness/tools/vision.py Vision : detect , get_scene_graph , track , analyze_demo_video , depth , tools, call budgets; ColorPerception x_harness/tools/toolbox.py @register_tool , ToolBox , built-in geometry tools x_harness/tools/perception .py perception client, server and model wrappers x_harness/tools/scene_graph.py , x_harness/tools/geometry/ 3D scene graphs; multi-view geometry, boxes, i"
+    "text": "Path What is there x_harness/program/contract.py the program contract: three methods, the action dict x_harness/program/host.py ProgramHost : static audit, guarded builtins, per-call deadlines x_harness/program/forms.py the five structured code forms and their interpreters x_harness/tools/vision.py Vision : detect , get_scene_graph , track , analyze_demo_video , depth , tools, call budgets; ColorPerception x_harness/"
   },
   {
     "page": "agents.html",
-    "pageTitle": "AI Agents & Skill",
+    "pageTitle": "AI Agents, MCP & Skill",
     "id": "the-eleven-invariants",
     "heading": "The eleven invariants",
-    "text": "Break none of these. Each has a test; do not weaken the test to pass. One program contract. class Program with set_task(instruction, obs, vision) , get_action() , update_step(outcome, obs, vision) . An action is a dict with \"control\" . Each benchmark's contract.py defines which controls and fields it accepts; validate_action runs before any action reaches a simulator or a robot. Do not add a second contract or a per-benchmark calling convention. Units and frames are fixed. Metres; degrees for angles in actions; z up. Image points and boxes are (row, col) and [row0, col0, row1, col1] , never xyxy. Depth is int16 millimetres with 0 for unknown."
+    "text": "Break none of these. Each has a test; do not weaken the test to pass. One program contract. class Program with set_task(instruction, obs, vision) , get_action() , update_step(outcome, obs, vision) . An action is a dict with \"control\" . Each benchmark's contract.py defines which controls and fields it accepts; validate_action runs before any action reaches a simulator or a robot. Do not add a second contract or a per-"
   },
   {
     "page": "agents.html",
-    "pageTitle": "AI Agents & Skill",
+    "pageTitle": "AI Agents, MCP & Skill",
     "id": "six-failure-modes-to-recognize",
     "heading": "Six failure modes to recognize",
-    "text": "0% success on every task an infrastructure fault swallowed somewhere and counted as failures look for a broad except around an episode; the runner must let InfrastructureError out vision calls return nothing, programs fail quietly the perception server is down or unreachable Vision with no backend raises InfrastructureError ; check XHARNESS_PERCEPTION_URL and the server's /health plausible but wrong actions, low success a different checkpoint behind the right address pin the server's identity: RoboMME's client and Real YAM's profile check the server's metadata a server \"fails to start\" or a client talks to the wrong one two jobs on one machin"
+    "text": "What you see What it usually is What to do 0% success on every task an infrastructure fault swallowed somewhere and counted as failures look for a broad except around an episode; the runner must let InfrastructureError out vision calls return nothing, programs fail quietly the perception server is down or unreachable Vision with no backend raises InfrastructureError ; check XHARNESS_PERCEPTION_URL and the server's /h"
   },
   {
     "page": "agents.html",
-    "pageTitle": "AI Agents & Skill",
+    "pageTitle": "AI Agents, MCP & Skill",
     "id": "how-to-work-here",
     "heading": "How to work here",
-    "text": "Match the surrounding code: small modules, docstrings that state facts and units, no decorative comments. Keep documentation honest: a status of \"Adapter ready (needs external sim)\" means not run here. Do not write that something is verified unless a test in this repository runs it. Numbers in README.md , docs/results.md , and docs/benchmarks.md come from results/paper_tables.json and benchmark specs through scripts/render_tables.py --write . Never type a result into a document. When you add a module, add its test, then run the whole suite. Before you finish: pytest -q , python scripts/render_tables.py --check , and git status shows no stray "
+    "text": "Match the surrounding code: small modules, docstrings that state facts and units, no decorative comments. Keep documentation honest: a status of \"Adapter ready (needs external sim)\" means not run here. Do not write that something is verified unless a test in this repository runs it. Numbers in README.md , docs/results.md , and docs/benchmarks.md come from results/paper_tables.json and benchmark specs through scripts/"
   },
   {
     "page": "agents.html",
-    "pageTitle": "AI Agents & Skill",
-    "id": "",
-    "heading": "",
+    "pageTitle": "AI Agents, MCP & Skill",
+    "id": "agent-handoff-schemas",
+    "heading": "Agent Handoff: Schemas & Playbooks",
     "text": "For a coding agent that has to change this repository. AGENTS.md has the invariants; this file has the exact shapes and seven step-by-step playbooks. Every path is relative to the repository root."
   },
   {
     "page": "agents.html",
-    "pageTitle": "AI Agents & Skill",
+    "pageTitle": "AI Agents, MCP & Skill",
     "id": "program-policy-code",
     "heading": "Program (policy code)",
-    "text": "Source: x_harness/program/contract.py ( METHODS , CONTROLS , CONTRACT_TEXT , check_action_shape )."
+    "text": "python Copy class Program: # built without arguments, one instance per episode def set_task(self, instruction, obs, vision): ... # once def get_action(self) -> dict: ... # the next action def update_step(self, outcome, obs, vision): ... # after every action Source: x_harness/program/contract.py ( METHODS , CONTROLS , CONTRACT_TEXT , check_action_shape )."
   },
   {
     "page": "agents.html",
-    "pageTitle": "AI Agents & Skill",
+    "pageTitle": "AI Agents, MCP & Skill",
     "id": "obs",
     "heading": "obs",
-    "text": "Built by the benchmark's Episode.observe() . Common keys: cameras {name: {\"rgb\": uint8 (H, W, 3), \"depth\": int16 (H, W) millimetres, 0 unknown, or None, \"K\": 3x3, \"T_w2c\": 3x4 or 4x4}} tcp {\"xyz\": [x, y, z], \"gripper_opening_m\", \"holding\", \"gripper_command\", angles...} ; two-arm robots: per arm controls the control names this robot accepts xyz_bounds [[x0, x1], [y0, y1], [z0, z1]] of positions in actions remaining_steps , env_step ints demo_frames list of uint8 (H, W, 3) RGB frames (RoboMME video-demo tasks only) Real YAM differs (no depth, no calibration): images , state , left , right , valid_prompts , phase_hint ( x_harness/benchmarks/real"
+    "text": "Built by the benchmark's Episode.observe() . Common keys: Key Value cameras {name: {\"rgb\": uint8 (H, W, 3), \"depth\": int16 (H, W) millimetres, 0 unknown, or None, \"K\": 3x3, \"T_w2c\": 3x4 or 4x4}} tcp {\"xyz\": [x, y, z], \"gripper_opening_m\", \"holding\", \"gripper_command\", angles...} ; two-arm robots: per arm controls the control names this robot accepts xyz_bounds [[x0, x1], [y0, y1], [z0, z1]] of positions in actions re"
   },
   {
     "page": "agents.html",
-    "pageTitle": "AI Agents & Skill",
+    "pageTitle": "AI Agents, MCP & Skill",
     "id": "action",
     "heading": "Action",
-    "text": "{\"control\": name, ...fields, \"note\"?: str} . The union over benchmarks: move xyz , yaw_deg ?, pitch_deg ?, roll_deg ?, gripper ? angles relative to a top-down gripper pick , place xyz , angles? macros: approach, descend, close or open, lift push xyz , xyz_end , angles?, gripper ?  gripper value in [-1, 1] +1 open, -1 closed hold steps  policy instruction , steps the base policy drives; RoboMME allows instruction: None done  the program says the task is complete move_both left: {...} , right: {...} RoboTwin only; arm controls there also need \"arm\" abort  Real YAM only: refuse the episode Each benchmark's subset, bounds and caps: x_harness/benc"
+    "text": "{\"control\": name, ...fields, \"note\"?: str} . The union over benchmarks: Control Fields Notes move xyz , yaw_deg ?, pitch_deg ?, roll_deg ?, gripper ? angles relative to a top-down gripper pick , place xyz , angles? macros: approach, descend, close or open, lift push xyz , xyz_end , angles?, gripper ? gripper value in [-1, 1] +1 open, -1 closed hold steps policy instruction , steps the base policy drives; RoboMME allo"
   },
   {
     "page": "agents.html",
-    "pageTitle": "AI Agents & Skill",
+    "pageTitle": "AI Agents, MCP & Skill",
     "id": "outcome",
     "heading": "Outcome",
     "text": "A dict with at least control and status . Mock: status in reached , unreachable , done ; plus steps , env_step , success , tcp_xyz , holding . Simulator packages add their own keys (each facts.py lists them in OUTCOME_TEXT )."
   },
   {
     "page": "agents.html",
-    "pageTitle": "AI Agents & Skill",
-    "id": "episode-result-runepisode-one-row-of-evaluate",
-    "heading": "Episode result ( run_episode , one row of evaluate )",
-    "text": "status ( success , done , failed , step_limit , program_error , rescue_done , rescue_exhausted , aborted ), success , steps , budget , actions , program_error , vlm_calls , rescue (summary or None), latency , vision , tier , program_sha256 ; in evaluate also seed , progress , optionally trace (when trace=True , public camera frames, TCP/gripper state, actions, outcomes, rescue triggers \u2014 never diagnostics ), and on the train split diagnostics ."
+    "pageTitle": "AI Agents, MCP & Skill",
+    "id": "episode-result-run-episode-one-row-of-evaluate",
+    "heading": "Episode result (run_episode, one row of evaluate)",
+    "text": "status ( success , done , failed , step_limit , program_error , rescue_done , rescue_exhausted , aborted ), success , steps , budget , actions , program_error , vlm_calls , rescue (summary or None), latency , vision , tier , program_sha256 ; in evaluate also seed , progress , optionally trace (when trace=True , public camera frames, TCP/gripper state, actions, outcomes, rescue triggers — never diagnostics ), and on t"
   },
   {
     "page": "agents.html",
-    "pageTitle": "AI Agents & Skill",
+    "pageTitle": "AI Agents, MCP & Skill",
     "id": "rescue-record",
     "heading": "Rescue record",
     "text": "{\"kind\", \"rescue_mode\", \"trigger\", \"turn\", \"outcome\", \"env_step\", ...} with kind in trigger , turn , handback , exhausted , predone_check , progress_check , layer1_end . rescue.check_records(records, mode) returns the problems of an episode's records."
   },
   {
     "page": "agents.html",
-    "pageTitle": "AI Agents & Skill",
+    "pageTitle": "AI Agents, MCP & Skill",
     "id": "frozenjson",
     "heading": "FROZEN.json",
-    "text": "See programs/README.md. Read with evolution.load_frozen(path) , write with evolution.write_frozen / freeze_file / EvolutionLoop(out=...) ."
+    "text": "See programs/README.md ↗ . Read with evolution.load_frozen(path) , write with evolution.write_frozen / freeze_file / EvolutionLoop(out=...) ."
   },
   {
     "page": "agents.html",
-    "pageTitle": "AI Agents & Skill",
+    "pageTitle": "AI Agents, MCP & Skill",
     "id": "benchmarkspec",
     "heading": "BenchmarkSpec",
     "text": "name , display_name , robot , engine , cameras , depth , controls , train_seeds , test_seeds , shipped_tasks , paper_tasks , status , requires , setup , policies , example_tasks , notes ( x_harness/benchmarks/base.py ). status is one of four strings ( STATUSES )."
   },
   {
     "page": "agents.html",
-    "pageTitle": "AI Agents & Skill",
+    "pageTitle": "AI Agents, MCP & Skill",
     "id": "errors",
     "heading": "Errors",
-    "text": "ProgramError the policy code is at fault the episode fails (or a rescue takes over) AuditError (a ValueError ) a program source the audit refuses before anything runs InfrastructureError simulator, server, network, model endpoint propagates; never scored ToolInputError (a ValueError ) a tool call with bad arguments inside the program: the program's fault SplitViolation a seed used outside its split, or test access without permission propagates"
+    "text": "Class Meaning Handling ProgramError the policy code is at fault the episode fails (or a rescue takes over) AuditError (a ValueError ) a program source the audit refuses before anything runs InfrastructureError simulator, server, network, model endpoint propagates; never scored ToolInputError (a ValueError ) a tool call with bad arguments inside the program: the program's fault SplitViolation a seed used outside its s"
   },
   {
     "page": "agents.html",
-    "pageTitle": "AI Agents & Skill",
+    "pageTitle": "AI Agents, MCP & Skill",
     "id": "2-symbols-by-task",
     "heading": "2. Symbols by task",
-    "text": "build a benchmark x_harness.make_benchmark(name, policy=..., allow_test=..., options) run guided setup & preflight xharness wizard (or xharness wizard --non-interactive --json ) run a program over seeds x_harness.evaluate(benchmark, source, task, seeds, split=, tier=, vlm=, trace=) run one episode x_harness.run_episode(host, episode, vision, rescue=None, trace=None) export browser HTML replay x_harness.export_replay(episodes, path, benchmark=, task=) or xharness run ... --replay out.html load and audit a program x_harness.ProgramHost(source, form=) ; audit_source(source) for the problems only get the model's prompt x_harness.harness.context.b"
+    "text": "I need to... Use build a benchmark x_harness.make_benchmark(name, policy=..., allow_test=..., **options) run guided setup & preflight xharness wizard (or xharness wizard --non-interactive --json ) run a program over seeds x_harness.evaluate(benchmark, source, task, seeds, split=, tier=, vlm=, trace=) run one episode x_harness.run_episode(host, episode, vision, rescue=None, trace=None) export browser HTML replay x_har"
   },
   {
     "page": "agents.html",
-    "pageTitle": "AI Agents & Skill",
+    "pageTitle": "AI Agents, MCP & Skill",
     "id": "3-playbooks",
     "heading": "3. Playbooks",
     "text": "Each ends with the same check: pytest -q passes and git status shows only the files you meant to change."
   },
   {
     "page": "agents.html",
-    "pageTitle": "AI Agents & Skill",
+    "pageTitle": "AI Agents, MCP & Skill",
     "id": "31-add-a-benchmark",
     "heading": "3.1 Add a benchmark",
-    "text": "cp -r x_harness/benchmarks/ template x_harness/benchmarks/<name . tasks.py : the task table, TRAIN_SEEDS , TEST_SEEDS (disjoint). Standard library only. contract.py : an ActionContract with your controls, bounds and caps; validate_action(action, robot) . env.py : an Episode subclass: observe , execute (validate first; raise InfrastructureError for faults of the simulator), over , success , diagnostics (call super().diagnostics() first). Import the simulator here, not in tasks.py or contract.py . init .py : a BenchmarkSpec with an honest status , and make( options) . Register it in x_harness/benchmarks/ init .py ( BUILT_IN ), or call register_"
+    "text": "cp -r x_harness/benchmarks/_template x_harness/benchmarks/<name> . tasks.py : the task table, TRAIN_SEEDS , TEST_SEEDS (disjoint). Standard library only. contract.py : an ActionContract with your controls, bounds and caps; validate_action(action, robot) . env.py : an Episode subclass: observe , execute (validate first; raise InfrastructureError for faults of the simulator), over , success , diagnostics (call super()."
   },
   {
     "page": "agents.html",
-    "pageTitle": "AI Agents & Skill",
+    "pageTitle": "AI Agents, MCP & Skill",
     "id": "32-add-a-policy-server",
     "heading": "3.2 Add a policy server",
-    "text": "In-process policy: any object with predict(obs, instruction) (and optionally reset(seed) ), or a function. Pass it as make_benchmark(\"mock\", policy=...) . Over HTTP: x_harness.policies.transports.serve_policy_http(policy, port=...) serves POST /act ; the client side is HTTPPolicy(url) or the address as policy= . An OpenPI websocket server: OpenPIWebSocketTransport(url) ; needs the ws extra. For a simulator benchmark the observation is built by that package's primitives.py ( VLAClient ); the address comes from make_benchmark(name, policy=\"ws://...\") or XHARNESS_POLICY_URL . To serve another checkpoint, write a server that answers that package'"
+    "text": "In-process policy: any object with predict(obs, instruction) (and optionally reset(seed) ), or a function. Pass it as make_benchmark(\"mock\", policy=...) . Over HTTP: x_harness.policies.transports.serve_policy_http(policy, port=...) serves POST /act ; the client side is HTTPPolicy(url) or the address as policy= . An OpenPI websocket server: OpenPIWebSocketTransport(url) ; needs the ws extra. For a simulator benchmark "
   },
   {
     "page": "agents.html",
-    "pageTitle": "AI Agents & Skill",
+    "pageTitle": "AI Agents, MCP & Skill",
     "id": "33-add-a-tool",
     "heading": "3.3 Add a tool",
-    "text": "Write a pure function in x_harness/tools/ (or your own module) and decorate it with @register_tool(category=...) . The first paragraph of its docstring is what the model reads. Inputs: plain arrays and the camera dict of obs . Pixels are (row, col). Raise ToolInputError for bad input. No simulator state, no file or network access unless that is the tool's purpose (then say so). Test it on synthetic data with a known answer ( tests/test_tools.py )."
+    "text": "Write a pure function in x_harness/tools/ (or your own module) and decorate it with @register_tool(category=...) . The first paragraph of its docstring is what the model reads. Inputs: plain arrays and the camera dict of obs . Pixels are (row, col). Raise ToolInputError for bad input. No simulator state, no file or network access unless that is the tool's purpose (then say so). Test it on synthetic data with a known "
   },
   {
     "page": "agents.html",
-    "pageTitle": "AI Agents & Skill",
+    "pageTitle": "AI Agents, MCP & Skill",
     "id": "34-add-a-code-form",
     "heading": "3.4 Add a code form",
     "text": "In x_harness/program/forms.py : add the name to FORMS , a GUIDE[name] text for the model, and an interpreter class with set_task , get_action , update_step built from the program's namespace. Add it to INTERPRETERS ; give form_problems a static check if the form has rules a parser can check. One runnable test in tests/test_forms.py : a small program in the form, driven through ProgramHost ."
   },
   {
     "page": "agents.html",
-    "pageTitle": "AI Agents & Skill",
+    "pageTitle": "AI Agents, MCP & Skill",
     "id": "35-add-a-rescue-trigger",
     "heading": "3.5 Add a rescue trigger",
-    "text": "A physical trigger: subclass Watchdog (or pass arms_of= and a Thresholds ) in x_harness/harness/rescue.py ; return the trigger's name from observe . Add the name to TRIGGERS . If it should be gated by a question, add it to PROGRESS_TRIGGERS and ask in Rescue.after_step . Extend check_records so a finished episode's records can be verified. Tests in tests/test_rescue.py : the trigger fires on synthetic outcomes, does not fire on healthy ones, and an end-to-end episode with ScriptedVLM ."
+    "text": "A physical trigger: subclass Watchdog (or pass arms_of= and a Thresholds ) in x_harness/harness/rescue.py ; return the trigger's name from observe . Add the name to TRIGGERS . If it should be gated by a question, add it to PROGRESS_TRIGGERS and ask in Rescue.after_step . Extend check_records so a finished episode's records can be verified. Tests in tests/test_rescue.py : the trigger fires on synthetic outcomes, does "
   },
   {
     "page": "agents.html",
-    "pageTitle": "AI Agents & Skill",
+    "pageTitle": "AI Agents, MCP & Skill",
     "id": "36-change-the-selection-gate",
     "heading": "3.6 Change the selection gate",
-    "text": "SelectionGate(max_regressions=..., ungated=...) covers the paper's variants. For another rule, subclass and override decide(champion, candidate) - {\"accept\", \"verdict\", \"fixed\", \"regressed\"} . Add the verdict's sentence to verdict_text (the model reads it in the next round). Test the rule alone on stand-in evaluations and once in the loop ( tests/test_evolution.py ). Never let a gate read test episodes: EvolutionLoop only has training seeds, keep it that way."
+    "text": "SelectionGate(max_regressions=..., ungated=...) covers the paper's variants. For another rule, subclass and override decide(champion, candidate) -> {\"accept\", \"verdict\", \"fixed\", \"regressed\"} . Add the verdict's sentence to verdict_text (the model reads it in the next round). Test the rule alone on stand-in evaluations and once in the loop ( tests/test_evolution.py ). Never let a gate read test episodes: EvolutionLoo"
   },
   {
     "page": "agents.html",
-    "pageTitle": "AI Agents & Skill",
+    "pageTitle": "AI Agents, MCP & Skill",
     "id": "37-reproduce-one-cell-of-the-results-table",
     "heading": "3.7 Reproduce one cell of the results table",
-    "text": "This needs what the repository does not ship: the simulator, the checkpoint behind a policy server, a perception server, and a model endpoint. You can also inspect, dry-run, or replay the paper's frozen evolved policies directly from Hugging Face ( yuxianglai117/x-as-policies ) using scripts/replay_released_policy.py and verify the released rollout logs offline on CPU with scripts/verify_released_logs.py (see released_artifacts.md). Follow Full environment setup to install the target simulator in an isolated conda/venv environment, then run xharness doctor <benchmark and install anything missing. Start the local 127.0.0.1 perception server ( "
+    "text": "This needs what the repository does not ship: the simulator, the checkpoint behind a policy server, a perception server, and a model endpoint. You can also inspect, dry-run, or replay the paper's frozen evolved policies directly from Hugging Face ( yuxianglai117/x-as-policies ) using scripts/replay_released_policy.py and verify the released rollout logs offline on CPU with scripts/verify_released_logs.py (see release"
   },
   {
     "page": "agents.html",
-    "pageTitle": "AI Agents & Skill",
-    "id": "",
-    "heading": "",
+    "pageTitle": "AI Agents, MCP & Skill",
+    "id": "xharness-quickstart-skill",
+    "heading": "Bundled Quickstart Agent Skill",
     "text": "Follow this workflow when onboarding a user or setting up an X-Harness experiment."
   },
   {
     "page": "agents.html",
-    "pageTitle": "AI Agents & Skill",
+    "pageTitle": "AI Agents, MCP & Skill",
     "id": "1-read-invariants-before-changing-code",
     "heading": "1. Read invariants before changing code",
-    "text": "Read AGENTS.md for the 11 architectural invariants (single Program contract, (row, col) pixel coordinates, int16 millimetre depth, +1 open / -1 closed gripper sign, train/test split discipline, ProgramError vs InfrastructureError separation, lightweight NumPy-only core imports). Use docs/AGENT_HANDOFF.md for exact symbol signatures and extension playbooks. Use docs/HUMAN_GUIDE.md for the 15-minute CPU walkthrough. Use docs/benchmarks.md full-environment-setup for isolated per-simulator + localhost server setup, and docs/released_artifacts.md for the Hugging Face released policies and rollout logs."
+    "text": "Read AGENTS.md for the 11 architectural invariants (single Program contract, (row, col) pixel coordinates, int16 millimetre depth, +1 open / -1 closed gripper sign, train/test split discipline, ProgramError vs InfrastructureError separation, lightweight core imports). Use docs/AGENT_HANDOFF.md for exact symbol signatures and extension playbooks. Use docs/HUMAN_GUIDE.md for the 15-minute CPU walkthrough, docs/open_mod"
   },
   {
     "page": "agents.html",
-    "pageTitle": "AI Agents & Skill",
+    "pageTitle": "AI Agents, MCP & Skill",
     "id": "2-install-and-run-preflight",
     "heading": "2. Install and run preflight",
-    "text": "mock is always ready on CPU with NumPy alone. External simulators report their exact missing packages and setup instructions via xharness doctor <benchmark ."
+    "text": "bash Copy pip install -e . xharness doctor xharness list mock is always ready on CPU with NumPy alone. External simulators report their exact missing packages and setup instructions via xharness doctor <benchmark> ."
   },
   {
     "page": "agents.html",
-    "pageTitle": "AI Agents & Skill",
+    "pageTitle": "AI Agents, MCP & Skill",
     "id": "3-pick-a-harness-recipe-with-the-wizard",
     "heading": "3. Pick a harness recipe with the wizard",
-    "text": "Run the interactive setup wizard (or pass flags directly for scripting): The wizard runs preflight checks, maps the user's robot regime through x_harness.recommend_tier(...) , and prints ready-to-run xharness run and xharness evolve commands."
+    "text": "Run the interactive setup wizard (or pass flags directly for scripting): bash Copy xharness wizard # Non-interactive example: xharness wizard --non-interactive --benchmark mock \\ --task button_unmask_swap --vla shift --vlm frontier --tier semi_online The wizard runs preflight checks, maps the user's robot regime through x_harness.recommend_tier(...) , and prints ready-to-run xharness run and xharness evolve commands."
   },
   {
     "page": "agents.html",
-    "pageTitle": "AI Agents & Skill",
+    "pageTitle": "AI Agents, MCP & Skill",
     "id": "4-run-and-visually-inspect-an-episode",
     "heading": "4. Run and visually inspect an episode",
-    "text": "Opening replay.html in a browser renders camera frames, TCP and gripper state, actions, outcomes, errors, and triggered rescue steps without requiring a server or extra packages. Pass --tier semi_online --vlm-model <model-id to xharness run to enable live triggered rescue."
+    "text": "bash Copy xharness run --program programs/mock/button_unmask_swap/policy_alone.py \\ --seeds 1000 xharness run --program programs/mock/button_unmask_swap/reference.py \\ --seeds 1000 --replay replay.html # Compares Offline vs. triggered Semi-online rescue python examples/01_quickstart.py Opening replay.html in a browser renders camera frames, TCP and gripper state, actions, outcomes, errors, and triggered rescue steps "
   },
   {
     "page": "agents.html",
-    "pageTitle": "AI Agents & Skill",
+    "pageTitle": "AI Agents, MCP & Skill",
     "id": "5-full-benchmark-environment-setup-simulators-localhost-servers",
     "heading": "5. Full benchmark environment setup (simulators + localhost servers)",
-    "text": "Install each real simulator ( robomme , libero , maniskill , robotwin , robocasa , simpler , vlabench ) in its own isolated conda/venv environment, and run the 3D perception server ( python scripts/serve_perception.py --port 8765 ) and base policy server as local 127.0.0.1 processes in separate terminals/envs ( XHARNESS_PERCEPTION_URL , XHARNESS_POLICY_URL ). Confirm readiness with xharness doctor <benchmark . See docs/benchmarks.md full-environment-setup."
+    "text": "Install each real simulator ( robomme , libero , maniskill , robotwin , robocasa , simpler , vlabench ) in its own isolated conda/venv environment, and run the 3D perception server ( python scripts/serve_perception.py --port 8765 ) and base policy server as local 127.0.0.1 processes in separate terminals/envs ( XHARNESS_PERCEPTION_URL , XHARNESS_POLICY_URL ). Confirm readiness with xharness doctor <benchmark> . See d"
   },
   {
     "page": "agents.html",
-    "pageTitle": "AI Agents & Skill",
+    "pageTitle": "AI Agents, MCP & Skill",
     "id": "6-verify-replay-released-policies-and-rollout-logs",
     "heading": "6. Verify & replay released policies and rollout logs",
-    "text": "Download the companion Hugging Face dataset ( yuxianglai117/x-as-policies ) or pass --hf-repo yuxianglai117/x-as-policies to verify rollout logs offline on CPU and dry-run/replay released evolved policies: See docs/released_artifacts.md for full CLI flags and live simulator replay usage."
+    "text": "Download the companion Hugging Face dataset ( yuxianglai117/x-as-policies ) or pass --hf-repo yuxianglai117/x-as-policies (install pip install -e \".[artifacts]\" for huggingface_hub + pyarrow ) to verify rollout logs offline on CPU and dry-run/replay released evolved policies: bash Copy hf download yuxianglai117/x-as-policies --repo-type dataset \\ --local-dir ./x-as-policies python scripts/verify_released_logs.py --lo"
+  },
+  {
+    "page": "agents.html",
+    "pageTitle": "AI Agents, MCP & Skill",
+    "id": "7-verify-before-finishing-any-repo-edit",
+    "heading": "7. Verify before finishing any repo edit",
+    "text": "bash Copy pytest -q python scripts/render_tables.py --check"
   }
 ]

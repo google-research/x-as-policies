@@ -450,7 +450,7 @@ img, video { display: block; max-width: 100%; }
 /* Act 1: Asymmetric Split Hero Theater (Preserved Backbone, Elevated Apple Craft) */
 .hero {
   margin-top: -54px;
-  padding: 94px 0 64px;
+  padding: 84px 0 54px;
   background:
     radial-gradient(50% 44% at 14% 0%, color-mix(in srgb, var(--accent) 4.5%, transparent), transparent 72%),
     var(--bg);
@@ -536,7 +536,7 @@ img, video { display: block; max-width: 100%; }
   border-radius: 3.5px;
 }
 .author-note {
-  margin: 0 0 22px;
+  margin: 0 0 16px;
   font-size: 0.79rem;
   line-height: 1.5;
   color: var(--ink-subtle);
@@ -607,10 +607,77 @@ img, video { display: block; max-width: 100%; }
   fill: #B31B1B;
 }
 
+/* Ultra-compact 1-line Hero Install Strip (<=38px bar) */
+.hero-install {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 100%;
+}
+.hero-install-bar {
+  height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 5px 0 11px;
+  border-radius: 10px;
+  background: var(--code-bg);
+  border: 1px solid var(--line-strong);
+  max-width: 100%;
+}
+.hero-install-prompt {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--accent);
+  user-select: none;
+  flex-shrink: 0;
+}
+.hero-install-bar code {
+  font-family: var(--font-mono);
+  font-size: 0.685rem;
+  color: var(--code-ink);
+  white-space: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  flex: 1;
+  min-width: 0;
+}
+.hero-install-bar code::-webkit-scrollbar { display: none; }
+.hero-copy-btn {
+  padding: 3px 9px;
+  font-size: 0.73rem;
+  border-radius: 7px;
+  flex-shrink: 0;
+}
+.hero-install-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: var(--ink-subtle);
+  padding-left: 2px;
+}
+.hi-pill {
+  color: var(--ink-muted);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+}
+.hi-dot { opacity: 0.45; }
+.hi-pill-link {
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 0.74rem;
+}
+.hi-pill-link:hover { text-decoration: underline; text-underline-offset: 2px; }
+
 /* Full-Width Editorial Study Scale & Compute Spec Band beneath Split Hero */
 .hero-spec-band {
-  margin-top: 38px;
-  padding: 20px 26px;
+  margin-top: 24px;
+  padding: 18px 26px;
   border-radius: 20px;
   background: var(--surface);
   box-shadow: var(--shadow-stage);
@@ -1921,6 +1988,131 @@ table.data-table th { font-weight: 600; color: var(--ink-subtle); }
 table.data-table td.best { font-weight: 700; color: var(--accent); }
 .footnotes { margin-top: 12px; font-size: 0.82rem; color: var(--ink-muted); line-height: 1.55; }
 
+/* Runtime Tiers & Evaluation Integrity Card */
+.integrity-card {
+  margin-top: 26px;
+  scroll-margin-top: 76px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-stage);
+  padding: 28px 32px;
+}
+.integrity-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: 22px;
+}
+.integrity-head h3 {
+  margin: 0;
+  font-size: 1.12rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+.integrity-sub {
+  margin: 4px 0 0;
+  font-size: 0.88rem;
+  color: var(--ink-muted);
+  max-width: 66ch;
+}
+.integrity-head-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+}
+.integrity-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+.tier-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--bg);
+  padding: 10px 14px 12px;
+}
+.tier-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.83rem;
+}
+.tier-table th, .tier-table td {
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: middle;
+}
+.tier-table tbody tr:last-child td { border-bottom: 0; }
+.tier-table th {
+  font-size: 0.74rem;
+  font-weight: 650;
+  color: var(--ink-subtle);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.tier-table td code {
+  font-family: var(--font-mono);
+  font-size: 0.77rem;
+  background: var(--code-bg);
+  padding: 1px 5px;
+  border-radius: 5px;
+  white-space: nowrap;
+}
+.tier-pill {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.tier-pill.tone-mint { background: var(--pastel-mint); color: var(--pastel-mint-ink); }
+.tier-pill.tone-amber { background: var(--pastel-amber); color: var(--pastel-amber-ink); }
+.tier-pill.tone-sky { background: var(--pastel-sky); color: var(--pastel-sky-ink); }
+.tier-note {
+  margin: 10px 4px 0;
+  font-size: 0.76rem;
+  color: var(--ink-subtle);
+  line-height: 1.45;
+}
+.integrity-pillars {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.pillar-item {
+  padding: 12px 15px;
+  border-radius: 13px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+.pillar-item strong {
+  display: block;
+  font-size: 0.88rem;
+  font-weight: 650;
+  color: var(--ink);
+  margin-bottom: 3px;
+}
+.pillar-item p {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+  line-height: 1.48;
+}
+.pillar-item code {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--ink);
+}
+
 /* Act 7: Visual 3-Step Onboarding Card + BibTeX */
 .start-grid {
   display: grid;
@@ -1991,6 +2183,12 @@ table.data-table td.best { font-weight: 700; color: var(--accent); }
   gap: 12px;
   flex-wrap: wrap;
 }
+.onboard-cta-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  align-items: center;
+}
 .onboard-primary-link {
   padding: 8px 16px;
   border-radius: 999px;
@@ -2001,6 +2199,16 @@ table.data-table td.best { font-weight: 700; color: var(--accent); }
   transition: opacity var(--t-fast) var(--ease), transform var(--t-fast) var(--ease);
 }
 .onboard-primary-link:hover { opacity: 0.9; transform: translateY(-1px); }
+.onboard-secondary-link {
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: var(--pastel-sky);
+  color: var(--pastel-sky-ink);
+  font-size: 0.83rem;
+  font-weight: 600;
+  transition: opacity var(--t-fast) var(--ease), transform var(--t-fast) var(--ease);
+}
+.onboard-secondary-link:hover { opacity: 0.88; transform: translateY(-1px); }
 .onboard-sub-links { display: flex; gap: 14px; flex-wrap: wrap; font-size: 0.83rem; font-weight: 600; color: var(--ink-muted); }
 .onboard-sub-links a:hover { color: var(--accent); }
 
@@ -2110,7 +2318,7 @@ table.data-table td.best { font-weight: 700; color: var(--accent); }
   .tk-scroll-hint, .tk-progress-rail { display: none; }
 }
 @media (max-width: 980px) {
-  .hero-grid, .arch-stage, .lab-shell, .start-grid, .recipe-body { grid-template-columns: 1fr; }
+  .hero-grid, .arch-stage, .lab-shell, .start-grid, .recipe-body, .integrity-grid { grid-template-columns: 1fr; }
   .hero-spec-band { grid-template-columns: 1fr; gap: 16px; padding: 18px 20px; }
   .spec-divider { width: 100%; height: 1px; }
   .lab-spec-col { border-top: 1px solid var(--line); padding: 24px 0 0; }
@@ -2130,7 +2338,7 @@ table.data-table td.best { font-weight: 700; color: var(--accent); }
   .cinema-switcher, .spec-group, .arch-recipe-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .rspec-row { grid-template-columns: 1fr auto; }
   .rspec-key { grid-column: 1 / -1; }
-  .recipe-card, .results-card, .onboard-card { padding: 20px; }
+  .recipe-card, .results-card, .integrity-card, .onboard-card { padding: 20px; }
   .nav-actions { gap: 4px; }
   .nav-action-pill { padding: 6px 7px; }
   .nav-action-pill span { display: none; }

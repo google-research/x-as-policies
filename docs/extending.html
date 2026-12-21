@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Extending X-Harness — X-Harness Docs</title>
-  <meta name="description" content="Seven drop-in extension patterns: base policies, perception tools, benchmarks, VLM providers, code forms, rescue triggers, and selection gates." />
+  <meta name="description" content="Eight concise recipes for plugging in base policies, tools, benchmarks, VLM providers, code forms, rescue thresholds, gates, and physical robot bridges." />
   <link rel="canonical" href="https://google-research.github.io/x-as-policies/docs/extending.html" />
   <link rel="icon" type="image/svg+xml" href="../assets/logos/x-harness-mark.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -78,16 +78,19 @@
       <div class="side-group"><div class="side-group-lbl">Get Started</div>
 <a class="side-link" href="index.html">Overview &amp; Quickstart</a>
 <a class="side-link" href="human-guide.html">Human Guide (15 min)</a>
+<a class="side-link" href="quickstart-zh.html">中文快速上手 (zh-CN)</a>
 </div>
 <div class="side-group"><div class="side-group-lbl">Run &amp; Configure</div>
 <a class="side-link" href="benchmarks.html">Benchmarks &amp; Protocols</a>
 <a class="side-link" href="released-artifacts.html">Released Policies &amp; Logs</a>
 <a class="side-link" href="policies-and-tools.html">Policies, VLMs &amp; Tools</a>
+<a class="side-link" href="open-models.html">Open-Weight VLMs Cookbook</a>
+<a class="side-link" href="integrity-and-speed.html">Integrity &amp; Execution Speed</a>
 <a class="side-link" href="results.html">Results &amp; 7 Takeaways</a>
 </div>
 <div class="side-group"><div class="side-group-lbl">Extend &amp; AI Agents</div>
 <a class="side-link is-active" href="extending.html">Extending X-Harness</a>
-<a class="side-link" href="agents.html">AI Agents &amp; Skill</a>
+<a class="side-link" href="agents.html">AI Agents, MCP &amp; Skill</a>
 </div>
     </nav>
     <div class="side-foot">
@@ -106,10 +109,10 @@
           <a class="doc-src-link" href="https://github.com/google-research/x-as-policies/blob/main/docs/extending.md" target="_blank" rel="noopener">View source on GitHub &#8599;</a>
         </div>
         <h1>Extending X-Harness</h1>
-        <p class="article-lead">Seven drop-in extension patterns: base policies, perception tools, benchmarks, VLM providers, code forms, rescue triggers, and selection gates.</p>
+        <p class="article-lead">Eight concise recipes for plugging in base policies, tools, benchmarks, VLM providers, code forms, rescue thresholds, gates, and physical robot bridges.</p>
       </header>
       <div class="article-body">
-        <p>Seven things you can add, each with the smallest working example. Step-by-step versions for coding agents are in <a href="agents.html">AGENT_HANDOFF.md</a>.</p>
+<p>Seven things you can add, each with the smallest working example. Step-by-step versions for coding agents are in <a href="agents.html#agent-handoff-schemas">AGENT_HANDOFF.md</a>.</p>
 <h2 id="1-a-base-policy"><a class="anchor-link" href="#1-a-base-policy" aria-label="Link to 1. A base policy">#</a>1. A base policy</h2>
 <div class="doc-code"><div class="doc-code-bar"><span class="doc-code-lang">python</span><button class="doc-copy-btn" type="button">Copy</button></div><pre><code>import numpy as np
 import x_harness as xh
@@ -127,7 +130,7 @@ def nearest_object(objects, xyz):
     if not objects:
         return None
     return min(objects, key=lambda o: sum((a - b) ** 2 for a, b in zip(o[&quot;xyz&quot;], xyz)))</code></pre></div>
-<p>Policy code calls <code>vision.nearest_object(...)</code>; the model sees the function's signature and first docstring paragraph in its prompt. Keep tools pure: inputs in, result out, no simulator state.</p>
+<p>Policy code calls <code>vision.nearest_object(...)</code>; the model sees the function&#x27;s signature and first docstring paragraph in its prompt. Keep tools pure: inputs in, result out, no simulator state.</p>
 <h2 id="3-a-benchmark"><a class="anchor-link" href="#3-a-benchmark" aria-label="Link to 3. A benchmark">#</a>3. A benchmark</h2>
 <div class="doc-code"><div class="doc-code-bar"><span class="doc-code-lang">bash</span><button class="doc-copy-btn" type="button">Copy</button></div><pre><code>cp -r x_harness/benchmarks/_template x_harness/benchmarks/my_bench</code></pre></div>
 <div class="doc-table-wrap"><table class="doc-table"><thead><tr><th>File</th><th>Edit</th></tr></thead><tbody><tr><td><code>tasks.py</code></td><td>your tasks, <code>TRAIN_SEEDS</code>, <code>TEST_SEEDS</code></td></tr><tr><td><code>contract.py</code></td><td>your controls, bounds and caps in an <code>ActionContract</code></td></tr><tr><td><code>env.py</code></td><td><code>observe</code>, <code>execute</code>, <code>over</code>, <code>success</code>, <code>diagnostics</code> around your simulator</td></tr><tr><td><code>__init__.py</code></td><td>the <code>BenchmarkSpec</code> (with an honest status) and <code>make</code></td></tr></tbody></table></div>
@@ -138,7 +141,7 @@ def nearest_object(objects, xyz):
 vlm = xh.CachedVLM(vlm, &quot;replies.jsonl&quot;)                  # optional: repeated requests cost nothing</code></pre></div>
 <p>For another API, subclass <code>VLMClient</code> in <code>x_harness/harness/vlm.py</code>: build one request (<code>request</code>) and read one reply (<code>parse</code>); retries, image limits and timing come with the base class.</p>
 <h2 id="5-a-code-form"><a class="anchor-link" href="#5-a-code-form" aria-label="Link to 5. A code form">#</a>5. A code form</h2>
-<p>The five structured forms are interpreters with the three contract methods. To add one: a <code>GUIDE</code> text for the model, an interpreter class built from the program's namespace, and an entry in <code>INTERPRETERS</code> (<code>x_harness/program/forms.py</code>). Run a program in a form with <code>ProgramHost(source, form=&quot;rules&quot;)</code> or <code>xharness run --form rules</code>.</p>
+<p>The five structured forms are interpreters with the three contract methods. To add one: a <code>GUIDE</code> text for the model, an interpreter class built from the program&#x27;s namespace, and an entry in <code>INTERPRETERS</code> (<code>x_harness/program/forms.py</code>). Run a program in a form with <code>ProgramHost(source, form=&quot;rules&quot;)</code> or <code>xharness run --form rules</code>.</p>
 <h2 id="6-rescue-thresholds-and-triggers"><a class="anchor-link" href="#6-rescue-thresholds-and-triggers" aria-label="Link to 6. Rescue thresholds and triggers">#</a>6. Rescue thresholds and triggers</h2>
 <div class="doc-code"><div class="doc-code-bar"><span class="doc-code-lang">python</span><button class="doc-copy-btn" type="button">Copy</button></div><pre><code>from x_harness.harness.rescue import Rescue, Thresholds
 
@@ -151,6 +154,17 @@ rescue = Rescue(vlm, thresholds=mine, arms_of=my_state_adapter, mode=&quot;full_
 loop = EvolutionLoop(benchmark, task, vlm, gate=SelectionGate(max_regressions=0))      # stricter
 loop = EvolutionLoop(benchmark, task, vlm, gate=SelectionGate(ungated=True))           # the ablation</code></pre></div>
 <p>To evolve something other than the program, pass <code>make_host</code>: <code>examples/03_evolve_and_toolbank.py</code> evolves a tool bank around a frozen program this way.</p>
+<h2 id="8-a-physical-robot-bridge-community-hardware-template"><a class="anchor-link" href="#8-a-physical-robot-bridge-community-hardware-template" aria-label="Link to 8. A physical robot bridge (community hardware template)">#</a>8. A physical robot bridge (community hardware template)</h2>
+<p>Keep vendor arm drivers out of <code>x_harness/</code> core and expose a small localhost bridge adapter implementing the same safety contract as <code>x_harness/benchmarks/real_yam/wire.py</code> (<code>load_robot(&quot;my_pkg.robot:create_robot&quot;)</code>):</p>
+<div class="doc-code"><div class="doc-code-bar"><span class="doc-code-lang">python</span><button class="doc-copy-btn" type="button">Copy</button></div><pre><code>class MyRobotAdapter:
+    lower, upper, max_delta = ..., ..., 0.15            # joint limits &amp; per-step safety cap
+
+    def get_obs(self): ...                              # {&quot;top&quot;, &quot;left_wrist&quot;, &quot;right_wrist&quot;, &quot;state&quot;}
+    def validate_action(self, target): return True      # checked on full chunk before sending target 0
+    def send_action(self, target): ...                  # 30 Hz target; refuse if previous command timed out
+    def hold(self): ...                                 # confirmed stop clears command_uncertain
+    def stop(self): self.hold()                         # called inside finally on every exit</code></pre></div>
+<p>Wire the client through <code>YamLiveEnv(..., motion=False)</code> so dry-run stays the default, <code>--execute-motion</code> requires interactive operator confirmation, and any command timeout halts motion until a confirmed <code>hold()</code> succeeds (see <code>tests/test_real_yam.py</code>).</p>
 <h2 id="before-you-send-a-change"><a class="anchor-link" href="#before-you-send-a-change" aria-label="Link to Before you send a change">#</a>Before you send a change</h2>
 <div class="doc-code"><div class="doc-code-bar"><span class="doc-code-lang">bash</span><button class="doc-copy-btn" type="button">Copy</button></div><pre><code>pytest -q
 python scripts/render_tables.py --check</code></pre></div>
@@ -158,7 +172,7 @@ python scripts/render_tables.py --check</code></pre></div>
       </div>
       <nav class="docs-pager" aria-label="Page navigation">
         <a class="pager-btn pager-prev" href="results.html"><span class="pager-dir">&larr; Previous</span><strong>Results &amp; 7 Takeaways</strong></a>
-        <a class="pager-btn pager-next" href="agents.html"><span class="pager-dir">Next &rarr;</span><strong>AI Agents &amp; Skill</strong></a>
+        <a class="pager-btn pager-next" href="agents.html"><span class="pager-dir">Next &rarr;</span><strong>AI Agents, MCP &amp; Skill</strong></a>
       </nav>
     </article>
   </main>
@@ -174,6 +188,7 @@ python scripts/render_tables.py --check</code></pre></div>
 <a class="toc-link lvl-2" href="#5-a-code-form">5. A code form</a>
 <a class="toc-link lvl-2" href="#6-rescue-thresholds-and-triggers">6. Rescue thresholds and triggers</a>
 <a class="toc-link lvl-2" href="#7-the-selection-gate">7. The selection gate</a>
+<a class="toc-link lvl-2" href="#8-a-physical-robot-bridge-community-hardware-template">8. A physical robot bridge (community hardware template)</a>
 <a class="toc-link lvl-2" href="#before-you-send-a-change">Before you send a change</a>
       </nav>
     </div>
@@ -182,7 +197,6 @@ python scripts/render_tables.py --check</code></pre></div>
 
 <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
 
-<!-- Instant Search Modal (Ctrl+K / Cmd+K) -->
 <div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-label="Search documentation" hidden>
   <div class="search-dialog">
     <div class="search-input-row">

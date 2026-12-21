@@ -173,6 +173,23 @@
             <span>HF Dataset</span>
           </a>
         </div>
+
+        <div class="hero-install hero-anim" style="--d:295ms">
+          <div class="hero-install-bar">
+            <span class="hero-install-prompt" aria-hidden="true">$</span>
+            <code id="hero-install-cmd">pip install "git+https://github.com/google-research/x-as-policies.git"</code>
+            <button class="copy-btn hero-copy-btn" data-copy="hero-install-cmd" type="button">Copy</button>
+          </div>
+          <div class="hero-install-pills" aria-label="CPU quickstart properties">
+            <span class="hi-pill">0 GPU</span>
+            <span class="hi-dot" aria-hidden="true">&middot;</span>
+            <span class="hi-pill">0 API keys</span>
+            <span class="hi-dot" aria-hidden="true">&middot;</span>
+            <span class="hi-pill">401 CPU tests</span>
+            <span class="hi-dot" aria-hidden="true">&middot;</span>
+            <a class="hi-pill-link" href="assets/demos/mock_replay_sample.html" target="_blank" rel="noopener">Live replay demo &#8599;</a>
+          </div>
+        </div>
       </div>
 
       <!-- Hero Live Robot Video Theater -->
@@ -685,6 +702,70 @@
           <div class="footnotes" id="raw-footnotes"></div>
         </details>
       </div>
+
+      <!-- Runtime Tiers & Evaluation Integrity Card -->
+      <div class="integrity-card reveal" id="integrity">
+        <div class="integrity-head">
+          <div>
+            <h3>Runtime tiers &amp; evaluation integrity</h3>
+            <p class="integrity-sub">Decouple VLM reasoning from closed-loop control, enforce train/test split separation, and verify published results offline.</p>
+          </div>
+          <div class="integrity-head-links">
+            <a class="text-action" href="docs/integrity-and-speed.html">Integrity &amp; speed &#8599;</a>
+            <a class="text-action" href="docs/open-models.html">Open-weight VLMs &#8599;</a>
+          </div>
+        </div>
+        <div class="integrity-grid">
+          <div class="tier-table-wrap">
+            <table class="tier-table">
+              <thead>
+                <tr>
+                  <th>Runtime tier</th>
+                  <th>Control rate</th>
+                  <th>In-loop VLM</th>
+                  <th>When to use</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><span class="tier-pill tone-mint">Offline</span></td>
+                  <td><code>16.7&ndash;25 Hz</code></td>
+                  <td><code>0 calls</code></td>
+                  <td>Default frozen policy code (<code>FROZEN.json</code>)</td>
+                </tr>
+                <tr>
+                  <td><span class="tier-pill tone-amber">Semi-online</span></td>
+                  <td><code>16.7&ndash;25 Hz*</code></td>
+                  <td>On trigger</td>
+                  <td>Watchdog + multi-turn rescue (<code>+11.7 pp</code> pool)</td>
+                </tr>
+                <tr>
+                  <td><span class="tier-pill tone-sky">Full-online</span></td>
+                  <td><code>0.5&ndash;10 Hz</code></td>
+                  <td>Every step</td>
+                  <td>Reference ceiling when VLM latency is acceptable</td>
+                </tr>
+              </tbody>
+            </table>
+            <p class="tier-note">*Runs at native Offline control rate until one of 9 watchdog triggers fires (capped at &le;24 rescue turns).</p>
+          </div>
+
+          <div class="integrity-pillars">
+            <div class="pillar-item">
+              <strong><code>SplitGuard</code> &amp; <code>FROZEN.json</code></strong>
+              <p>Disjoint train (<code>1000..1009</code>) and test (<code>0..19</code>) seeds; evolution rejects test seeds, and <code>--allow-test</code> writes an audit trail alongside SHA-256 frozen manifests.</p>
+            </div>
+            <div class="pillar-item">
+              <strong>Fault isolation &amp; audited host</strong>
+              <p><code>ProgramHost</code> enforces static AST rules and per-step deadlines, separating <code>ProgramError</code> from <code>InfrastructureError</code> cleanly.</p>
+            </div>
+            <div class="pillar-item">
+              <strong>1.45M HF episodes &amp; open VLMs</strong>
+              <p>Verify <code>yuxianglai117/x-as-policies</code> checksums and Table 2 cells offline on CPU, or connect local <code>vLLM</code> / <code>SGLang</code> / <code>Ollama</code> endpoints via <code>--vlm-base-url</code>.</p>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -694,7 +775,7 @@
       <div class="sec-head reveal">
         <div class="sec-title-stack">
           <h2>Start in sixty seconds.</h2>
-          <p class="sec-lead">Lightweight core, interactive setup wizard, and self-contained browser replay.</p>
+          <p class="sec-lead">Lightweight core, guided setup wizard, local web monitor, stateless MCP server, and self-contained browser replay.</p>
         </div>
         <span class="sec-hint">Python 3.10+ &middot; Apache 2.0</span>
       </div>
@@ -706,10 +787,10 @@
             <div class="step-body">
               <div class="step-top">
                 <strong>Install on CPU</strong>
-                <span class="step-note">Lightweight core &middot; CPU mock quickstart</span>
+                <span class="step-note">Zero GPU &middot; Zero API keys (or <code>git clone</code> for examples)</span>
               </div>
               <div class="step-cmd-row">
-                <code id="cmd-step1">git clone https://github.com/google-research/x-as-policies.git &amp;&amp; cd x-as-policies &amp;&amp; pip install -e .</code>
+                <code id="cmd-step1">pip install "git+https://github.com/google-research/x-as-policies.git"</code>
                 <button class="copy-btn" data-copy="cmd-step1" type="button">Copy</button>
               </div>
             </div>
@@ -719,11 +800,11 @@
             <span class="step-num tone-mint">2</span>
             <div class="step-body">
               <div class="step-top">
-                <strong>Run the guided setup wizard</strong>
-                <span class="step-note">Preflight check + recipe + starter</span>
+                <strong>Scaffold starter &amp; export HTML replay</strong>
+                <span class="step-note">Guided preflight + self-contained browser replay</span>
               </div>
               <div class="step-cmd-row">
-                <code id="cmd-step2">xharness wizard</code>
+                <code id="cmd-step2">xharness wizard --write-starter starter.py &amp;&amp; xharness run --program starter.py --replay replay.html</code>
                 <button class="copy-btn" data-copy="cmd-step2" type="button">Copy</button>
               </div>
             </div>
@@ -733,23 +814,28 @@
             <span class="step-num tone-amber">3</span>
             <div class="step-body">
               <div class="step-top">
-                <strong>Run &amp; inspect browser replay</strong>
-                <span class="step-note">Self-contained HTML episode viewer</span>
+                <strong>Inspect runs or connect AI agents</strong>
+                <span class="step-note">Local SSE web monitor &middot; 7-tool stateless MCP server</span>
               </div>
               <div class="step-cmd-row">
-                <code id="cmd-step3">xharness run --program programs/mock/button_unmask_swap/reference.py --replay replay.html</code>
+                <code id="cmd-step3">xharness monitor . --port 8770   # or: xharness serve-mcp</code>
                 <button class="copy-btn" data-copy="cmd-step3" type="button">Copy</button>
               </div>
             </div>
           </div>
 
           <div class="onboard-links">
-            <a class="onboard-primary-link" href="docs/index.html">Open searchable Docs portal &rarr;</a>
+            <div class="onboard-cta-group">
+              <a class="onboard-primary-link" href="docs/index.html">Open Docs portal &rarr;</a>
+              <a class="onboard-secondary-link" href="assets/demos/mock_replay_sample.html" target="_blank" rel="noopener">Try live replay viewer &#8599;</a>
+            </div>
             <div class="onboard-sub-links">
               <a href="docs/human-guide.html">15-Min Guide</a>
-              <a href="docs/released-artifacts.html">Released Logs &amp; Policies</a>
-              <a href="docs/extending.html">Extend Stack</a>
-              <a href="docs/agents.html">AI Agents &amp; Skill</a>
+              <a href="docs/open-models.html">Open VLMs</a>
+              <a href="docs/integrity-and-speed.html">Integrity &amp; Speed</a>
+              <a href="docs/released-artifacts.html">HF Artifacts</a>
+              <a href="docs/quickstart-zh.html">中文指南</a>
+              <a href="docs/agents.html">Agents &amp; MCP</a>
             </div>
           </div>
         </div>
