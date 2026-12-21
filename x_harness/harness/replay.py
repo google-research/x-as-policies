@@ -184,7 +184,7 @@ def _downsample_frames(frames, max_frames):
 
 
 def _safe_json_for_html(payload):
-    raw = json.dumps(_json_safe(payload), allow_nan=False)
+    raw = json.dumps(payload, allow_nan=False)
     return (raw.replace("&", "\\u0026")
                .replace("<", "\\u003c")
                .replace(">", "\\u003e")
@@ -212,7 +212,7 @@ def export_replay(episodes, path, *, title=None, benchmark=None, task=None, max_
     for idx, row in enumerate(rows):
         raw_frames = list(row.get("trace") or [])
         frames, truncated = _downsample_frames(raw_frames, max_frames)
-        payload.append({
+        entry = _json_safe({
             "index": idx,
             "seed": row.get("seed", idx),
             "status": str(row.get("status", "unknown")),
@@ -224,8 +224,9 @@ def export_replay(episodes, path, *, title=None, benchmark=None, task=None, max_
             "program_error": row.get("program_error"),
             "truncated": truncated,
             "total_frames": len(raw_frames),
-            "frames": frames,
         })
+        entry["frames"] = [_json_safe(frame) for frame in frames]
+        payload.append(entry)
 
     heading = title or " · ".join(str(p) for p in ("X-Harness Replay", benchmark, task) if p)
     replacements = {

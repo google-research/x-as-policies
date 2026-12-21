@@ -81,6 +81,36 @@ def test_run_with_replay_exports_clean_html_and_records_gripper(capsys, tmp_path
     assert "trace" not in doc["episodes"][0] and "diagnostics" not in doc["episodes"][0]
 
 
+@pytest.mark.parametrize("episode_count", [0, 1, 32, 33, 65])
+def test_replay_keeps_every_episode(tmp_path, episode_count):
+    episodes = [{"seed": np.int64(seed), "trace": [{"step": 0}]} for seed in range(episode_count)]
+    out = xh.export_replay(episodes, tmp_path / "episodes.html")
+    parsed = _extract_replay_json(out.read_text(encoding="utf-8"))
+    assert [episode["seed"] for episode in parsed] == list(range(episode_count))
+    assert all(episode["frames"] == [{"step": 0}] for episode in parsed)
+
+
+@pytest.mark.parametrize("max_frames, expected_count", [(400, 80), (40, 40), (32, 32), (1, 1), (0, 80)])
+def test_replay_keeps_selected_frames_and_bounds_only_frame_details(tmp_path, max_frames, expected_count):
+    frames = [{"step": step, "source": "action"} for step in range(80)]
+    frames[70]["source"] = "rescue"
+    frames[71]["source"] = "program_error"
+    frames[-1]["action"] = {"samples": list(range(80)), "score": float("nan")}
+    frames[-1]["outcome"] = {"ok": np.bool_(True), "diagnostics": {"hidden": 1}}
+    out = xh.export_replay({"trace": frames}, tmp_path / "frames.html", max_frames=max_frames)
+    episode = _extract_replay_json(out.read_text(encoding="utf-8"))[0]
+    kept = episode["frames"]
+    assert len(kept) == expected_count
+    assert episode["total_frames"] == 80
+    assert episode["truncated"] is (expected_count < 80)
+    assert kept[0]["step"] == 0
+    if max_frames != 1:
+        assert kept[-1]["step"] == 79
+        assert {70, 71}.issubset(frame["step"] for frame in kept)
+        assert kept[-1]["action"] == {"samples": list(range(32)), "score": None}
+        assert kept[-1]["outcome"] == {"ok": True}
+
+
 def test_replay_escaping_nan_numpy_empty_and_real_yam_images(tmp_path):
     # Hostile HTML/script injection payloads, __DATA__ title collision, np.int64, NaN/Inf
     hostile = {
