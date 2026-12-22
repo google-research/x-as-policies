@@ -184,12 +184,31 @@ def _downsample_frames(frames, max_frames):
 
 
 def _safe_json_for_html(payload):
-    raw = json.dumps(_json_safe(payload), allow_nan=False)
+    raw = json.dumps(payload, allow_nan=False)
     return (raw.replace("&", "\\u0026")
                .replace("<", "\\u003c")
                .replace(">", "\\u003e")
                .replace("\u2028", "\\u2028")
                .replace("\u2029", "\\u2029"))
+
+
+def _sanitize_episode(idx, row, max_frames):
+    raw_frames = list(row.get("trace") or [])
+    frames, truncated = _downsample_frames(raw_frames, max_frames)
+    return {
+        "index": idx,
+        "seed": _json_safe(row.get("seed", idx)),
+        "status": str(row.get("status", "unknown")),
+        "success": bool(row.get("success", False)),
+        "steps": int(row.get("steps", len(raw_frames))),
+        "budget": int(row.get("budget", 0)),
+        "tier": str(row.get("tier", "offline")),
+        "vlm_calls": int(row.get("vlm_calls", 0)),
+        "program_error": _json_safe(row.get("program_error")),
+        "truncated": bool(truncated),
+        "total_frames": len(raw_frames),
+        "frames": [_json_safe(fr) for fr in frames],
+    }
 
 
 def export_replay(episodes, path, *, title=None, benchmark=None, task=None, max_frames=400):
@@ -208,24 +227,7 @@ def export_replay(episodes, path, *, title=None, benchmark=None, task=None, max_
     else:
         rows = list(episodes)
 
-    payload = []
-    for idx, row in enumerate(rows):
-        raw_frames = list(row.get("trace") or [])
-        frames, truncated = _downsample_frames(raw_frames, max_frames)
-        payload.append({
-            "index": idx,
-            "seed": row.get("seed", idx),
-            "status": str(row.get("status", "unknown")),
-            "success": bool(row.get("success", False)),
-            "steps": int(row.get("steps", len(raw_frames))),
-            "budget": int(row.get("budget", 0)),
-            "tier": str(row.get("tier", "offline")),
-            "vlm_calls": int(row.get("vlm_calls", 0)),
-            "program_error": row.get("program_error"),
-            "truncated": truncated,
-            "total_frames": len(raw_frames),
-            "frames": frames,
-        })
+    payload = [_sanitize_episode(idx, row, max_frames) for idx, row in enumerate(rows)]
 
     heading = title or " · ".join(str(p) for p in ("X-Harness Replay", benchmark, task) if p)
     replacements = {

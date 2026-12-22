@@ -398,3 +398,120 @@ def test_wizard_mock_default_emits_zero_key_runnable_first_command(capsys, tmp_p
     argv[argv.index("--replay") + 1] = str(tmp_path / "wiz_replay.html")
     rc, rout, _ = run_cli(capsys, *argv)
     assert rc == 0 and "success 1/1" in rout and (tmp_path / "wiz_replay.html").is_file()
+
+
+def test_export_replay_preserves_more_than_32_episodes(tmp_path):
+    episodes = [
+        {
+            "seed": np.int64(1000 + i),
+            "status": "success" if i % 2 == 0 else "budget",
+            "success": i % 2 == 0,
+            "steps": np.int64(i + 1),
+            "budget": 50,
+            "tier": "offline",
+            "vlm_calls": 0,
+            "trace": [{"step": 0, "source": "init", "action": None, "outcome": None}],
+        }
+        for i in range(45)
+    ]
+    out = xh.export_replay(episodes, tmp_path / "many_eps.html", benchmark="mock", task="pick_cube")
+    parsed = _extract_replay_json(out.read_text(encoding="utf-8"))
+    assert len(parsed) == 45
+    assert [ep["index"] for ep in parsed] == list(range(45))
+    assert [ep["seed"] for ep in parsed] == [1000 + i for i in range(45)]
+    assert all(type(ep["seed"]) is int for ep in parsed)
+
+
+def test_export_replay_preserves_more_than_32_frames_and_sanitizes_late_frames(tmp_path):
+    frames = []
+    for i in range(90):
+        src = "init" if i == 0 else "program"
+        action = {"control": "move", "step_idx": np.int64(i)}
+        outcome = {"ok": np.bool_(True)}
+        if i == 60:
+            src = "rescue"
+            action = {
+                "control": "move",
+                "vec": list(range(50)),
+                "arr": np.arange(40, dtype=np.float32),
+                "nan_val": float("nan"),
+                "inf_val": float("inf"),
+                "step_np": np.int64(60),
+                "diagnostics": {"secret_action_diag": 1},
+            }
+            outcome = {
+                "ok": np.bool_(True),
+                "scores": tuple(range(45)),
+                "neg_inf": float("-inf"),
+                "rgb": np.zeros((4, 4, 3), dtype=np.uint8),
+                "depth": np.zeros((4, 4), dtype=np.int16),
+                "diagnostics": {"secret_outcome_diag": 2},
+            }
+        elif i == 75:
+            src = "program_error"
+            action = {"control": "bad", "vals": list(range(40))}
+        frames.append({
+            "step": np.int64(i),
+            "source": src,
+            "trigger": "stall" if src == "rescue" else None,
+            "error": "late boom" if src == "program_error" else None,
+            "action": action,
+            "outcome": outcome,
+            "diagnostics": {"secret_frame_diag": i},
+        })
+    ep = {
+        "seed": np.int64(1007),
+        "status": "program_error",
+        "success": False,
+        "steps": 90,
+        "budget": 90,
+        "tier": "semi_online",
+        "vlm_calls": 1,
+        "program_error": "late boom",
+        "trace": frames,
+    }
+
+    # 1. Default max_frames=400 keeps all 90 frames with truncated=False
+    html_def = xh.export_replay([ep], tmp_path / "f90_default.html").read_text(encoding="utf-8")
+    assert "secret_action_diag" not in html_def and "secret_outcome_diag" not in html_def and "secret_frame_diag" not in html_def
+    d_def = _extract_replay_json(html_def)[0]
+    assert d_def["total_frames"] == 90 and d_def["truncated"] is False
+    assert len(d_def["frames"]) == 90
+    assert d_def["frames"][0]["step"] == 0 and d_def["frames"][-1]["step"] == 89
+
+    # Verify late frame sanitization (nested lists/ndarrays capped at 32, NaN/Inf -> None, NumPy scalars -> native, diagnostics/rgb/depth stripped)
+    rescue_fr = next(f for f in d_def["frames"] if f["step"] == 60)
+    assert rescue_fr["source"] == "rescue" and rescue_fr["trigger"] == "stall"
+    assert len(rescue_fr["action"]["vec"]) == 32 and rescue_fr["action"]["vec"] == list(range(32))
+    assert rescue_fr["action"]["arr"] == "<ndarray shape=[40]>"
+    assert rescue_fr["action"]["nan_val"] is None and rescue_fr["action"]["inf_val"] is None
+    assert rescue_fr["action"]["step_np"] == 60 and type(rescue_fr["action"]["step_np"]) is int
+    assert "diagnostics" not in rescue_fr["action"] and "diagnostics" not in rescue_fr
+    assert len(rescue_fr["outcome"]["scores"]) == 32 and rescue_fr["outcome"]["neg_inf"] is None
+    assert rescue_fr["outcome"]["ok"] is True
+    assert "rgb" not in rescue_fr["outcome"] and "depth" not in rescue_fr["outcome"] and "diagnostics" not in rescue_fr["outcome"]
+
+    # 2. Custom max_frames=50 preserves 50 frames incl. first, final, rescue (60), and program_error (75)
+    d_50 = _extract_replay_json(
+        xh.export_replay([ep], tmp_path / "f90_50.html", max_frames=50).read_text(encoding="utf-8")
+    )[0]
+    steps_50 = [f["step"] for f in d_50["frames"]]
+    assert d_50["total_frames"] == 90 and d_50["truncated"] is True and len(steps_50) == 50
+    assert steps_50[0] == 0 and steps_50[-1] == 89 and 60 in steps_50 and 75 in steps_50
+    r50 = next(f for f in d_50["frames"] if f["step"] == 60)
+    assert len(r50["action"]["vec"]) == 32 and r50["action"]["nan_val"] is None
+
+    # 3. max_frames=1 keeps only frame 0 with truncated=True
+    d_1 = _extract_replay_json(
+        xh.export_replay([ep], tmp_path / "f90_1.html", max_frames=1).read_text(encoding="utf-8")
+    )[0]
+    assert d_1["total_frames"] == 90 and d_1["truncated"] is True
+    assert len(d_1["frames"]) == 1 and d_1["frames"][0]["step"] == 0
+
+    # 4. Uncapped max_frames=0 and max_frames=None keep all 90 frames with truncated=False
+    for cap, fname in ((0, "f90_0.html"), (None, "f90_none.html")):
+        d_uncap = _extract_replay_json(
+            xh.export_replay([ep], tmp_path / fname, max_frames=cap).read_text(encoding="utf-8")
+        )[0]
+        assert d_uncap["total_frames"] == 90 and d_uncap["truncated"] is False and len(d_uncap["frames"]) == 90
+        assert d_uncap["frames"][0]["step"] == 0 and d_uncap["frames"][-1]["step"] == 89

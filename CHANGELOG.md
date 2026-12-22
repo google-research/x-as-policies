@@ -17,6 +17,7 @@ All notable changes to **X-Harness** (`google-research/x-as-policies`) are docum
 ### Changed & Hardened
 - **Public VLM Backends**: Added `openrouter` provider, `local` default port `8080`, `--vlm-max-tokens`, `--vlm-base-url` (including custom Gemini API endpoints), `thinking_tokens` tracking + `CachedVLM` persistence, Anthropic/Gemini thinking-effort schemas, and stdlib `http.client` keep-alive connection pooling.
 - **Runtime Consistency & Hardware Safety**: Added deterministic per-episode `snapshot_id` stamping in `runner.py`, KV-cache-friendly static-prefix prompt ordering in `Rescue.turn_prompt()`, vision tool queries (`{"control": "tool", ...}`) in `Rescue` / `run_full_online`, and `BridgeRobot.command_uncertain` timeout guard in `real_yam/wire.py` (blocks subsequent `send_action()` until a confirmed `hold()`).
+- **Replay Export Completeness**: Fixed `export_replay()` in `x_harness/harness/replay.py` so top-level episode lists and selected per-episode `frames` lists are no longer truncated at 32 entries by nested sequence sanitization.
 - **CI Workflow**: Updated `.github/workflows/ci.yml` to `actions/checkout@v7` and `actions/setup-python@v7` across Python 3.10–3.13.
 
 ## [0.2.0 / Initial Public Release] — 2026-12-01 to 2026-12-06
