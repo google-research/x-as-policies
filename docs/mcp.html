@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MCP Server Guide (xharness serve-mcp) — X-Harness Docs</title>
+  <meta name="description" content="Connect Claude Code, Codex, Gemini CLI, and Cursor to X-Harness&#x27;s 7 stateless MCP tools over stdio or HTTP with strict SplitGuard train-only locks." />
+  <link rel="canonical" href="https://google-research.github.io/x-as-policies/docs/mcp.html" />
+  <link rel="icon" type="image/svg+xml" href="../assets/logos/x-harness-mark.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="docs.css" />
+  <script>
+    try {
+      var t = localStorage.getItem("xh-theme");
+      if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t);
+    } catch (e) {}
+  </script>
+</head>
+<body>
+
+<header class="docs-topbar">
+  <div class="docs-topbar-inner">
+    <div class="docs-top-left">
+      <button class="mobile-menu-btn" id="mobile-menu-btn" type="button" aria-label="Toggle navigation">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <a class="docs-brand" href="../">
+        <span class="docs-brand-mark"><svg viewBox="0 0 40 40" width="26" height="26" aria-hidden="true">
+  <rect width="40" height="40" rx="10" fill="#1D1D1F"/>
+  <g>
+    <rect x="6.2" y="29.8" width="7.6" height="3.0" rx="1.3" fill="#4DA3FF"/>
+    <line x1="10.0" y1="29.6" x2="26.6" y2="13.0" stroke="#4DA3FF" stroke-width="3.2" stroke-linecap="round"/>
+    <g transform="translate(27.4,12.2) rotate(45)">
+      <rect x="-2.7" y="-1.3" width="5.4" height="2.4" rx="0.9" fill="#4DA3FF"/>
+      <path d="M -2.2 -1.2 L -3.3 -4.5 L -1.4 -6.8" fill="none" stroke="#4DA3FF" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M 2.2 -1.2 L 3.3 -4.5 L 1.4 -6.8" fill="none" stroke="#4DA3FF" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <circle cx="15.0" cy="24.6" r="2.0" fill="#1D1D1F" stroke="#4DA3FF" stroke-width="1.45"/>
+  </g>
+  <g>
+    <rect x="26.2" y="29.8" width="7.6" height="3.0" rx="1.3" fill="#FFFFFF"/>
+    <line x1="23.6" y1="23.6" x2="16.4" y2="16.4" stroke="#1D1D1F" stroke-width="6.0" stroke-linecap="round"/>
+    <line x1="30.0" y1="29.6" x2="13.4" y2="13.0" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round"/>
+    <g transform="translate(12.6,12.2) rotate(-45)">
+      <rect x="-2.7" y="-1.3" width="5.4" height="2.4" rx="0.9" fill="#FFFFFF"/>
+      <path d="M -2.2 -1.2 L -3.3 -4.5 L -1.4 -6.8" fill="none" stroke="#FFFFFF" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M 2.2 -1.2 L 3.3 -4.5 L 1.4 -6.8" fill="none" stroke="#FFFFFF" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <circle cx="25.0" cy="24.6" r="2.0" fill="#1D1D1F" stroke="#FFFFFF" stroke-width="1.45"/>
+  </g>
+</svg></span>
+        <span class="docs-brand-name">X-Harness</span>
+      </a>
+      <span class="docs-slash" aria-hidden="true">/</span>
+      <a class="docs-crumb" href="index.html">Docs</a>
+    </div>
+
+    <div class="docs-top-right">
+      <button class="search-trigger" id="search-trigger" type="button" aria-label="Search documentation">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <span class="search-placeholder">Search docs...</span>
+        <kbd>Ctrl K</kbd>
+      </button>
+      <a class="top-pill" href="../">Project Page</a>
+      <a class="top-pill" href="https://arxiv.org/pdf/2611.34778" target="_blank" rel="noopener">arXiv PDF</a>
+      <a class="top-pill" href="https://huggingface.co/datasets/yuxianglai117/x-as-policies" target="_blank" rel="noopener">HF Dataset</a>
+      <a class="top-pill" href="https://github.com/google-research/x-as-policies" target="_blank" rel="noopener">GitHub</a>
+      <button class="theme-btn" id="docs-theme-toggle" type="button" aria-label="Toggle theme">Dark</button>
+    </div>
+  </div>
+</header>
+
+<div class="docs-shell">
+  <aside class="docs-sidebar" id="docs-sidebar" aria-label="Documentation navigation">
+    <nav class="side-nav">
+      <div class="side-group"><div class="side-group-lbl">Get Started</div>
+<a class="side-link" href="index.html">Overview &amp; Quickstart</a>
+<a class="side-link" href="human-guide.html">Human Guide (15 min)</a>
+<a class="side-link" href="quickstart-zh.html">中文快速上手 (zh-CN)</a>
+</div>
+<div class="side-group"><div class="side-group-lbl">Run &amp; Configure</div>
+<a class="side-link" href="benchmarks.html">Benchmarks &amp; Protocols</a>
+<a class="side-link" href="released-artifacts.html">Released Policies &amp; Logs</a>
+<a class="side-link" href="policies-and-tools.html">Policies, VLMs &amp; Tools</a>
+<a class="side-link" href="open-models.html">Open-Weight VLMs Cookbook</a>
+<a class="side-link" href="integrity-and-speed.html">Integrity &amp; Execution Speed</a>
+<a class="side-link" href="results.html">Results &amp; 7 Takeaways</a>
+</div>
+<div class="side-group"><div class="side-group-lbl">Extend &amp; AI Agents</div>
+<a class="side-link" href="extending.html">Extending X-Harness</a>
+<a class="side-link" href="agents.html">AI Agents &amp; Skills</a>
+<a class="side-link is-active" href="mcp.html">MCP Server Guide</a>
+<a class="side-link" href="agent-acceptance.html">Agent Acceptance Suite</a>
+</div>
+    </nav>
+    <div class="side-foot">
+      <a class="side-back-card" href="../#lab">
+        <span class="side-back-lbl">Interactive Visual Lab</span>
+        <strong>Explore 6 layers &amp; 7 takeaways &rarr;</strong>
+      </a>
+    </div>
+  </aside>
+
+  <main class="docs-main">
+    <article class="docs-article">
+      <header class="article-head">
+        <div class="article-meta-row">
+          <span class="article-eyebrow">Extend &amp; AI Agents</span>
+          <a class="doc-src-link" href="https://github.com/google-research/x-as-policies/blob/main/docs/mcp.md" target="_blank" rel="noopener">View source on GitHub &#8599;</a>
+        </div>
+        <h1>MCP Server Guide (xharness serve-mcp)</h1>
+        <p class="article-lead">Connect Claude Code, Codex, Gemini CLI, and Cursor to X-Harness&#x27;s 7 stateless MCP tools over stdio or HTTP with strict SplitGuard train-only locks.</p>
+      </header>
+      <div class="article-body">
+<p>X-Harness ships a zero-dependency, pure-stdlib <strong>Model Context Protocol (MCP)</strong> JSON-RPC 2.0 server (<code>x_harness/harness/mcp.py</code>) so coding agents — Claude Code, Codex, Gemini CLI, Cursor, and any MCP-compatible client — can inspect benchmarks, run <code>doctor</code> preflight checks, statically audit policy code, evaluate programs on training seeds, and browse local Hugging Face policy manifests without extra packages.</p>
+<h2 id="quick-start"><a class="anchor-link" href="#quick-start" aria-label="Link to Quick start">#</a>Quick start</h2>
+<div class="doc-code"><div class="doc-code-bar"><span class="doc-code-lang">bash</span><button class="doc-copy-btn" type="button">Copy</button></div><pre><code># Default stdio transport (recommended for local coding-agent clients)
+xharness serve-mcp
+# Equivalent module form (works even when the venv bin/ is not on PATH):
+python -m x_harness serve-mcp
+
+# Local single-threaded HTTP transport (POST /mcp, GET /health)
+xharness serve-mcp --transport http --host 127.0.0.1 --port 8780</code></pre></div>
+<p>When binding beyond loopback (<code>--host 0.0.0.0</code> or a LAN IP), <code>--token</code> or <code>XHARNESS_MCP_TOKEN</code> is <strong>required</strong> (requests must send <code>Authorization: Bearer &lt;your-token&gt;</code>):</p>
+<div class="doc-code"><div class="doc-code-bar"><span class="doc-code-lang">bash</span><button class="doc-copy-btn" type="button">Copy</button></div><pre><code>export XHARNESS_MCP_TOKEN=&quot;&lt;your-token&gt;&quot;
+xharness serve-mcp --transport http --host 0.0.0.0 --port 8780 --ready-file /tmp/mcp_ready.json</code></pre></div>
+<p>Pass <code>--port 0 --ready-file &lt;path.json&gt;</code> when scripting multiple local servers so the bound port is written atomically as <code>{host, port, pid, token (bool)}</code>.</p>
+<h2 id="client-configurations"><a class="anchor-link" href="#client-configurations" aria-label="Link to Client configurations">#</a>Client configurations</h2>
+<p>GUI and IDE clients often launch MCP servers with a minimal <code>PATH</code> that excludes your virtualenv&#x27;s <code>bin/</code> directory. Using <code>/path/to/.venv/bin/python -m x_harness serve-mcp</code> works reliably regardless of <code>PATH</code> (replace with <code>xharness</code> if installed globally).</p>
+<h3 id="claude-code"><a class="anchor-link" href="#claude-code" aria-label="Link to Claude Code">#</a>Claude Code</h3>
+<div class="doc-code"><div class="doc-code-bar"><span class="doc-code-lang">bash</span><button class="doc-copy-btn" type="button">Copy</button></div><pre><code>claude mcp add xharness -- /path/to/.venv/bin/python -m x_harness serve-mcp</code></pre></div>
+<p>Or if <code>xharness</code> is already on your default <code>PATH</code>:</p>
+<div class="doc-code"><div class="doc-code-bar"><span class="doc-code-lang">bash</span><button class="doc-copy-btn" type="button">Copy</button></div><pre><code>claude mcp add xharness -- xharness serve-mcp</code></pre></div>
+<h3 id="codex-codexconfigtoml"><a class="anchor-link" href="#codex-codexconfigtoml" aria-label="Link to Codex (~/.codex/config.toml)">#</a>Codex (<code>~/.codex/config.toml</code>)</h3>
+<div class="doc-code"><div class="doc-code-bar"><span class="doc-code-lang">toml</span><button class="doc-copy-btn" type="button">Copy</button></div><pre><code>[mcp_servers.xharness]
+command = &quot;/path/to/.venv/bin/python&quot;
+args = [&quot;-m&quot;, &quot;x_harness&quot;, &quot;serve-mcp&quot;]</code></pre></div>
+<h3 id="gemini-cli-geminisettingsjson"><a class="anchor-link" href="#gemini-cli-geminisettingsjson" aria-label="Link to Gemini CLI (~/.gemini/settings.json)">#</a>Gemini CLI (<code>~/.gemini/settings.json</code>)</h3>
+<div class="doc-code"><div class="doc-code-bar"><span class="doc-code-lang">json</span><button class="doc-copy-btn" type="button">Copy</button></div><pre><code>{
+  &quot;mcpServers&quot;: {
+    &quot;xharness&quot;: {
+      &quot;command&quot;: &quot;/path/to/.venv/bin/python&quot;,
+      &quot;args&quot;: [&quot;-m&quot;, &quot;x_harness&quot;, &quot;serve-mcp&quot;]
+    }
+  }
+}</code></pre></div>
+<h3 id="cursor-cursormcpjson"><a class="anchor-link" href="#cursor-cursormcpjson" aria-label="Link to Cursor (.cursor/mcp.json)">#</a>Cursor (<code>.cursor/mcp.json</code>)</h3>
+<div class="doc-code"><div class="doc-code-bar"><span class="doc-code-lang">json</span><button class="doc-copy-btn" type="button">Copy</button></div><pre><code>{
+  &quot;mcpServers&quot;: {
+    &quot;xharness&quot;: {
+      &quot;command&quot;: &quot;/path/to/.venv/bin/python&quot;,
+      &quot;args&quot;: [&quot;-m&quot;, &quot;x_harness&quot;, &quot;serve-mcp&quot;]
+    }
+  }
+}</code></pre></div>
+<h2 id="available-tools-7-stateless-tools"><a class="anchor-link" href="#available-tools-7-stateless-tools" aria-label="Link to Available tools (7 stateless tools)">#</a>Available tools (7 stateless tools)</h2>
+<p>All tools are stateless, serialize structured JSON into MCP <code>content[0].text</code>, and redirect stray <code>stdout</code> writes to <code>stderr</code> during <code>stdio</code> mode so JSON-RPC framing is never corrupted.</p>
+<div class="doc-table-wrap"><table class="doc-table"><thead><tr><th>Tool</th><th>Required args</th><th>Optional args</th><th>Purpose</th></tr></thead><tbody><tr><td><code>list_benchmarks</code></td><td><em>(none)</em></td><td><em>(none)</em></td><td>List all 10 registered benchmarks, robots, engines, task counts, seed counts, and honest status.</td></tr><tr><td><code>list_tasks</code></td><td><code>benchmark</code></td><td><code>condition</code></td><td>List canonical task names, instructions, and train/test seeds (supports LIBERO-PRO <code>condition</code>: <code>std</code>, <code>object</code>, <code>swap</code>, <code>lan</code>, <code>task</code>).</td></tr><tr><td><code>recommend_tier</code></td><td><em>(none)</em></td><td><code>has_policy</code>, <code>in_distribution</code>, <code>needs_memory_or_logic</code>, <code>accurate_depth</code>, <code>train_episodes</code>, <code>offline_success</code>, <code>vlm_at_test_time</code>, <code>target</code></td><td>Map robot/task regime through <code>x_harness.recommend_tier()</code> (Takeaways T1–T7).</td></tr><tr><td><code>doctor</code></td><td><em>(none)</em></td><td><code>benchmark</code></td><td>Return the same <code>optional</code>, <code>environment</code>, <code>env</code>, and actionable <code>fixes</code> report as <code>xharness doctor --json</code>.</td></tr><tr><td><code>audit_program</code></td><td><code>source</code></td><td><code>form</code>, <code>instantiate</code></td><td>Check X-Harness <code>Program</code> contract &amp; static AST rules. <strong>Static-only by default</strong> (<code>instantiate=false</code>); set <code>instantiate=true</code> to load via <code>ProgramHost</code> and instantiate <code>Program()</code>.</td></tr><tr><td><code>evaluate_program</code></td><td><code>benchmark</code>, <code>task</code>, <code>source</code></td><td><code>form</code>, <code>seeds</code>, <code>options</code></td><td>Evaluate a program on <strong>training seeds only</strong> (<code>split=&quot;train&quot;</code>, <code>tier=&quot;offline&quot;</code>, max 20 seeds).</td></tr><tr><td><code>list_released_programs</code></td><td><code>local_dir</code></td><td><code>benchmark</code>, <code>task</code>, <code>role</code>, <code>model</code>, <code>limit</code></td><td>Filter local <code>&lt;local_dir&gt;/programs/manifest.json</code> entries (max 200 per call).</td></tr></tbody></table></div>
+<h2 id="security-evaluation-integrity-boundaries"><a class="anchor-link" href="#security-evaluation-integrity-boundaries" aria-label="Link to Security &amp; evaluation-integrity boundaries">#</a>Security &amp; evaluation-integrity boundaries</h2>
+<ul><li><strong>Strict <code>SplitGuard</code> lock:</strong> <code>evaluate_program</code> permanently enforces <code>split=&quot;train&quot;</code> and <code>tier=&quot;offline&quot;</code> and rejects <code>split=&quot;test&quot;</code>, test seeds (<code>0..19</code>), <code>allow_test=true</code>, and <code>options.allow_test</code> with <code>SplitViolation</code>. Held-out test evaluation is intentionally unavailable over MCP and must be run explicitly from the CLI with <code>--split test --allow-test --test-log &lt;path&gt;</code>.</li><li><strong>Not an OS sandbox:</strong> <code>audit_program(instantiate=true)</code> and <code>evaluate_program</code> run model-written code inside <code>ProgramHost</code> (static AST import allowlist, guarded builtins, per-call deadlines). <code>ProgramHost</code> catches accidental API misuse and infinite loops, <strong>not</strong> adversarial OS-level escapes — run <code>serve-mcp</code> inside a container or VM if exposing it to untrusted callers.</li><li><strong>Bounded HTTP requests:</strong> <code>--transport http</code> runs single-threaded (<code>HTTPServer</code>), enforces <code>MAX_BODY_BYTES = 16 MiB</code> (HTTP 413 on oversized bodies, HTTP 400 on invalid <code>Content-Length</code>), and requires Bearer authentication (<code>Authorization: Bearer &lt;your-token&gt;</code>) on any non-loopback host.</li><li><strong>See also:</strong> <a href="agents.html">AGENTS.md</a> · <a href="agent-acceptance.html">docs/agent-acceptance.md</a> · <a href="integrity-and-speed.html">docs/integrity_and_speed.md</a></li></ul>
+      </div>
+      <nav class="docs-pager" aria-label="Page navigation">
+        <a class="pager-btn pager-prev" href="agents.html"><span class="pager-dir">&larr; Previous</span><strong>AI Agents &amp; Skills</strong></a>
+        <a class="pager-btn pager-next" href="agent-acceptance.html"><span class="pager-dir">Next &rarr;</span><strong>Agent Acceptance Suite</strong></a>
+      </nav>
+    </article>
+  </main>
+
+  <aside class="docs-toc" aria-label="On this page">
+    <div class="toc-inner">
+      <div class="toc-heading">On this page</div>
+      <nav class="toc-links" id="toc-links">
+        <a class="toc-link lvl-2" href="#quick-start">Quick start</a>
+<a class="toc-link lvl-2" href="#client-configurations">Client configurations</a>
+<a class="toc-link lvl-3" href="#claude-code">Claude Code</a>
+<a class="toc-link lvl-3" href="#codex-codexconfigtoml">Codex (~/.codex/config.toml)</a>
+<a class="toc-link lvl-3" href="#gemini-cli-geminisettingsjson">Gemini CLI (~/.gemini/settings.json)</a>
+<a class="toc-link lvl-3" href="#cursor-cursormcpjson">Cursor (.cursor/mcp.json)</a>
+<a class="toc-link lvl-2" href="#available-tools-7-stateless-tools">Available tools (7 stateless tools)</a>
+<a class="toc-link lvl-2" href="#security-evaluation-integrity-boundaries">Security &amp; evaluation-integrity boundaries</a>
+      </nav>
+    </div>
+  </aside>
+</div>
+
+<div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+
+<div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-label="Search documentation" hidden>
+  <div class="search-dialog">
+    <div class="search-input-row">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input id="search-input" type="search" placeholder="Search guides, CLI flags, benchmarks, invariants..." autocomplete="off" spellcheck="false" />
+      <kbd>Esc</kbd>
+    </div>
+    <div class="search-results" id="search-results"></div>
+    <div class="search-foot">
+      <span><kbd>&uarr;</kbd><kbd>&darr;</kbd> Navigate</span>
+      <span><kbd>Enter</kbd> Open</span>
+      <span><kbd>Esc</kbd> Close</span>
+    </div>
+  </div>
+</div>
+
+<script src="docs.js"></script>
+</body>
+</html>
