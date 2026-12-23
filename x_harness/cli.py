@@ -69,6 +69,13 @@ BENCHMARK_ENV_VARS = {
     "robotwin": "ROBOTWIN_ROOT",
     "vlabench": "VLABENCH_ROOT",
 }
+BENCHMARK_ENV_PLACEHOLDERS = {
+    "ROBOMME_POLICY_ROOT": "/path/to/robomme_policy_learning",
+    "ROBOTWIN_ROOT": "/path/to/RoboTwin",
+    "VLABENCH_ROOT": "/path/to/VLABench",
+}
+_WS_BENCHMARKS = frozenset({"libero", "robomme"})
+_ISOLATED_SIM_BENCHMARKS = frozenset({"libero", "robocasa", "robotwin", "simpler", "vlabench"})
 
 
 def _found(module):
@@ -155,22 +162,55 @@ def cmd_list(args):
     return 0
 
 
+def doctor_fixes(row):
+    """Actionable copy-pasteable fixes for a benchmark doctor row (empty list when ready)."""
+    name = row["name"]
+    missing = set(row.get("missing") or ())
+    fixes = []
+    if name in ("maniskill", "robomme") and missing & {"mani_skill", "mplib", "gymnasium"}:
+        fixes.append("pip install mani_skill mplib")
+    if name in _WS_BENCHMARKS and (not _found("websockets") or not _found("msgpack")):
+        fixes.append('pip install -e ".[ws]"')
+    if name == "real_yam" and missing & {"zmq", "websockets", "msgpack"}:
+        fixes.append('pip install -e ".[yam]"')
+    for var, info in (row.get("env") or {}).items():
+        if not info.get("exists"):
+            fixes.append(f"export {var}={BENCHMARK_ENV_PLACEHOLDERS.get(var, '/path/to/checkout')}")
+    if name in _ISOLATED_SIM_BENCHMARKS and not row["ok"]:
+        fixes.append("See docs/benchmarks.md#full-environment-setup for isolated simulator install")
+    if name == "robodojo":
+        fixes.append("Specification-only here — see docs/benchmarks.md#robodojo and x_harness/benchmarks/robodojo/env.py")
+    return fixes
+
+
+def doctor_row(name):
+    row = check_requirements(name)
+    var = BENCHMARK_ENV_VARS.get(row["name"])
+    if var:
+        val = os.environ.get(var)
+        exists = bool(val and os.path.isdir(val))
+        status = "ok" if exists else ("not a directory" if val else "not set")
+        row["env"] = {var: {"set": bool(val), "exists": exists, "status": status}}
+    fixes = doctor_fixes(row)
+    if fixes:
+        row["fixes"] = fixes
+    return row
+
+
+def doctor_report(names=None):
+    target = list(names) if names else [s.name for s in list_specs()]
+    return {
+        "x_harness": x_harness.__version__,
+        "python": sys.version.split()[0],
+        "numpy": np.__version__,
+        "optional": {m: _found(m) for m, _ in OPTIONAL},
+        "environment": {v: bool(os.environ.get(v)) for v in ENV_VARS},
+        "benchmarks": [doctor_row(n) for n in target],
+    }
+
+
 def cmd_doctor(args):
-    names = args.benchmarks or [s.name for s in list_specs()]
-    benchmarks = []
-    for n in names:
-        row = check_requirements(n)
-        var = BENCHMARK_ENV_VARS.get(row["name"])
-        if var:
-            val = os.environ.get(var)
-            exists = bool(val and os.path.isdir(val))
-            status = "ok" if exists else ("not a directory" if val else "not set")
-            row["env"] = {var: {"set": bool(val), "exists": exists, "status": status}}
-        benchmarks.append(row)
-    report = {"x_harness": x_harness.__version__, "python": sys.version.split()[0], "numpy": np.__version__,
-              "optional": {m: _found(m) for m, _ in OPTIONAL},
-              "environment": {v: bool(os.environ.get(v)) for v in ENV_VARS},
-              "benchmarks": benchmarks}
+    report = doctor_report(args.benchmarks or None)
     if args.json:
         print(json.dumps(report, indent=2))
         return 0
@@ -187,6 +227,8 @@ def cmd_doctor(args):
             print(f"             env {var}: {info['status']}")
         if not row["ok"] and row["setup"]:
             print(f"             {row['setup']}")
+        for fix in row.get("fixes") or ():
+            print(f"             fix: {fix}")
     return 0
 
 

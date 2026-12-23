@@ -241,3 +241,57 @@ def test_cli_rescue_budget_and_vlm_max_tokens_flags(capsys, tmp_path, monkeypatc
     saved_skills = json.loads(skill_path.read_text(encoding="utf-8"))
     names = {c["name"] for c in saved_skills["cards"]}
     assert {"double_z", "note"} <= names
+
+
+def test_python_m_x_harness_and_actionable_doctor_fixes(capsys, monkeypatch, tmp_path):
+    import os
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    env = dict(os.environ, PYTHONPATH=str(root), PYTHONDONTWRITEBYTECODE="1")
+    done = subprocess.run([sys.executable, "-B", "-m", "x_harness", "list"], cwd=tmp_path, env=env,
+                          capture_output=True, text=True, timeout=60)
+    assert done.returncode == 0 and "mock       Verified (CPU)" in done.stdout
+
+    # mock keeps exact 5-key dict (no "fixes" key)
+    code_m, out_m, _ = run(capsys, "doctor", "mock", "--json")
+    assert code_m == 0
+    mock_row = json.loads(out_m)["benchmarks"][0]
+    assert mock_row == {"name": "mock", "status": "Verified (CPU)", "ok": True, "missing": [],
+                        "setup": "Nothing to install."}
+
+    # Simulate missing websockets and missing real_yam deps to exercise all actionable fixes
+    monkeypatch.delenv("ROBOMME_POLICY_ROOT", raising=False)
+    monkeypatch.delenv("ROBOTWIN_ROOT", raising=False)
+    monkeypatch.delenv("VLABENCH_ROOT", raising=False)
+    real_found = cli._found
+    monkeypatch.setattr(cli, "_found", lambda mod: False if mod == "websockets" else real_found(mod))
+
+    code, out, _ = run(capsys, "doctor", "libero", "robomme", "robotwin", "robocasa", "simpler", "vlabench",
+                       "maniskill", "robodojo", "real_yam", "--json")
+    assert code == 0
+    rows = {r["name"]: r for r in json.loads(out)["benchmarks"]}
+    assert 'pip install -e ".[ws]"' in rows["libero"]["fixes"]
+    assert 'pip install -e ".[ws]"' in rows["robomme"]["fixes"]
+    assert "pip install mani_skill mplib" in rows["robomme"]["fixes"]
+    assert "pip install mani_skill mplib" in rows["maniskill"]["fixes"]
+    assert "export ROBOMME_POLICY_ROOT=/path/to/robomme_policy_learning" in rows["robomme"]["fixes"]
+    assert "export ROBOTWIN_ROOT=/path/to/RoboTwin" in rows["robotwin"]["fixes"]
+    assert "export VLABENCH_ROOT=/path/to/VLABench" in rows["vlabench"]["fixes"]
+    assert any("docs/benchmarks.md#robodojo" in f for f in rows["robodojo"]["fixes"])
+    assert "x-harness[yam]" not in rows["real_yam"]["setup"]
+    assert 'pip install -e ".[yam]"' in rows["real_yam"]["setup"]
+    # HTTP benchmarks must never suggest .[ws] or bogus `pip install yaml`
+    for http_bm in ("robotwin", "robocasa", "simpler", "vlabench"):
+        fixes = rows[http_bm].get("fixes") or []
+        assert all(".[ws]" not in f and "pip install yaml" not in f for f in fixes), (http_bm, fixes)
+        assert any("docs/benchmarks.md#full-environment-setup" in f for f in fixes), (http_bm, fixes)
+
+    # real_yam missing zmq triggers `pip install -e ".[yam]"` fix
+    assert cli.doctor_fixes({"name": "real_yam", "ok": False, "missing": ["zmq"]}) == ['pip install -e ".[yam]"']
+
+    # Text mode prints indented fix: lines
+    code_t, txt, _ = run(capsys, "doctor", "libero", "robomme", "robotwin", "vlabench", "real_yam")
+    assert code_t == 0 and "fix: pip install -e \".[ws]\"" in txt and "fix: export ROBOTWIN_ROOT=/path/to/RoboTwin" in txt

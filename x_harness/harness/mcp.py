@@ -34,10 +34,8 @@ import sys
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
-import numpy as np
-
 import x_harness
-from x_harness.benchmarks import check_requirements, get_spec, list_specs, make_benchmark
+from x_harness.benchmarks import get_spec, list_specs, make_benchmark
 from x_harness.core.errors import InfrastructureError, ProgramError, SplitViolation
 from x_harness.harness.monitor import is_loopback
 from x_harness.harness.runner import evaluate, recommend_tier
@@ -212,14 +210,10 @@ def _tool_recommend_tier(args):
 
 
 def _tool_doctor(args):
+    from x_harness.cli import doctor_report
     bm = args.get("benchmark")
-    names = [str(bm)] if bm else [s.name for s in list_specs()]
-    return {
-        "x_harness": x_harness.__version__,
-        "python": sys.version.split()[0],
-        "numpy": np.__version__,
-        "benchmarks": [check_requirements(n) for n in names],
-    }
+    names = [str(bm)] if bm else None
+    return doctor_report(names)
 
 
 def _tool_audit_program(args):

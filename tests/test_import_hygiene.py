@@ -66,7 +66,7 @@ def test_external_simulator_packages_are_never_imported_at_module_level():
     assert not bad, bad
 
 
-LIGHT_MODULES = ["x_harness", "x_harness.cli", "x_harness.benchmarks.sim", "x_harness.benchmarks._template",
+LIGHT_MODULES = ["x_harness", "x_harness.__main__", "x_harness.cli", "x_harness.benchmarks.sim", "x_harness.benchmarks._template",
                  "x_harness.benchmarks.real_yam.wire", "x_harness.benchmarks.real_yam.env",
                  "x_harness.benchmarks.real_yam.runtime", "x_harness.benchmarks.real_yam.run",
                  "x_harness.benchmarks.real_yam.vision", "x_harness.tools.metric_depth", "x_harness.tools.tool_bank",

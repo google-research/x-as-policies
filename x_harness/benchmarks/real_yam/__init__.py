@@ -33,7 +33,7 @@ SPEC = BenchmarkSpec(
     engine="real robot / recorded episodes", cameras=("head", "left_wrist", "right_wrist"),
     depth="none (RGB only)", controls=contract.CONTROLS["yam"], train_seeds=(), test_seeds=(),
     shipped_tasks=len(TASKS), paper_tasks=0, status=STATUS_REPLAY, requires=("zmq", "websockets", "msgpack"),
-    setup="pip install 'x-harness[yam]'; bring your own hardware bridge, policy server, server profile and "
+    setup='pip install -e ".[yam]"; bring your own hardware bridge, policy server, server profile and '
           "recordings; run with python -m x_harness.benchmarks.real_yam.run (dry run by default).",
     example_tasks=("two_bin", "bean_scoop"),
     notes="Two real-robot tasks outside the paper's 267 simulation tasks. Recordings are split by recording id, "

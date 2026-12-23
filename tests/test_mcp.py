@@ -103,9 +103,12 @@ def test_mcp_all_seven_tools_and_safety_boundaries(tmp_path):
     err_bad, bad_rec = _call_tool("recommend_tier", {"base_policy_sr": 0.5})
     assert err_bad and "unknown arguments" in bad_rec["error"]
 
-    # 4. doctor
+    # 4. doctor (parity with xharness doctor --json: optional, environment, conditional fixes)
     err, doc = _call_tool("doctor", {"benchmark": "mock"})
     assert not err and doc["benchmarks"][0]["ok"] is True
+    assert "optional" in doc and "environment" in doc and "fixes" not in doc["benchmarks"][0]
+    err_lb, doc_lb = _call_tool("doctor", {"benchmark": "libero"})
+    assert not err_lb and doc_lb["benchmarks"][0]["name"] == "libero" and doc_lb["benchmarks"][0].get("fixes")
 
     # 5. audit_program: static-only by default (does NOT execute module-level code!)
     side_effect_prog = (
