@@ -1,7 +1,16 @@
 # Agent handoff: schemas, symbols, playbooks
 
 For a coding agent that has to change this repository. [AGENTS.md](../AGENTS.md) has the invariants; this file has
-the exact shapes and seven step-by-step playbooks. Every path is relative to the repository root.
+the exact shapes and seven step-by-step playbooks. For task-routed skills see `.claude/skills/`, for MCP client setup see
+[mcp.md](mcp.md), and for agent verification prompts see [agent-acceptance.md](agent-acceptance.md). Every path is
+relative to the repository root.
+
+| Task skill | When to load |
+|---|---|
+| [`.claude/skills/xharness-quickstart/SKILL.md`](../.claude/skills/xharness-quickstart/SKILL.md) | Goal-first routing, CPU quickstart, `wizard`, `doctor`, `monitor` |
+| [`.claude/skills/xharness-verify-hf/SKILL.md`](../.claude/skills/xharness-verify-hf/SKILL.md) | Offline HF verification (`--verify-tables`), policy dry-run, archive SFT export |
+| [`.claude/skills/xharness-evolve-and-rescue/SKILL.md`](../.claude/skills/xharness-evolve-and-rescue/SKILL.md) | Multimodal `EvolutionLoop`, local/cloud VLMs, Semi-online `Rescue`, `SplitGuard` |
+| [`.claude/skills/xharness-extend/SKILL.md`](../.claude/skills/xharness-extend/SKILL.md) | Adding policies, tools, benchmarks, code forms, or `real_yam` hardware safety |
 
 ## 1. Schemas
 

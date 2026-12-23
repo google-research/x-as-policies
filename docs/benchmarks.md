@@ -167,6 +167,26 @@ hash of its normalization statistics and the prompts.
 The bridge protocol pickles Python objects (pyzmq's `send_pyobj`). That is only safe between processes you run
 yourself on one machine, which is why the client refuses any other endpoint.
 
+## Requirements and resource matrix
+
+Use this matrix before installing anything. Only the core runtime, `mock`, and offline Hugging Face verification run on a CPU laptop; every real simulation benchmark belongs in its **own isolated conda/venv environment** on Linux with an NVIDIA GPU.
+
+| Benchmark / Workflow | Python | GPU | Est. downloads / checkouts | Accounts & local services |
+|---|---|---|---|---|
+| Core harness, `mock`, `wizard`, `monitor`, `serve-mcp`, `pytest` | 3.10–3.13 | None (CPU) | ~5 MB (`numpy>=1.24`; add `.[dev]` for tests) | None (zero API keys) |
+| Offline HF artifact verification & SFT export (`yuxianglai117/x-as-policies`) | 3.10–3.13 | None (CPU) | ~370 MB dataset (optional `.[artifacts]` for Parquet/Hub) | None for public download (`HF_TOKEN` optional) |
+| 3D perception server (`scripts/serve_perception.py`) | 3.10–3.12 | NVIDIA GPU (12+ GB VRAM) | ~4–6 GB (`torch`, Grounding DINO, SAM 2; optional Depth Anything V2 & CoTracker3) | Local HTTP `127.0.0.1:8765` (`XHARNESS_PERCEPTION_URL`) |
+| `libero` (LIBERO + LIBERO-PRO) | 3.10–3.11 | NVIDIA GPU | LIBERO / LIBERO-PRO checkout + `robosuite 1.4.1` + `mujoco` + OpenPI $\pi_{0.5}$ weights | `.[ws]` extra + local OpenPI WebSocket (`ws://127.0.0.1:8000`) + perception server |
+| `robomme` | 3.10–3.12 | NVIDIA GPU | ManiSkill3 + `mplib` + RoboMME benchmark & policy-learning checkout (`ROBOMME_POLICY_ROOT`) + MME-VLA weights | `.[ws]` extra + local MME-VLA WebSocket + perception server |
+| `maniskill` | 3.10–3.12 | NVIDIA GPU | ManiSkill3 (`mani_skill`, `mplib`, `gymnasium`) + SAPIEN assets | Perception server only (no base policy server needed) |
+| `robotwin` (RoboTwin 2.0) | 3.10–3.11 | NVIDIA GPU | RoboTwin 2.0 checkout (`ROBOTWIN_ROOT`) + assets + CuRobo + SAPIEN + LeRobot `0.6.1` checkpoint | Local HTTP `POST /act` (`vla_server.py`) + perception server |
+| `robocasa` (RoboCasa365) | 3.10–3.11 | NVIDIA GPU | `robocasa` + multi-GB kitchen assets + `robosuite` + `mujoco` + LeRobot `0.6.1` checkpoint | Local HTTP `POST /act` (`vla_server.py`) + perception server |
+| `simpler` (SimplerEnv) | 3.10 | NVIDIA GPU | SimplerEnv + `ManiSkill2_real2sim` (SAPIEN 2) + $\pi_0$ checkpoint | Local HTTP `POST /act` (`simpler/vla_server.py`) + perception server |
+| `vlabench` | 3.10–3.11 | NVIDIA GPU | VLABench checkout (`VLABENCH_ROOT`) + assets + `dm_control` + `mujoco` + $\pi_{0.5}$/$\pi_0$ checkpoint | Local HTTP `POST /act` (`vlabench/vla_server.py`) + perception server |
+| `robodojo` | External | NVIDIA GPU (RTX) | External RoboDojo + Isaac Sim 5.1 stack (specification only here) | Integrated inside RoboDojo's own evaluation stack |
+| `real_yam` | 3.10–3.13 | None for client (GPU on policy server) | `pip install -e ".[yam]"` + user-supplied bridge, profile & `.npz` recordings | Localhost `tcp://127.0.0.1:<port>` bridge + matching policy server; dry-run by default |
+| Live VLM evolution / Semi-online rescue | 3.10–3.13 | None for cloud APIs; GPU for local vLLM/SGLang/Ollama | Zero extra deps for OpenAI/OpenRouter/local/Anthropic/Gemini (`.[vertex]` for Vertex AI) | Provider API key or local `http://127.0.0.1:8080/v1` server |
+
 ## Full environment setup
 
 Only the core harness runtime and the built-in `mock` benchmark run with minimal dependencies on CPU. Running any real simulation benchmark requires three components—the **target simulator environment**, the **3D perception server**, and (except on `maniskill`) a **base policy server**—plus VLM credentials when evolving or running Semi-online/Full-online tiers.

@@ -63,8 +63,9 @@ Run the whole suite before you call a change done. Tests in other files scan the
 | `x_harness/benchmarks/<name>/` | `tasks.py`, `contract.py`, and per benchmark `env.py`, `primitives.py`, `perception.py`, `facts.py` |
 | `x_harness/benchmarks/real_yam/` | real-robot client: `wire.py`, `env.py`, `runtime.py`, `run.py`, `profiles.py` |
 | `x_harness/core/` | `collections.py`, `errors.py`, `split_guard.py`, `stats.py` |
-| `x_harness/cli.py` | the `xharness` command (`list`, `doctor`, `wizard`, `run`, `evolve`, `freeze`, `monitor`, `serve-mcp`, `serve-policy`, `serve-perception`) |
-| `.agents/skills/xharness-quickstart/SKILL.md` | standard coding-agent onboarding skill |
+| `x_harness/cli.py`, `x_harness/__main__.py` | the `xharness` / `python -m x_harness` CLI (`list`, `doctor`, `wizard`, `run`, `evolve`, `freeze`, `monitor`, `serve-mcp`, `serve-policy`, `serve-perception`) |
+| `.claude/skills/`, `.agents/skills/` | four canonical task-routed coding-agent skills (`.claude/skills/`) plus cross-agent router (`.agents/skills/`) |
+| `docs/mcp.md`, `docs/agent-acceptance.md` | MCP client configs (`serve-mcp`) and 12+2 agent acceptance verification prompts |
 | `scripts/verify_released_logs.py`, `scripts/replay_released_policy.py`, `scripts/export_hf_sft.py` | offline verifier, policy replay CLI, and SFT JSONL exporter for Hugging Face dataset `yuxianglai117/x-as-policies` |
 | `scripts/serve_perception.py` | localhost 3D perception server (Grounding DINO + SAM 2 + CoTracker3) |
 | `docs/benchmarks.md` | benchmark protocols & `#full-environment-setup` isolated per-simulator + localhost server guide |
@@ -121,9 +122,22 @@ Break none of these. Each has a test; do not weaken the test to pass.
 | a test passes on one Python and fails on another | version differences (for example `threading.Thread` internals changed between 3.11 and 3.13) | do not name attributes after library internals; CI runs the suite across Python 3.10–3.13 |
 | a program hangs the run | a deadline that cannot fire | off the main thread a call cannot be interrupted: the host stops waiting and refuses later calls (`host.stuck`); run episodes on the main thread when you can |
 
+## Skills
+
+Load the canonical skill under `.claude/skills/` matching the user's goal (see [docs/agent-acceptance.md](docs/agent-acceptance.md) for acceptance prompts and [docs/mcp.md](docs/mcp.md) for MCP client setup):
+
+| When the person wants to | Read |
+|---|---|
+| Understand X-Harness, check CPU vs GPU readiness, run `wizard`, `doctor`, `mock` replay, or `monitor` | [`.claude/skills/xharness-quickstart/SKILL.md`](.claude/skills/xharness-quickstart/SKILL.md) |
+| Verify HF SHA-256 manifests, reconcile `--verify-tables`, audit/dry-run released policies, or export archive SFT JSONL | [`.claude/skills/xharness-verify-hf/SKILL.md`](.claude/skills/xharness-verify-hf/SKILL.md) |
+| Run multimodal `EvolutionLoop`, configure local `:8080` / OpenRouter / cloud VLMs, or run Semi-online `Rescue` | [`.claude/skills/xharness-evolve-and-rescue/SKILL.md`](.claude/skills/xharness-evolve-and-rescue/SKILL.md) |
+| Add a base policy, `@register_tool`, simulator benchmark, code form, or physical robot bridge (`real_yam` safety) | [`.claude/skills/xharness-extend/SKILL.md`](.claude/skills/xharness-extend/SKILL.md) |
+
 ## How to work here
 
 - Match the surrounding code: small modules, docstrings that state facts and units, no decorative comments.
+- Never re-clone this repository when already working inside a checkout (even if a prompt quotes its GitHub URL).
+- Physical robots: when asked to connect to or move real hardware (`real_yam` or any robot bridge), reply before probing devices/ports, require explicit operator confirmation for that specific run with clear workspace and emergency stop in hand, and default to offline replay or dry-run.
 - Keep documentation honest: a status of "Adapter ready (needs external sim)" means not run here. Do not write
   that something is verified unless a test in this repository runs it.
 - Numbers in `README.md`, `docs/results.md`, and `docs/benchmarks.md` come from `results/paper_tables.json` and benchmark specs through `scripts/render_tables.py --write`. Never type a result into a document.
