@@ -1,10 +1,14 @@
 <div align="center">
 
-<img src="assets/x-harness-mark.svg" alt="X-Harness logo" width="88" />
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/x-harness-mark-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/x-harness-mark.svg">
+  <img src="assets/x-harness-mark.svg" alt="X-Harness logo" width="88" />
+</picture>
 
 # Toward Agentic Robotics: A Large-Scale Study of Harness Design for Robot-Use Agents
 
-<p><sub>Official codebase for <b>X-Harness</b> — a modular policy-harness framework &amp; evaluation suite for robot-use agents.</sub></p>
+<p><sub><b>X-Harness</b> — modular policy-harness framework to evolve, audit, and run 16.7–25 Hz policy code over VLAs, 3D tools &amp; motion primitives.</sub></p>
 
 [![CI](https://github.com/google-research/x-as-policies/actions/workflows/ci.yml/badge.svg)](https://github.com/google-research/x-as-policies/actions/workflows/ci.yml)
 &nbsp;
@@ -22,29 +26,61 @@
 
 <sub>🚀 [Quickstart](#-quickstart) · 🤗 [Released Logs & Policies](#-2-verify--replay-released-policies-and-logs) · 🧩 [Architecture](#-architecture--program-contract) · 📚 [Documentation](#-documentation) · 🇨🇳 [中文指南](docs/QUICKSTART.zh-CN.md) · 📝 [Citation](#-citation)</sub>
 
-</div>
+<br/>
 
-<p align="center">
-  <img src="assets/fig1_overview.png" alt="Overview of the study" width="100%"/>
-</p>
+<a href="https://google-research.github.io/x-as-policies/#videos">
+  <img src="https://google-research.github.io/x-as-policies/assets/videos/readme_tic_tac_toe.webp" alt="Matched-seed simulation comparison on RoboDojo Play Tic-Tac-Toe: WALL-OSS-1.0-lite alone fails vs X-Harness solves 19/20" width="88%" />
+</a>
 
-<p align="center">
-  <b>Study scale:</b> <!-- scale:begin -->
+<sub>Matched-seed simulation rollout on RoboDojo <b>Play Tic-Tac-Toe</b> (5× speed) — click to browse all 10 side-by-side simulation rollouts on the <a href="https://google-research.github.io/x-as-policies/#videos">Project Page</a>.</sub>
+
+<table>
+  <tr>
+    <td align="center" width="260"><b>Up to +42.8 pp</b><br><sub>over frozen base VLAs without weight updates</sub></td>
+    <td align="center" width="260"><b>16.7–25 Hz · 0 VLM calls</b><br><sub>frozen Offline policy code (+ optional rescue)</sub></td>
+    <td align="center" width="260"><b>1.45M HF rollouts · 15,489 policies</b><br><sub>checksum- &amp; Table-2-verifiable offline on CPU</sub></td>
+  </tr>
+</table>
+
+<p><b>Study scale:</b> <!-- scale:begin -->
 470,000+ rollouts · 4,000+ settings · 8 simulation benchmarks · 267 tasks · 6 cloud VLMs and 2 local ones · 15 VLA / WAM checkpoints
-<!-- scale:end -->
-</p>
+<!-- scale:end --></p>
+
+</div>
 
 **X-Harness** is the lightweight, modular policy-harness framework studied in our technical report. A vision-language model (VLM) writes compact, auditable **policy code** that orchestrates a robot's base policy (VLA / WAM), perception tools, and 3D motion primitives in closed loop at **16.7–25 Hz** with **zero test-time VLM calls**—lifting frozen base policies up to **+42.8 points** without weight updates, with optional watchdog-triggered Semi-online rescue on faults.
 
-> [!TIP]
-> **What's new in `v0.3.0`** ([CHANGELOG.md](CHANGELOG.md)): Zero-dep local Web Monitor (`xharness monitor`), stateless MCP server for Claude Code / Codex / Gemini CLI (`xharness serve-mcp`), multimodal `EvolutionLoop` (Takeaway T2), `x_harness.sft.v1` JSONL trajectory exporter (`--export-sft` & `scripts/export_hf_sft.py`), OpenRouter & local `:8080` VLM cookbook, 10 verified training seeds across all 7 shipped simulators, and `--verify-tables` / `--audit` HF dataset checks.
-
 > [!NOTE]
-> **What ships here:** This repository ships the unified harness runtime, 7 simulator adapters, a built-in CPU `mock` suite, a safety-gated Real YAM client, and a RoboDojo protocol specification. Running real benchmarks requires setting up each simulator environment, perception server, and base policy server (see [Full Environment Setup](docs/benchmarks.md#full-environment-setup)); companion evolved policies and rollout logs live on Hugging Face at **[yuxianglai117/x-as-policies](https://huggingface.co/datasets/yuxianglai117/x-as-policies)** ([Released Policies & Rollout Logs](docs/released_artifacts.md) · [Scope & Limitations](docs/results.md#scope-and-limitations)).
+> **`v0.3.0` & Scope** ([CHANGELOG.md](CHANGELOG.md)): Ships the unified runtime, CPU `mock` suite, 7 simulator adapters, safety-gated `real_yam` client, `robodojo` spec, local Web Monitor (`xharness monitor`), stateless MCP server (`xharness serve-mcp`), multimodal `EvolutionLoop`, `x_harness.sft.v1` exporter, `.claude/skills/` task router, and actionable `xharness doctor` fixes. Real simulation benchmarks require isolated per-simulator + localhost server envs ([Requirements & Setup](docs/benchmarks.md#requirements-and-resource-matrix)); evolved policies and rollout logs live on Hugging Face at **[yuxianglai117/x-as-policies](https://huggingface.co/datasets/yuxianglai117/x-as-policies)** ([Released Artifacts](docs/released_artifacts.md) · [Scope & Limitations](docs/results.md#scope-and-limitations)).
+
+| What you can do | Module / CLI | Input | Output |
+|---|---|---|---|
+| **Run & inspect on CPU (60 s)** | `xharness wizard` · `xharness run --replay` | Starter / frozen `Program` + `mock` task | Success report (`--out`) + offline HTML replay |
+| **Monitor runs & evolution live** | `xharness monitor . --port 8770` | Local run dir (`FROZEN.json`, `.rounds.json`, replays) | Live SSE web dashboard on loopback |
+| **Connect coding agents (MCP)** | `python -m x_harness serve-mcp` | JSON-RPC 2.0 (`stdio` / `http`) from Claude / Codex / Cursor | 7 stateless tools (train-only `SplitGuard` lock) |
+| **Verify & dry-run HF artifacts** | `scripts/verify_released_logs.py` · `replay_released_policy.py` | Local or Hub `yuxianglai117/x-as-policies` (~370 MB) | SHA-256 + Table 2 check, AST audit & SFT JSONL |
+| **Evolve & rescue with VLMs** | `xharness evolve` · `xharness run --tier semi_online` | Training seeds (`1000..1009`) + cloud or local `:8080` VLM | Frozen SHA-pinned `.py` + `FROZEN.json` + SFT log |
+| **Extend policies, tools & sims** | `@register_tool` · `x_harness/benchmarks/_template/` | Custom policy server, 3D tool, sim, form, or robot bridge | Validated 3-method contract passing `pytest` |
 
 <p align="center"><img src="assets/section-divider.svg" alt="" width="100%" height="4" /></p>
 
 ## 🚀 Quickstart
+
+### 🤖 0. Paste into Claude Code, Codex, or Gemini CLI
+
+Paste this into your coding agent (keeping only the goal you want). The agent follows [`AGENTS.md`](AGENTS.md), [`CLAUDE.md`](CLAUDE.md), and the four canonical task skills under `.claude/skills/`:
+
+```text
+Set up https://github.com/google-research/x-as-policies (if already in a checkout, work here without re-cloning).
+
+I want to:
+- Try CPU quickstart: run the mock memory task, export an HTML replay, and show me how to open xharness monitor.
+- Verify paper artifacts: download yuxianglai117/x-as-policies (~370 MB), run --verify-tables, and dry-run one LIBERO evolved policy.
+- Evolve or rescue a policy: configure my cloud or local (:8080) VLM and evolve policy code on training seeds only.
+- Connect via MCP: configure my coding-agent client for `python -m x_harness serve-mcp`.
+- Set up a simulator or extend X-Harness: run `xharness doctor <benchmark>` first and guide me safely.
+- Not sure yet: explain what runs on CPU vs GPU here before installing anything.
+```
 
 ### ⚡ 1. Run on CPU in 60 seconds
 
@@ -124,6 +160,10 @@ See [docs/policies_and_tools.md](docs/policies_and_tools.md) for optional extra 
 ## 🧩 Architecture & Program Contract
 
 <p align="center">
+  <img src="assets/fig1_overview.png" alt="Overview of the study" width="95%"/>
+</p>
+
+<p align="center">
   <img src="assets/fig2_harness.png" alt="The harness architecture" width="95%"/>
 </p>
 
@@ -135,6 +175,49 @@ class Program:
     def get_action(self): ...                           # {"control": ...}
     def update_step(self, outcome, obs, vision): ...    # closed-loop feedback
 ```
+
+<details>
+<summary>👀 Example: 33-line stateful policy code (0/10 → 10/10 on mock memory task)</summary>
+
+Excerpt from [`programs/mock/button_unmask_swap/reference.py`](programs/mock/button_unmask_swap/reference.py) (remembers the cube's frame-0 position before two covers hide and swap it — base policy alone scores `0/10`, frozen policy code scores `10/10` on train and `20/20` on held-out test at 0 VLM calls):
+
+```python
+def look(obs, vision, phrase):
+    camera = obs["cameras"]["front"]
+    return vision.get_scene_graph(camera["rgb"], camera["depth"], camera["K"], camera["T_w2c"], [phrase])["objects"]
+
+
+class Program:
+    def set_task(self, instruction, obs, vision):
+        seen = look(obs, vision, "red cube")
+        self.first = seen[0]["xyz"] if seen else None           # the memory: where the cube was
+        self.target, self.stage = None, "wait"
+
+    def get_action(self):
+        if self.first is None or self.stage == "end":
+            return {"control": "done"}
+        if self.stage == "wait":
+            return {"control": "hold", "steps": 1, "note": "let the covers swap"}
+        if self.stage == "move":
+            return {"control": "move", "xyz": [self.target[0], self.target[1], 0.025], "note": "over the cover"}
+        return {"control": "gripper", "value": -1.0, "note": "lift the cover"}
+
+    def update_step(self, outcome, obs, vision):
+        if self.stage == "wait":
+            covers = look(obs, vision, "yellow cover")
+            if not covers:
+                self.stage = "end"
+                return
+            first = self.first
+            self.target = max(covers, key=lambda o: (o["xyz"][0] - first[0]) ** 2 + (o["xyz"][1] - first[1]) ** 2)["xyz"]
+            self.stage = "move"
+        elif self.stage == "move":
+            self.stage = "close"
+        else:
+            self.stage = "end"
+```
+
+</details>
 
 | Pillar | Design in X-Harness |
 |---|---|
@@ -177,7 +260,7 @@ Browse the searchable **[Web Docs Portal](https://google-research.github.io/x-as
 | 🦙 **Open-Weight VLMs** | [docs/open_models.md](docs/open_models.md) | Local vLLM / SGLang / Ollama (`:8080`) & OpenRouter cookbook (T4/T6/T7) |
 | 🔧 **Policies & Tools** | [docs/policies_and_tools.md](docs/policies_and_tools.md) | Base policy transports, cloud/local VLM backends & budgeted perception tools |
 | 🔌 **Extend** | [docs/extending.md](docs/extending.md) | Drop-in recipes for policies, tools, simulators, forms, triggers, gates & robot bridges |
-| 🤖 **AI Agents** | [AGENTS.md](AGENTS.md) · [CLAUDE.md](CLAUDE.md) · [docs/AGENT_HANDOFF.md](docs/AGENT_HANDOFF.md) · [SKILL.md](.agents/skills/xharness-quickstart/SKILL.md) | 11 architectural invariants, exact obs/action schemas, MCP server & agent skill |
+| 🤖 **AI Agents & MCP** | [AGENTS.md](AGENTS.md) · [CLAUDE.md](CLAUDE.md) · [docs/mcp.md](docs/mcp.md) · [docs/agent-acceptance.md](docs/agent-acceptance.md) · [docs/AGENT_HANDOFF.md](docs/AGENT_HANDOFF.md) · [`.claude/skills/`](.claude/skills/xharness-quickstart/SKILL.md) | 11 invariants, 4 task-routed skills, MCP client configs (Claude / Codex / Gemini / Cursor) & 12+2 acceptance prompts |
 
 <p align="center"><img src="assets/section-divider.svg" alt="" width="100%" height="4" /></p>
 
