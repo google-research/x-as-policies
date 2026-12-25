@@ -92,18 +92,22 @@ def holm(p_values, alpha=0.05):
 
 
 def paired_table(pairs, groups=None, resamples=10000, seed=0):
-    """{"A:B": stats, "A:B/<group>": stats, ...} for comparisons {"A:B": [task rows]}; groups is {name: [tasks]}."""
+    """{"A:B": stats, "A:B/<group>": stats, ...} for comparisons {"A:B": [task rows]} and groups {name: [tasks]}.
+    Raises ValueError if two rows would have the same output key."""
     items = pairs.items() if isinstance(pairs, dict) else pairs
     out = {}
     for name, tasks in items:
-        subsets = [("all", tasks)]
+        subsets = [(name, tasks)]
         if groups:
-            subsets += [(g, [t for t in tasks if t.get("task") in members]) for g, members in groups.items()]
-        for subset, rows in subsets:
+            subsets += [(f"{name}/{g}", [t for t in tasks if t.get("task") in members])
+                        for g, members in groups.items()]
+        for key, rows in subsets:
             if not any(r["pairs"] and r.get("task") != "ALL" for r in rows):
                 continue
-            key = name if subset == "all" else f"{name}/{subset}"
-            out[key] = pair_stats(rows, resamples, label_rng(seed, f"{name}/{subset}"))
+            if key in out:
+                raise ValueError(f"duplicate comparison key: {key!r}")
+            label = f"{name}/all" if key == name else key
+            out[key] = pair_stats(rows, resamples, label_rng(seed, label))
     return out
 
 
@@ -112,6 +116,8 @@ def markdown(table):
              "|---|---|---|---|---|---|---|---|"]
     for key, s in table.items():
         name, _, subset = key.partition("/")
+        if subset == "all":
+            subset = "all (group)"
         lines.append(f"| {name} | {subset or 'all'} | {s['tasks']} | {s['pairs']} | {s['diff_pp']:+.2f} "
                      f"| [{s['ci95'][0]:+.2f}, {s['ci95'][1]:+.2f}] | {s['task_wins']}/{s['task_losses']} "
                      f"| {s['p_sign']} |")
