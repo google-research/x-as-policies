@@ -741,9 +741,12 @@ class ReplyCache:
 
     def __init__(self, path):
         self.path, self._replies = str(path), {}
+        self._needs_newline = False
         if os.path.exists(self.path):
             with open(self.path, encoding="utf-8") as f:
                 for line in f:
+                    # Even a partial final record needs a separator before the next append.
+                    self._needs_newline = not line.endswith("\n")
                     try:
                         row = json.loads(line)
                         self._replies[row["key"]] = row["reply"]
@@ -760,7 +763,10 @@ class ReplyCache:
         self._replies[key] = reply
         os.makedirs(os.path.dirname(os.path.abspath(self.path)), exist_ok=True)
         with open(self.path, "a", encoding="utf-8") as f:
+            if self._needs_newline:
+                f.write("\n")
             f.write(json.dumps({"key": key, "reply": reply}) + "\n")
+        self._needs_newline = False
 
 
 class CachedVLM:

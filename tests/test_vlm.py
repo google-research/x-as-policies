@@ -298,6 +298,21 @@ def test_cached_vlm_answers_a_repeated_request_from_the_file(tmp_path):
     assert resumed.describe()["cache"] == str(path)
 
 
+@pytest.mark.parametrize("tail", ['\n{"key": "half-written', ""])
+def test_cached_vlm_appends_after_unterminated_line(tmp_path, tail):
+    path = tmp_path / "replies.jsonl"
+    V.CachedVLM(V.ScriptedVLM(["one"]), path).generate("first")
+    # A run can stop during a JSON record or just before its trailing newline.
+    path.write_text(path.read_text().rstrip("\n") + tail)
+
+    resumed = V.CachedVLM(V.ScriptedVLM(["two"]), path)
+    assert resumed.generate("second").text == "two"
+
+    reopened = V.CachedVLM(V.ScriptedVLM([]), path)
+    assert reopened.generate("first").text == "one"
+    assert reopened.generate("second").text == "two"
+
+
 def test_paper_models_are_listed_by_name_only():
     assert set(V.PAPER_VLMS) == {"flash", "sonnet", "opus", "argon", "astra", "flash-lite", "qwen-35b", "qwen-27b"}
     assert V.PAPER_VLMS["qwen-35b"][1] == "local"
