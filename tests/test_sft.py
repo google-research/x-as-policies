@@ -64,6 +64,35 @@ def test_sft_writer_enforces_split_discipline_and_image_omission(tmp_path):
     assert len(img_blocks) == 1 and img_blocks[0]["image_url"]["url"].startswith("data:image/jpeg;base64,")
 
 
+@pytest.mark.parametrize("ending", [b"", b"\n", b"\r\n"])
+def test_sft_append_preserves_the_last_record(tmp_path, ending):
+    path = tmp_path / "sft.jsonl"
+    first = SFTWriter(path).record_turn("evolution", system="", user_parts="café", assistant_text="one")
+    complete = path.read_bytes().rstrip(b"\r\n")
+    path.write_bytes(complete + ending)
+
+    writer = SFTWriter(path)
+    second = writer.record_turn("rescue", system="", user_parts="next", assistant_text="two")
+    data = path.read_bytes()
+    assert data.startswith(complete + (ending or b"\n"))
+    assert [json.loads(line) for line in data.splitlines()] == [first, second]
+    assert writer.count == 1
+
+
+def test_sft_append_leaves_an_interrupted_record_on_its_own_line(tmp_path):
+    path = tmp_path / "sft.jsonl"
+    fragment = b'{"messages": [{"content": "\xc3'
+    path.write_bytes(fragment)
+    writer = SFTWriter(path)
+    with pytest.raises(SplitViolation):
+        writer.write({"split": "test"})
+    assert path.read_bytes() == fragment and writer.count == 0
+
+    row = writer.record_turn("rescue", system="", user_parts="next", assistant_text="ok")
+    before, after = path.read_bytes().splitlines()
+    assert before == fragment and json.loads(after) == row
+
+
 def test_evolution_and_rescue_export_sft_and_cli_blocks_test_export(tmp_path, capsys):
     bench = make_benchmark("mock")
     sft_evo = tmp_path / "evo.jsonl"
