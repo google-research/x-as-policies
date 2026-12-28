@@ -2,6 +2,12 @@
 
 All notable changes to **X-Harness** (`google-research/x-as-policies`) are documented in this file.
 
+## [Unreleased]
+
+### Fixed
+- **Paired Statistics Group Named `all` (#2)**: `stats.paired_table()` in `x_harness/core/stats.py` keeps the overall `A:B` comparison when a group is named `all` (the group gets its own `A:B/all` row, labeled `all (group)` in the Markdown table) and raises `ValueError` on a duplicate output key.
+- **`ReplyCache` Interrupted Writes**: `ReplyCache.put()` in `x_harness/harness/vlm.py` starts a new line when the cache file does not end with a newline (a killed run), so the appended reply, and a complete last record that only lacked its newline, are read back when the cache is reopened. Existing bytes are never rewritten, and reading a cache does not modify the file.
+
 ## [0.3.0] — 2026-12-21
 
 ### Added

@@ -737,7 +737,8 @@ def request_key(contents, *, system=None, effort=None, max_tokens=None, model=No
 
 class ReplyCache:
     """Replies by request hash in one JSON-lines file. Append-only: the last line of a key wins, and a half-written
-    last line (a killed run) is skipped."""
+    last line (a killed run) is skipped. Reading changes nothing in the file; a put after a last line without its
+    newline starts on a new line, so the new reply and a complete last record are both read back."""
 
     def __init__(self, path):
         self.path, self._replies = str(path), {}
@@ -759,8 +760,13 @@ class ReplyCache:
     def put(self, key, reply):
         self._replies[key] = reply
         os.makedirs(os.path.dirname(os.path.abspath(self.path)), exist_ok=True)
-        with open(self.path, "a", encoding="utf-8") as f:
-            f.write(json.dumps({"key": key, "reply": reply}) + "\n")
+        line = json.dumps({"key": key, "reply": reply}) + "\n"
+        with open(self.path, "a+b") as f:
+            if f.seek(0, os.SEEK_END) > 0:                 # checked at every put: another run may write here too
+                f.seek(-1, os.SEEK_END)
+                if f.read(1) != b"\n":
+                    line = "\n" + line
+            f.write(line.encode())
 
 
 class CachedVLM:

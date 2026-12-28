@@ -298,6 +298,78 @@ def test_cached_vlm_answers_a_repeated_request_from_the_file(tmp_path):
     assert resumed.describe()["cache"] == str(path)
 
 
+def finished_cache(tmp_path):
+    """(path, bytes) of a cache file as a finished run leaves it: the replies to "q1" and "q2", one line each."""
+    path = tmp_path / "replies.jsonl"
+    vlm = V.CachedVLM(V.ScriptedVLM(["one", "two"]), path)
+    assert [vlm.generate("q1").text, vlm.generate("q2").text] == ["one", "two"]
+    return path, path.read_bytes()
+
+
+def test_a_reply_appended_after_a_half_written_line_survives_a_reopening(tmp_path):
+    path, complete = finished_cache(tmp_path)
+    path.write_bytes(complete + b'{"key": "half-written')            # a run killed in the middle of a write
+    inner = V.ScriptedVLM(["three"])
+    resumed = V.CachedVLM(inner, path)                               # a new process: the fragment is skipped
+    assert len(resumed.cache) == 2 and resumed.generate("q3").text == "three" and inner.calls == 1
+    written = path.read_bytes()                                      # the fragment keeps its bytes, on its own line
+    assert written.startswith(complete + b'{"key": "half-written\n') and written.count(b"\n") == 4
+    inner = V.ScriptedVLM([])
+    reopened = V.CachedVLM(inner, path)                              # one more process: no model call is needed
+    replies = [reopened.generate(q) for q in ("q1", "q2", "q3")]
+    assert [(r.text, r.cached) for r in replies] == [("one", True), ("two", True), ("three", True)]
+    assert inner.calls == 0 and (reopened.hits, reopened.misses, len(reopened.cache)) == (3, 0, 3)
+
+
+def test_a_complete_record_without_its_newline_and_the_next_reply_both_survive(tmp_path):
+    path, complete = finished_cache(tmp_path)
+    path.write_bytes(complete[:-1])                                  # killed after a record, before its newline
+    inner = V.ScriptedVLM(["three"])
+    resumed = V.CachedVLM(inner, path)
+    assert len(resumed.cache) == 2 and resumed.generate("q3").text == "three" and inner.calls == 1
+    written = path.read_bytes()                                      # the new reply starts on a line of its own
+    assert written.startswith(complete) and written.count(b"\n") == 3
+    inner = V.ScriptedVLM([])
+    reopened = V.CachedVLM(inner, path)
+    replies = [reopened.generate(q) for q in ("q1", "q2", "q3")]
+    assert [(r.text, r.cached) for r in replies] == [("one", True), ("two", True), ("three", True)]
+    assert inner.calls == 0 and (reopened.hits, reopened.misses, len(reopened.cache)) == (3, 0, 3)
+
+
+def test_a_cache_hit_on_an_interrupted_file_leaves_its_bytes_untouched(tmp_path):
+    path, complete = finished_cache(tmp_path)
+    for interrupted in (complete + b'{"key": "half-written', complete[:-1]):
+        path.write_bytes(interrupted)
+        modified = path.stat().st_mtime_ns
+        inner = V.ScriptedVLM([])
+        resumed = V.CachedVLM(inner, path)                           # opening and reading repair nothing
+        replies = [resumed.generate(q) for q in ("q1", "q2")]
+        assert [(r.text, r.cached) for r in replies] == [("one", True), ("two", True)] and inner.calls == 0
+        assert path.read_bytes() == interrupted and path.stat().st_mtime_ns == modified
+
+
+def test_reply_cache_starts_a_new_line_only_after_an_unterminated_last_line(tmp_path):
+    a, b = (json.dumps({"key": k, "reply": {"text": k.upper()}}).encode() for k in "ab")
+    appended = b"".join(json.dumps({"key": k, "reply": {"text": k.upper()}}).encode() + b"\n" for k in "mn")
+    shapes = [(b"", b"", ""),                                        # an empty file: no blank first line
+              (a + b"\n", b"", "a"),                                 # every line complete: appended as before
+              (a, b"\n", "a"),                                       # one complete record without its newline
+              (a[:9], b"\n", ""),                                    # one half-written line and nothing else
+              (a + b"\n" + b[:9], b"\n", "a"),                       # several lines, the last one half-written
+              (a + b"\n" + b, b"\n", "ab")]                          # several lines, the last one unterminated
+    for i, (existing, separator, kept) in enumerate(shapes):
+        path = tmp_path / f"shape_{i}.jsonl"
+        path.write_bytes(existing)
+        cache = V.ReplyCache(path)
+        assert len(cache) == len(kept)
+        for k in "mn":                                               # the second put follows a complete line
+            cache.put(k, {"text": k.upper()})
+        assert path.read_bytes() == existing + separator + appended
+        reopened = V.ReplyCache(path)
+        assert len(reopened) == len(kept) + 2
+        assert all(reopened.get(k) == {"text": k.upper()} for k in kept + "mn")
+
+
 def test_paper_models_are_listed_by_name_only():
     assert set(V.PAPER_VLMS) == {"flash", "sonnet", "opus", "argon", "astra", "flash-lite", "qwen-35b", "qwen-27b"}
     assert V.PAPER_VLMS["qwen-35b"][1] == "local"
