@@ -126,6 +126,25 @@ def test_simpler_bounds_follow_the_robot_and_libero_condition_is_an_argument(mon
     assert len(importlib.import_module("x_harness.benchmarks.vlabench.tasks").TASKS) == 50
 
 
+@pytest.mark.parametrize("focal", [100.0, 10000.0])
+def test_scene_graph_yaw_is_stable_when_the_principal_variances_tie(focal):
+    mask = np.zeros((16, 16), bool)
+    mask[2:14, 2:14] = True
+    det = {"mask": mask, "label": "block", "score": 1.0, "box": [2, 2, 14, 14]}
+    image = np.zeros((16, 16, 3), np.uint8)
+    depth = np.full(mask.shape, 1000, np.int16)
+
+    def yaw(fy):
+        K = np.array([[focal, 0, 8], [0, fy, 8], [0, 0, 1]])
+        graph = B.object_scene_graph([det], image, depth, K, np.eye(4), in_workspace=lambda xyz: True,
+                                     max_major_m=1.0)
+        return graph["objects"][0]["yaw_deg"]
+
+    assert yaw(focal) == 0.0
+    assert yaw(focal * (1 - 1e-14)) == 0.0
+    assert abs(yaw(focal * (1 - 1e-7))) == 90.0       # a distinct major axis, even at small scale
+
+
 # ---------------------------------------------------------------- the mock benchmark
 def test_mock_episode_runs_through_the_unified_interface():
     bench = make_benchmark("mock")
