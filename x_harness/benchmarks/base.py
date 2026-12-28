@@ -321,9 +321,11 @@ def _object(det, image, depth, K, T_w2c, n_points, in_workspace, max_major_m, ha
     yaw, major, minor = 0.0, float(hi[0] - lo[0]), float(hi[1] - lo[1])
     if len(xy) >= 3:
         vals, vecs = np.linalg.eigh(np.cov(xy.T))
-        v = vecs[:, int(np.argmax(vals))]
-        yaw = math.atan2(v[1], v[0])
-        yaw = yaw - math.pi if yaw > math.pi / 2 else (yaw + math.pi if yaw <= -math.pi / 2 else yaw)
+        # Tied eigenvalues give no preferred axis. Keep zero yaw when only roundoff separates them.
+        if not math.isclose(vals[0], vals[1], rel_tol=1e-12):
+            v = vecs[:, int(np.argmax(vals))]
+            yaw = math.atan2(v[1], v[0])
+            yaw = yaw - math.pi if yaw > math.pi / 2 else (yaw + math.pi if yaw <= -math.pi / 2 else yaw)
         u = np.array([math.cos(yaw), math.sin(yaw)])
         a, b = xy @ u, xy @ np.array([-u[1], u[0]])
         major = float(np.percentile(a, 95) - np.percentile(a, 5))
