@@ -71,11 +71,16 @@ class SFTWriter:
         split = str(record.get("split") or "train")
         if split == "test" and not self.allow_test:
             raise SplitViolation("refusing to export test-split trajectories to SFT without allow_test=True")
-        line = json.dumps(record, ensure_ascii=False, default=str) + "\n"
+        line = (json.dumps(record, ensure_ascii=False, default=str) + "\n").encode("utf-8")
         parent = os.path.dirname(os.path.abspath(self.path))
         with self._lock:
             os.makedirs(parent, exist_ok=True)
-            with open(self.path, "a", encoding="utf-8") as f:
+            with open(self.path, "a+b") as f:
+                # A previous run may have stopped before its newline, even mid-UTF-8.
+                if f.seekable() and f.seek(0, os.SEEK_END):
+                    f.seek(-1, os.SEEK_END)
+                    if f.read(1) != b"\n":
+                        line = b"\n" + line
                 f.write(line)
             self.count += 1
         return record
