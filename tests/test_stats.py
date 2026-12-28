@@ -53,6 +53,23 @@ def test_overall_ci_independent_of_group_rows():
     assert set(with_groups) == {f"{p}{g}" for p in pairs for g in [""] + [f"/{name}" for name in GROUPS]}
 
 
+def test_group_named_all_keeps_the_overall_row():
+    pairs = {"P:Q": pair_rows(1)}
+    overall = stats.paired_table(pairs, resamples=500)["P:Q"]
+    table = stats.paired_table(pairs, {"all": TASKS[:1]}, 500)
+    assert table["P:Q"] == overall
+    assert table["P:Q/all"]["tasks"] == 1
+    text = stats.markdown(table)
+    assert f"| P:Q | all | {len(TASKS)} |" in text
+    assert "| P:Q | all (group) | 1 |" in text
+
+
+def test_group_key_cannot_overwrite_another_comparison():
+    pairs = {"P:Q/Counting": pair_rows(1), "P:Q": pair_rows(2)}
+    with pytest.raises(ValueError, match="P:Q/Counting"):
+        stats.paired_table(pairs, GROUPS, 500)
+
+
 def test_pair_stats_numbers_and_the_pooled_row_is_not_a_task():
     rows = [{"task": "a", "pairs": 20, "a": 15, "b": 5, "a_only": 10, "b_only": 0},
             {"task": "b", "pairs": 20, "a": 10, "b": 10, "a_only": 3, "b_only": 3},
